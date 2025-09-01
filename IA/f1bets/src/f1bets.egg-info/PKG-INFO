@@ -1,0 +1,122 @@
+Metadata-Version: 2.4
+Name: f1bets
+Version: 0.1.0
+Summary: F1Mates AI: préparation de données, modèles, reco, API
+Author: Hugo Baras
+License: MIT
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: pandas
+Requires-Dist: numpy
+Requires-Dist: scikit-learn
+Requires-Dist: matplotlib
+Requires-Dist: optuna
+Requires-Dist: fastapi
+Requires-Dist: uvicorn[standard]
+Requires-Dist: pydantic
+Requires-Dist: joblib
+Requires-Dist: pyarrow
+Provides-Extra: ts
+Requires-Dist: torch; extra == "ts"
+Requires-Dist: pytorch-lightning; extra == "ts"
+Provides-Extra: xgboost
+Requires-Dist: xgboost; extra == "xgboost"
+Provides-Extra: mlflow
+Requires-Dist: mlflow; extra == "mlflow"
+Provides-Extra: tf
+Requires-Dist: tensorflow; extra == "tf"
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: httpx; extra == "dev"
+Provides-Extra: fetch
+Requires-Dist: kagglehub; extra == "fetch"
+Requires-Dist: fastf1; extra == "fetch"
+
+## Utilisation du projet
+
+### Prérequis
+
+- Python 3.11
+- macOS/Linux recommandé
+
+### Installation
+
+1. Créer et activer un environnement virtuel
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+2. Installer le package et les dépendances
+
+```bash
+pip install -e .[dev]
+```
+
+3. Extras optionnels
+
+```bash
+# Time series (PyTorch)
+pip install -e '.[ts]'
+
+# XGBoost
+pip install -e '.[xgboost]'
+
+# MLflow
+pip install -e '.[mlflow]'
+```
+
+### Arborescence données
+
+```
+data/
+  raw/
+  interim/
+  processed/
+models/
+  baselines/
+  timeseries/
+```
+
+### Workflow type
+
+1. Ingestion et features
+
+```bash
+python -m f1bets.data.ingest
+python -m f1bets.data.clean
+python -m f1bets.data.enrich
+python -m f1bets.data.features
+```
+
+2. Entraînement baselines
+
+```bash
+python -m f1bets.modeling.train_baseline --target podium
+python -m f1bets.modeling.train_baseline --target top10
+```
+
+3. Séries temporelles (optionnel)
+
+```bash
+python -m f1bets.modeling.train_ts --target podium
+python -m f1bets.modeling.train_ts --target top10
+```
+
+4. Lancement de l’API
+
+```bash
+uvicorn f1bets.api.main:app --reload
+```
+
+### Tests
+
+```bash
+pytest -q
+```
+
+### Environnements et variables
+
+- Définir les chemins de données si besoin via variables d’environnement.
+- Les scripts utilisent `src/` comme racine de packages.
