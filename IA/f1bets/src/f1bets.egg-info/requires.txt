@@ -9,6 +9,22 @@ pydantic
 joblib
 pyarrow
 
+[all]
+psycopg2-binary
+sqlalchemy>=2.0.0
+lightgbm>=4.0.0
+xgboost>=2.0.0
+transformers>=4.35.0
+peft
+bitsandbytes
+torch>=2.0.0
+surprise
+apscheduler
+
+[db]
+psycopg2-binary
+sqlalchemy>=2.0.0
+
 [dev]
 pytest
 httpx
@@ -17,8 +33,27 @@ httpx
 kagglehub
 fastf1
 
+[lgbm]
+lightgbm>=4.0.0
+
 [mlflow]
 mlflow
+
+[nlp]
+transformers>=4.35.0
+peft
+bitsandbytes
+torch>=2.0.0
+accelerate
+
+[reco]
+surprise
+
+[scheduler]
+apscheduler
+
+[shap_analysis]
+shap>=0.43.0
 
 [tf]
 tensorflow
@@ -28,4 +63,4 @@ torch
 pytorch-lightning
 
 [xgboost]
-xgboost
+xgboost>=2.0.0

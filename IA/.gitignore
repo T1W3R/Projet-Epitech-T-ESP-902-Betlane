@@ -1,8 +1,0 @@
-.cursor/rules/fetch-datas.mdc
-.venv/
-f1bets/src/f1bets/data/__pycache__/
-f1bets/src/f1bets/modeling/__pycache__/
-f1bets/data/interim/
-f1bets/models/baselines/top10/
-f1bets/models/baselines/podium/
-
