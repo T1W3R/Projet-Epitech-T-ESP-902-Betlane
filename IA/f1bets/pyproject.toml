@@ -20,16 +20,24 @@ dependencies = [
   "uvicorn[standard]",
   "pydantic",
   "joblib",
-  "pyarrow"
+  "pyarrow",
+  "requests"
 ]
 
 [project.optional-dependencies]
 ts = ["torch", "pytorch-lightning"]
-xgboost = ["xgboost"]
+xgboost = ["xgboost>=2.0.0"]
+lgbm = ["lightgbm>=4.0.0"]
+shap_analysis = ["shap>=0.43.0"]
 mlflow = ["mlflow"]
 tf = ["tensorflow"]
 dev = ["pytest", "httpx"]
 fetch = ["kagglehub", "fastf1"]
+db = ["psycopg2-binary", "sqlalchemy>=2.0.0"]
+nlp = ["transformers>=4.35.0", "peft", "bitsandbytes", "torch>=2.0.0", "accelerate"]
+reco = ["surprise"]
+scheduler = ["apscheduler"]
+all = ["psycopg2-binary", "sqlalchemy>=2.0.0", "lightgbm>=4.0.0", "xgboost>=2.0.0", "transformers>=4.35.0", "peft", "bitsandbytes", "torch>=2.0.0", "surprise", "apscheduler"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
