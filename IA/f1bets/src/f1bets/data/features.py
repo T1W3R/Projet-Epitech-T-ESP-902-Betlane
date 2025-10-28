@@ -50,10 +50,81 @@ def add_weather_risk(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def add_teammate_gap(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        df["teammate_gap"] = []
+        return df
+    df = df.sort_values(["constructor_id", "season", "round"])
+    df_copy = df[["season", "round", "constructor_id",
+                  "driver_id", "position"]].copy()
+    df_copy["position_num"] = pd.to_numeric(
+        df_copy["position"], errors="coerce")
+    df_copy = df_copy.dropna(subset=["position_num"])
+    df_copy["teammate_pos"] = df_copy.groupby(["constructor_id", "season", "round"])["position_num"].transform(
+        lambda x: x.iloc[1] if len(x) > 1 and x.iloc[0] is not None else np.nan
+    )
+    df_merge = df.merge(df_copy[["season", "round", "driver_id", "teammate_pos"]],
+                        on=["season", "round", "driver_id"], how="left")
+    position_num = pd.to_numeric(df_merge["position"], errors="coerce")
+    df_merge["teammate_gap"] = position_num - df_merge["teammate_pos"]
+    return df_merge
+
+
+def add_team_dominance(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        df["team_dominance"] = []
+        return df
+    df_copy = df[["season", "round", "constructor_id", "points"]].copy()
+    df_copy["points"] = pd.to_numeric(
+        df_copy["points"], errors="coerce").fillna(0)
+    team_points_season = df_copy.groupby(["season", "constructor_id"])[
+        "points"].transform("sum")
+    total_points_season = df_copy.groupby("season")["points"].transform("sum")
+    df["team_dominance"] = 100 * team_points_season / \
+        total_points_season.fillna(1)
+    return df
+
+
+def add_driver_consistency(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        df["driver_consistency"] = []
+        return df
+    df = df.sort_values(["driver_id", "season", "round"])
+    pos = pd.to_numeric(df["position"], errors="coerce")
+    df["driver_consistency"] = pos.groupby(df["driver_id"]).rolling(
+        window=5, min_periods=1).std().reset_index(level=0, drop=True)
+    return df
+
+
+def add_circuit_type(df: pd.DataFrame) -> pd.DataFrame:
+    street_circuits = ["monaco", "baku",
+                       "singapore", "miami", "las_vegas", "jedda"]
+    high_speed_circuits = ["monza", "spa",
+                           "silverstone", "bahrain", "spielberg"]
+    df["circuit_type"] = df["circuit_id"].astype(str).str.lower().apply(
+        lambda x: 0 if any(c in x for c in street_circuits)
+        else (2 if any(c in x for c in high_speed_circuits) else 1)
+    )
+    return df
+
+
+def add_season_progress(df: pd.DataFrame) -> pd.DataFrame:
+    rounds_per_season = df.groupby("season")["round"].max()
+    df = df.merge(rounds_per_season.rename("max_round"),
+                  left_on="season", right_index=True, how="left")
+    df["season_progress"] = df["round"].astype(
+        float) / df["max_round"].fillna(1)
+    return df
+
+
 def add_targets(df: pd.DataFrame) -> pd.DataFrame:
     pos = pd.to_numeric(df["position"], errors="coerce")
-    df["target_podium"] = (pos <= 3).astype(int)
-    df["target_top10"] = (pos <= 10).astype(int)
+    df["target_podium"] = (pos <= 3).fillna(False).astype(int)
+    df["target_top10"] = (pos <= 10).fillna(False).astype(int)
+    if "dnf_bool" in df.columns:
+        df["target_dnf"] = df["dnf_bool"].fillna(False).astype(int)
+    else:
+        df["target_dnf"] = 0
     return df
 
 
@@ -69,8 +140,14 @@ def build_future_features(history_df: pd.DataFrame, season: int, round_: int, en
     hist = add_rolling_forms(hist)
     hist = add_circuit_perf_driver(hist)
     last_driver_forms = hist.sort_values(["driver_id", "season", "round"]).groupby(
-        "driver_id").tail(1)[["driver_id", "driver_form_3", "driver_form_5"]].copy()
+        "driver_id").tail(1)[["driver_id", "driver_form_3", "driver_form_5", "position", "points", "grid", "qual_pos"]].copy()
     last_driver_forms["driver_id"] = last_driver_forms["driver_id"].astype(str)
+
+    last_driver_forms["last_race_position"] = last_driver_forms["position"]
+    last_driver_forms["last_race_points"] = last_driver_forms["points"]
+    last_driver_forms["last_race_grid"] = last_driver_forms["grid"]
+    last_driver_forms["last_race_qual_pos"] = last_driver_forms["qual_pos"]
+
     last_team_forms = hist.sort_values(["constructor_id", "season", "round"]).groupby(
         "constructor_id").tail(1)[["constructor_id", "team_form_3", "team_form_5"]].copy()
     last_team_forms["constructor_id"] = last_team_forms["constructor_id"].astype(
@@ -94,8 +171,21 @@ def build_future_features(history_df: pd.DataFrame, season: int, round_: int, en
         e["constructor_id"] = ""
     e["season"] = int(season)
     e["round"] = int(round_)
-    e = e.merge(last_driver_forms, on="driver_id", how="left")
+    e = e.merge(last_driver_forms[[
+        "driver_id", "driver_form_3", "driver_form_5",
+        "last_race_position", "last_race_points", "last_race_grid", "last_race_qual_pos"
+    ]], on="driver_id", how="left")
     e = e.merge(last_team_forms, on="constructor_id", how="left")
+
+    # Ajouter momentum de la dernière course
+    last_pos = pd.to_numeric(e["last_race_position"], errors="coerce")
+    e["momentum_last_race"] = ((last_pos <= 3).fillna(False).astype(int) * 1.0 +
+                               (last_pos <= 10).fillna(False).astype(int) * 0.5)
+    e["last_points"] = pd.to_numeric(
+        e["last_race_points"], errors="coerce").fillna(0)
+
+    last_grid = pd.to_numeric(e["last_race_grid"], errors="coerce")
+    e["grid_progress"] = (last_grid - last_pos).fillna(0)
     if "circuit_id" in e.columns:
         hist_circ = hist[["driver_id", "circuit_id", "season", "round", "circuit_perf_driver"]].dropna(
             subset=["circuit_perf_driver"]) if "circuit_perf_driver" in hist.columns else pd.DataFrame(columns=["driver_id", "circuit_id", "season", "round", "circuit_perf_driver"])
@@ -138,6 +228,11 @@ def run() -> None:
     df = add_qual_delta(df)
     df = add_circuit_perf_driver(df)
     df = add_weather_risk(df)
+    df = add_teammate_gap(df)
+    df = add_team_dominance(df)
+    df = add_driver_consistency(df)
+    df = add_circuit_type(df)
+    df = add_season_progress(df)
     df = add_targets(df)
     df["season"] = pd.to_numeric(df["season"], errors="coerce").astype("Int64")
     df["round"] = pd.to_numeric(df["round"], errors="coerce").astype("Int64")

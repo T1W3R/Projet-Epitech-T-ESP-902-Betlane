@@ -1,4 +1,4 @@
-Metadata-Version: 2.4
+Metadata-Version: 2.1
 Name: f1bets
 Version: 0.1.0
 Summary: F1Mates AI: préparation de données, modèles, reco, API
@@ -20,7 +20,11 @@ Provides-Extra: ts
 Requires-Dist: torch; extra == "ts"
 Requires-Dist: pytorch-lightning; extra == "ts"
 Provides-Extra: xgboost
-Requires-Dist: xgboost; extra == "xgboost"
+Requires-Dist: xgboost>=2.0.0; extra == "xgboost"
+Provides-Extra: lgbm
+Requires-Dist: lightgbm>=4.0.0; extra == "lgbm"
+Provides-Extra: shap-analysis
+Requires-Dist: shap>=0.43.0; extra == "shap-analysis"
 Provides-Extra: mlflow
 Requires-Dist: mlflow; extra == "mlflow"
 Provides-Extra: tf
@@ -31,92 +35,143 @@ Requires-Dist: httpx; extra == "dev"
 Provides-Extra: fetch
 Requires-Dist: kagglehub; extra == "fetch"
 Requires-Dist: fastf1; extra == "fetch"
+Provides-Extra: db
+Requires-Dist: psycopg2-binary; extra == "db"
+Requires-Dist: sqlalchemy>=2.0.0; extra == "db"
+Provides-Extra: nlp
+Requires-Dist: transformers>=4.35.0; extra == "nlp"
+Requires-Dist: peft; extra == "nlp"
+Requires-Dist: bitsandbytes; extra == "nlp"
+Requires-Dist: torch>=2.0.0; extra == "nlp"
+Requires-Dist: accelerate; extra == "nlp"
+Provides-Extra: reco
+Requires-Dist: surprise; extra == "reco"
+Provides-Extra: scheduler
+Requires-Dist: apscheduler; extra == "scheduler"
+Provides-Extra: all
+Requires-Dist: psycopg2-binary; extra == "all"
+Requires-Dist: sqlalchemy>=2.0.0; extra == "all"
+Requires-Dist: lightgbm>=4.0.0; extra == "all"
+Requires-Dist: xgboost>=2.0.0; extra == "all"
+Requires-Dist: transformers>=4.35.0; extra == "all"
+Requires-Dist: peft; extra == "all"
+Requires-Dist: bitsandbytes; extra == "all"
+Requires-Dist: torch>=2.0.0; extra == "all"
+Requires-Dist: surprise; extra == "all"
+Requires-Dist: apscheduler; extra == "all"
 
-## Utilisation du projet
+# F1Bets Package
+
+Package Python pour prédictions et recommandations F1 - Système F1Mates AI refactorisé.
+
+## Table des matières
+
+- [Démarrage rapide](#démarrage-rapide)
+- [Installation](#installation)
+- [Structure](#structure)
+- [Utilisation](#utilisation)
+- [Tests](#tests)
+
+## Démarrage rapide
+
+```bash
+pip install -e ".[dev,all]"
+./scripts/setup.sh
+python -m f1bets.pipeline.orchestrator
+python -m f1bets.modeling.train_lightgbm --target podium
+uvicorn f1bets.api.main:app --reload
+```
+
+## Installation
 
 ### Prérequis
 
-- Python 3.11
+- Python 3.11+
+- PostgreSQL 14+ (ou Docker)
 - macOS/Linux recommandé
 
 ### Installation
 
-1. Créer et activer un environnement virtuel
-
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+pip install -e ".[all,dev]"
+
+cp .env.example .env
+docker-compose up -d
+
+python -m f1bets.database.migrate
 ```
 
-2. Installer le package et les dépendances
+## Structure
+
+```
+f1bets/
+├── src/f1bets/
+│   ├── api/              # API FastAPI
+│   ├── data/             # Pipeline ETL
+│   ├── database/         # PostgreSQL & ORM
+│   ├── modeling/         # Models ML (LGBM, XGBoost)
+│   ├── nlp/              # LLM narratives
+│   ├── pipeline/         # Orchestration
+│   ├── reco/             # Recommandation hybride
+│   └── utils/            # Utilitaires
+├── models/
+│   ├── advanced/         # LGBM/XGBoost
+│   ├── baselines/        # Baselines (DNF)
+│   ├── regression/       # Position
+│   └── llm/              # Modèles NLP
+├── data/
+│   ├── raw/              # Sources brutes
+│   ├── interim/          # Nettoyées
+│   └── processed/        # Features
+├── docs/                 # Documentation
+└── tests/                # Tests unitaires
+```
+
+## Utilisation
+
+### Pipeline ETL
 
 ```bash
-pip install -e .[dev]
+python -m f1bets.pipeline.orchestrator
+python -m f1bets.pipeline.orchestrator fetch
+python -m f1bets.pipeline.orchestrator clean
+python -m f1bets.pipeline.orchestrator enrich
+python -m f1bets.pipeline.orchestrator features
 ```
 
-3. Extras optionnels
+### Entraînement modèles
 
 ```bash
-# Time series (PyTorch)
-pip install -e '.[ts]'
-
-# XGBoost
-pip install -e '.[xgboost]'
-
-# MLflow
-pip install -e '.[mlflow]'
+python -m f1bets.modeling.train_lightgbm --target podium
+python -m f1bets.modeling.train_xgboost --target top10
+python -m f1bets.modeling.train_dnf
+python -m f1bets.modeling.train_regression
 ```
 
-### Arborescence données
-
-```
-data/
-  raw/
-  interim/
-  processed/
-models/
-  baselines/
-  timeseries/
-```
-
-### Workflow type
-
-1. Ingestion et features
-
-```bash
-python -m f1bets.data.ingest
-python -m f1bets.data.clean
-python -m f1bets.data.enrich
-python -m f1bets.data.features
-```
-
-2. Entraînement baselines
-
-```bash
-python -m f1bets.modeling.train_baseline --target podium
-python -m f1bets.modeling.train_baseline --target top10
-```
-
-3. Séries temporelles (optionnel)
-
-```bash
-python -m f1bets.modeling.train_ts --target podium
-python -m f1bets.modeling.train_ts --target top10
-```
-
-4. Lancement de l’API
+### API
 
 ```bash
 uvicorn f1bets.api.main:app --reload
 ```
 
+Endpoints:
+
+- `POST /predict` - Prédictions podium/top10
+- `POST /predict/complete` - Toutes les prédictions
+- `POST /predict/narrative` - Analyse narrative LLM
+- `POST /suggest/advanced` - Recommandations hybrides
+- `POST /pipeline/run` - Déclencher pipeline
+
 ### Tests
 
 ```bash
 pytest -q
+pytest tests/ -v
+pytest --cov=f1bets --cov-report=html
 ```
 
-### Environnements et variables
+---
 
-- Définir les chemins de données si besoin via variables d’environnement.
-- Les scripts utilisent `src/` comme racine de packages.
+Voir [docs/](docs/) pour documentation détaillée.
