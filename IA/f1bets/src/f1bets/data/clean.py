@@ -1,6 +1,6 @@
 import pandas as pd
 from pandas import Series
-from f1bets.utils.io import load_interim_table, save_interim
+from f1bets.utils.io import load_raw_table, save_interim
 from f1bets.utils.time import parse_lap_time_to_seconds
 
 
@@ -57,18 +57,26 @@ def clean_incidents(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def run() -> None:
-    results = load_interim_table("results")
-    qualifying = load_interim_table("qualifying")
-    races = load_interim_table("races")
-    incidents = load_interim_table("incidents")
+    results = load_raw_table("results")
+    qualifying = load_raw_table("qualifying")
+    races = load_raw_table("races")
+
+    try:
+        incidents = load_raw_table("incidents")
+    except:
+        incidents = pd.DataFrame()
+
     results = clean_results(results)
     qualifying = clean_qualifying(qualifying)
     races = clean_races(races)
-    incidents = clean_incidents(incidents)
+
+    if not incidents.empty:
+        incidents = clean_incidents(incidents)
+        save_interim(incidents, "clean_incidents")
+
     save_interim(results, "clean_results")
     save_interim(qualifying, "clean_qualifying")
     save_interim(races, "clean_races")
-    save_interim(incidents, "clean_incidents")
 
 
 if __name__ == "__main__":
