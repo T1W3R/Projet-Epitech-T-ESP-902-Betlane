@@ -1,209 +1,176 @@
-# 📦 F1Bets Package
+# F1Bets Package
 
-[![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![Package](https://img.shields.io/badge/package-f1bets-orange.svg)](.)
-[![Tests](https://img.shields.io/badge/tests-passing-green.svg)](../tests/)
+Package Python pour prédictions et recommandations F1 - Système F1Mates AI refactorisé.
 
-Package Python pour prédictions et recommandations F1 - Partie cœur du système F1Mates AI.
+## Table des matières
 
-## 📋 Table des matières
+- [Démarrage rapide](#démarrage-rapide)
+- [Installation](#installation)
+- [Structure](#structure)
+- [Utilisation](#utilisation)
+- [Tests](#tests)
 
-- [🚀 Démarrage rapide](#-démarrage-rapide)
-- [📦 Installation](#-installation)
-- [📊 Structure des données](#-structure-des-données)
-- [🔧 Utilisation](#-utilisation)
-- [🧪 Tests](#-tests)
-- [⚙️ Configuration](#-configuration)
-
-## 🚀 Démarrage rapide
+## Démarrage rapide
 
 ```bash
-# Installation rapide
-pip install -e .[dev]
-
-# Pipeline complet
-python -m f1bets.data.ingest
-python -m f1bets.data.features
-python -m f1bets.modeling.train_baseline --target podium
+pip install -e ".[dev,all]"
+./scripts/setup.sh
+python -m f1bets.pipeline.orchestrator
+python -m f1bets.modeling.train_lightgbm --target podium
 uvicorn f1bets.api.main:app --reload
 ```
 
-## 📦 Installation
+## Installation
 
 ### Prérequis
 
-- **Python 3.11+**
-- **macOS/Linux** recommandé
+- Python 3.11+
+- PostgreSQL 14+ (ou Docker)
+- macOS/Linux recommandé
 
-### Installation de base
+### Installation
 
 ```bash
-# Créer environnement virtuel
 python3 -m venv .venv
 source .venv/bin/activate
+pip install -e ".[all,dev]"
 
-# Installer package
-pip install -e .[dev]
+cp .env.example .env
+docker-compose up -d
+
+python -m f1bets.database.migrate
 ```
 
-### Dépendances optionnelles
+## Structure
+
+```
+f1bets/
+├── src/f1bets/
+│   ├── api/              # API FastAPI
+│   ├── data/             # Pipeline ETL
+│   ├── database/         # PostgreSQL & ORM
+│   ├── modeling/         # Models ML (LGBM, XGBoost)
+│   ├── nlp/              # LLM narratives
+│   ├── pipeline/         # Orchestration
+│   ├── reco/             # Recommandation hybride
+│   └── utils/            # Utilitaires
+├── models/
+│   ├── advanced/         # LGBM/XGBoost
+│   ├── baselines/        # Baselines (DNF)
+│   ├── regression/       # Position
+│   └── llm/              # Modèles NLP
+├── data/
+│   ├── raw/              # Sources brutes
+│   ├── interim/          # Nettoyées
+│   └── processed/        # Features
+├── docs/                 # Documentation
+└── tests/                # Tests unitaires
+```
+
+## Utilisation
+
+### Pipeline ETL
 
 ```bash
-# Pour séries temporelles (PyTorch)
-pip install -e '.[ts]'
-
-# Pour XGBoost
-pip install -e '.[xgboost]'
-
-# Pour tracking MLflow
-pip install -e '.[mlflow]'
+python -m f1bets.pipeline.orchestrator
+python -m f1bets.pipeline.orchestrator fetch
+python -m f1bets.pipeline.orchestrator clean
+python -m f1bets.pipeline.orchestrator enrich
+python -m f1bets.pipeline.orchestrator features
 ```
 
-## 📊 Structure des données
-
-```
-data/
-├── raw/           # CSV sources bruts
-│   ├── circuits.csv
-│   ├── results.csv
-│   ├── qualifying.csv
-│   └── weather.csv
-├── interim/       # Données nettoyées intermédiaires
-│   ├── circuits.parquet
-│   ├── results.parquet
-│   └── merged_enriched.parquet
-└── processed/     # Features finales
-    └── train.parquet
-
-models/
-├── baselines/     # LR & RF calibrés
-│   ├── podium/
-│   └── top10/
-└── timeseries/    # LSTM/Transformer
-```
-
-## 🔧 Utilisation
-
-### Pipeline complet
+### Entraînement modèles
 
 ```bash
-# 1. Préparation des données
-python -m f1bets.data.ingest
-python -m f1bets.data.clean
-python -m f1bets.data.enrich
-python -m f1bets.data.features
+python -m f1bets.modeling.train_lightgbm --target podium
+python -m f1bets.modeling.train_lightgbm --target top10
+python -m f1bets.modeling.train_lightgbm --target dnf
+```
 
-# 2. Entraînement baselines
-python -m f1bets.modeling.train_baseline --target podium
-python -m f1bets.modeling.train_baseline --target top10
+### API
 
-# 3. Séries temporelles (optionnel)
-python -m f1bets.modeling.train_ts --target podium
-python -m f1bets.modeling.train_ts --target top10
-
-# 4. Lancement de l'API
+```bash
 uvicorn f1bets.api.main:app --reload
 ```
 
-### Commandes par module
+Endpoints principaux:
 
-#### Pipeline de données
+- `POST /predict` - Prédictions historique (podium/top10)
+- `POST /predict/auto` - Prédictions futur avec entries
+- `POST /predict/complete` - Toutes les prédictions
+- `POST /predict/narrative` - Analyse narrative AI (Ollama/Mistral)
+- `POST /suggest/basic` - Suggestions populaires
+- `POST /suggest/hybrid` - Suggestions hybrides
+- `POST /suggest/advanced` - Suggestions avancées avec narrative AI
+- `POST /pipeline/run` - Déclencher pipeline
+- `GET /health` - Statut API
 
-```bash
-# Ingestion et fusion des sources
-python -m f1bets.data.ingest
-
-# Nettoyage et normalisation
-python -m f1bets.data.clean
-
-# Enrichissement (météo, circuits)
-python -m f1bets.data.enrich
-
-# Feature engineering
-python -m f1bets.data.features
-```
-
-#### Modèles
+### Exemple prédiction GP futur
 
 ```bash
-# Entraînement baselines
-python -m f1bets.modeling.train_baseline --target podium --model lr
-python -m f1bets.modeling.train_baseline --target top10 --model rf
-
-# Entraînement séries temporelles
-python -m f1bets.modeling.train_ts --target podium
+curl -X POST http://127.0.0.1:8000/predict/auto \
+  -H "Content-Type: application/json" \
+  -d '{
+    "season": 2025,
+    "round": 21,
+    "entries": [
+      {"driver_id": "830", "grid": 1, "qual_pos": 1, "rain_bool": 0},
+      {"driver_id": "1", "grid": 2, "qual_pos": 2, "rain_bool": 0}
+    ]
+  }'
 ```
 
-#### API
+### Exemple suggestions avancées
 
 ```bash
-# Développement
-uvicorn f1bets.api.main:app --reload
-
-# Production
-uvicorn f1bets.api.main:app --host 0.0.0.0 --port 8000
+curl -X POST http://127.0.0.1:8000/suggest/advanced \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": "user_123",
+    "season": 2025,
+    "round": 21,
+    "entries": [...],
+    "top_n": 5
+  }'
 ```
 
-## 🧪 Tests
-
-### Exécution complète
+### Tests
 
 ```bash
 pytest -q
-```
-
-### Tests par module
-
-```bash
-# Tests des features
-pytest tests/test_features.py -v
-
-# Tests des modèles
-pytest tests/test_models.py -v
-
-# Tests de l'API
-pytest tests/test_api.py -v
-
-# Tests des recommandations
-pytest tests/test_reco.py -v
-```
-
-### Couverture
-
-```bash
+pytest tests/ -v
 pytest --cov=f1bets --cov-report=html
 ```
 
-## ⚙️ Configuration
+## Fonctionnalités principales
 
-### Variables d'environnement
+### 🤖 Modèles ML
 
-```bash
-# Chemins de données (optionnel)
-export F1_DATA_PATH=/custom/path/to/data
-export F1_MODELS_PATH=/custom/path/to/models
+- **LightGBM** calibré pour podium/top10/DNF
+- **Features avancées** : forme récente, performance circuit, météo
+- **Support GP historiques** et **futurs** (avec entries)
 
-# Configuration API
-export F1_API_HOST=0.0.0.0
-export F1_API_PORT=8000
-```
+### 🧠 NLP avec Ollama
 
-### Configuration des modèles
+- **Narrative AI** générée par Mistral
+- **Noms de pilotes et écuries** dans les analyses
+- **Style concis** (~200 caractères)
+- **Context saison 2025**
 
-Les paramètres sont configurés via `src/f1bets/config.py` :
+### 📊 Recommandations
 
-```python
-# Exemple de configuration
-MODEL_CONFIG = {
-    'baseline': {
-        'lr': {'C': 1.0, 'max_iter': 1000},
-        'rf': {'n_estimators': 100, 'max_depth': 10}
-    },
-    'timeseries': {
-        'lstm_hidden': 64,
-        'transformer_heads': 8
-    }
-}
-```
+- **Basic** : Suggestions populaires
+- **Hybrid** : Personnalisation utilisateur
+- **Advanced** : IA + Narrative + Collaboratif
+
+### 🗄️ PostgreSQL
+
+- **Stockage persistant** des prédictions
+- **Migrations** automatiques
+- **Schéma complet** (drivers, races, predictions, etc.)
 
 ---
+
+Voir [docs/backend_guide.md](docs/backend_guide.md) pour documentation complète de l'API.
+
+Voir [docs/frontend_integration.md](docs/frontend_integration.md) pour exemples d'intégration frontend.
