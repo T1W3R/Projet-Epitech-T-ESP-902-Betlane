@@ -1,0 +1,225 @@
+import * as React from "react";
+import { StyleSheet, View, Text } from "react-native";
+import { Image } from "expo-image";
+import {
+  Color,
+  Border,
+  Width,
+  FontFamily,
+  Padding,
+  Height,
+  FontSize,
+} from "../../GlobalStyles";
+
+interface RaceStatusCardProps {
+  status?: "green" | "yellow" | "red" | "vsc" | "sc" | "checkered";
+  reason?: string;
+}
+
+const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
+  status = "green",
+  reason,
+}) => {
+  const getStatusConfig = () => {
+    switch (status) {
+      case "yellow":
+        return {
+          flagText: "YELLOW FLAG",
+          statusText: "Course ralentie",
+          backgroundColor: Color.colorGold,
+        };
+      case "red":
+        return {
+          flagText: "RED FLAG",
+          statusText: "Course arrêtée",
+          backgroundColor: "#D11C20",
+        };
+      case "sc":
+        return {
+          flagText: "SAFETY CAR",
+          statusText: "Safety Car en piste",
+          backgroundColor: "#FF8700",
+        };
+      case "vsc":
+        return {
+          flagText: "VSC",
+          statusText: "Virtual Safety Car",
+          backgroundColor: "#FFD700",
+        };
+      case "checkered":
+        return {
+          flagText: "FINISHED",
+          statusText: "Course terminée",
+          backgroundColor: Color.colorWhite,
+          image: require("../../assets/finished.png"),
+        };
+      default:
+        return {
+          flagText: "GREEN FLAG",
+          statusText: "Track Clear",
+          backgroundColor: Color.colorMediumseagreen,
+        };
+    }
+  };
+
+  const config = getStatusConfig();
+  return (
+    <View style={styles.flagContainerParent}>
+      <View style={[styles.flagContainer, styles.flagContainerLayout]}>
+        <View style={[styles.flagContainerChild, styles.flagContainerLayout]} />
+        <View style={styles.image17Wrapper}>
+          <Image
+            style={styles.image17Icon}
+            contentFit="cover"
+            source={require("../../assets/image-171.png")}
+          />
+        </View>
+        <Text style={styles.race}>RACE</Text>
+      </View>
+      <View
+        style={[
+          styles.flagInfo,
+          styles.flagLayout,
+          { backgroundColor: config.backgroundColor },
+        ]}
+      >
+        {config.image && (
+          <Image
+            style={styles.backgroundImage}
+            contentFit="cover"
+            source={config.image}
+          />
+        )}
+        <View style={[styles.flagInfoChild, styles.flagLayout]} />
+        <View style={styles.greenFlagParent}>
+          <Text style={[styles.greenFlag, styles.greenFlagFlexBox]}>
+            {config.flagText}
+          </Text>
+          <Text style={[styles.trackClear, styles.greenFlagFlexBox]}>
+            {reason || config.statusText}
+          </Text>
+        </View>
+        <View style={styles.image18Wrapper}>
+          <Image
+            style={styles.image18Icon}
+            contentFit="cover"
+            source={require("../../assets/image-18.png")}
+          />
+        </View>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  flagContainerLayout: {
+    backgroundColor: Color.colorGray200,
+    borderTopRightRadius: Border.br_20,
+    borderTopLeftRadius: Border.br_20,
+    height: 55,
+    width: Width.width_366,
+  },
+  flagLayout: {
+    borderBottomLeftRadius: Border.br_20,
+    borderBottomRightRadius: Border.br_20,
+    height: 82,
+    width: Width.width_366,
+  },
+  greenFlagFlexBox: {
+    textAlign: "left",
+    color: Color.colorGray200,
+    fontFamily: FontFamily.undefined,
+  },
+  flagContainerParent: {
+    height: 137,
+    zIndex: 1,
+    width: Width.width_366,
+  },
+  flagContainer: {
+    paddingLeft: Padding.padding_24,
+    paddingTop: Padding.padding_15,
+    paddingRight: Padding.padding_18,
+    paddingBottom: 5,
+    gap: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  flagContainerChild: {
+    display: "none",
+  },
+  image17Wrapper: {
+    height: 23,
+    paddingTop: Padding.padding_1,
+    width: Width.width_69,
+  },
+  image17Icon: {
+    zIndex: 1,
+    height: Height.height_22,
+    width: Width.width_69,
+  },
+  race: {
+    fontSize: FontSize.fs_16,
+    letterSpacing: 1.2,
+    fontFamily: FontFamily.undefined,
+    zIndex: 1,
+    color: Color.colorWhite,
+    textAlign: "center",
+    fontWeight: "600",
+  },
+  flagInfo: {
+    paddingLeft: 23,
+    paddingTop: 6,
+    paddingRight: 22,
+    paddingBottom: 4,
+    gap: 10,
+    zIndex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  flagInfoChild: {
+    display: "none",
+  },
+  greenFlagParent: {
+    gap: 4,
+    zIndex: 2,
+  },
+  greenFlag: {
+    fontSize: FontSize.fs_17,
+    letterSpacing: 2,
+    lineHeight: 20,
+    fontWeight: "700",
+    zIndex: 2,
+  },
+  trackClear: {
+    fontSize: FontSize.fs_14,
+    letterSpacing: 1.2,
+    fontStyle: "italic",
+    zIndex: 2,
+  },
+  image18Wrapper: {
+    height: 49,
+    paddingTop: 14,
+    width: 35,
+    zIndex: 2,
+  },
+  image18Icon: {
+    height: 35,
+    width: 35,
+    zIndex: 2,
+  },
+  backgroundImage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: Width.width_366,
+    height: 82,
+    zIndex: 0,
+    opacity: 0.3,
+  },
+});
+
+export default RaceStatusCard;
