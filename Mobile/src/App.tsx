@@ -4,14 +4,20 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useFonts } from "expo-font";
 import LoadingScreen from "./screens/LoadingScreen";
+import { Provider } from "react-redux";
+import { store } from "./store";
 import TeamsScreen from "./screens/TeamsScreen";
 import RaceScreen from "./screens/RaceScreen";
 import TeamDetailScreen from "./screens/TeamDetailScreen";
+import CreateTeamScreen from "./screens/CreateTeamScreen";
 import LeaderboardScreen from "./screens/LeaderboardScreen";
 import StatsScreen from "./screens/StatsScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import { TabParamList, RootStackParamList } from "./types";
 import { View } from "react-native";
+import { AuthProvider, useAuth } from "./store/auth/AuthContext";
+import LoginScreen from "./screens/LoginScreen";
+import SignupScreen from "./screens/SignupScreen";
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -26,20 +32,21 @@ const App = () => {
   });
 
   React.useEffect(() => {
-    if (fontsLoaded || error) {
-      const timer = setTimeout(() => {
-        setIsLoading(false);
-      }, 2000);
-      return () => clearTimeout(timer);
+    if (error) {
+      setIsLoading(false);
     }
-  }, [fontsLoaded, error]);
+  }, [error]);
 
   if (!fontsLoaded && !error) {
     return null;
   }
 
   if (isLoading) {
-    return <LoadingScreen />;
+    return (
+      <Provider store={store}>
+        <LoadingScreen onLoaded={() => setIsLoading(false)} />
+      </Provider>
+    );
   }
 
   const MainTabs = () => {
@@ -58,18 +65,40 @@ const App = () => {
     );
   };
 
-  return (
-    <NavigationContainer>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
+  function AuthedApp() {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="MainTabs" component={MainTabs} />
         <Stack.Screen name="TeamDetail" component={TeamDetailScreen} />
         <Stack.Screen name="Leaderboard" component={LeaderboardScreen} />
+        <Stack.Screen name="CreateTeam" component={CreateTeamScreen} />
       </Stack.Navigator>
-    </NavigationContainer>
+    );
+  }
+
+  function UnauthedApp() {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="Signup" component={SignupScreen} />
+      </Stack.Navigator>
+    );
+  }
+
+  function RootNavigator() {
+    const { user, loading: authLoading } = useAuth();
+    if (authLoading) return <View style={{ flex: 1 }} />;
+    return user ? <AuthedApp /> : <UnauthedApp />;
+  }
+
+  return (
+    <Provider store={store}>
+      <AuthProvider>
+        <NavigationContainer>
+          <RootNavigator />
+        </NavigationContainer>
+      </AuthProvider>
+    </Provider>
   );
 };
 export default App;

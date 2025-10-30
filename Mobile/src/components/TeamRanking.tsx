@@ -15,11 +15,8 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  QualifyingDriver,
-  getCountryFlag,
-  mockTeams,
-} from "../../src/data/mockData";
+import { QualifyingDriver, getCountryFlag, mockTeams } from "../../src/data/mockData";
+import { getTeamRanking, saveTeamRanking } from "../services/rankingService";
 
 export type BetCategory = {
   id: string;
@@ -158,9 +155,10 @@ const betCategories: BetCategory[] = [
 export type TeamRankingProps = {
   drivers: QualifyingDriver[];
   allDrivers?: QualifyingDriver[];
+  teamId: string;
 };
 
-const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers }) => {
+const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }) => {
   const [selectedCategory, setSelectedCategory] =
     React.useState<string>("race");
   const [selectedBet, setSelectedBet] = React.useState<string>("gp-winner");
@@ -222,14 +220,33 @@ const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers }) => {
     (bet) => bet.id === selectedBet
   );
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const betKey = getCurrentBetKey();
-    setSavedRankings((prev) => ({
-      ...prev,
-      [betKey]: [...rankedDrivers],
-    }));
+    setSavedRankings((prev) => ({ ...prev, [betKey]: [...rankedDrivers] }));
     setShowSaveButton(false);
+    const ids = rankedDrivers.map((d) => d.id);
+    if (teamId) await saveTeamRanking(teamId, betKey, ids);
   };
+
+  React.useEffect(() => {
+    const betKey = getCurrentBetKey();
+    let active = true;
+    if (!teamId) return;
+    getTeamRanking(teamId, betKey).then((ids) => {
+      if (!active || !ids) return;
+      const pool = allDrivers || drivers;
+      const mapped = ids
+        .map((id) => pool.find((d) => d.id === id))
+        .filter(Boolean) as QualifyingDriver[];
+      if (mapped.length > 0) {
+        setSavedRankings((prev) => ({ ...prev, [betKey]: mapped }));
+        setRankedDrivers(mapped);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [teamId, selectedCategory, selectedBet]);
 
   const isSingleSelection =
     currentBet?.maxItems === 1 && !currentBet?.showTeams;

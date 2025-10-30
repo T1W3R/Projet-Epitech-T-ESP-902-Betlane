@@ -17,7 +17,9 @@ import {
 } from "../../src/data/mockData";
 import RaceDropdown from "../components/RaceDropdown";
 import { Bug, ChevronLeft, Plus } from "lucide-react-native";
-import { useLiveRaceData } from "../hooks/useLiveRaceData";
+import { useAppSelector } from "../store";
+import { useGetLiveRaceDataQuery } from "../services/f1Api";
+import { f1Api } from "../services/f1Api";
 import { ActivityIndicator, Pressable } from "react-native";
 import { f1DataService, LiveRaceData } from "../services/f1DataService";
 import { Ionicons } from "@expo/vector-icons";
@@ -35,9 +37,70 @@ const testStatuses: Array<{
 ];
 
 const RaceScreen = () => {
+  const localMockRef = React.useRef<LiveRaceData>({
+    race: {
+      id: "local-mock",
+      name: "Chargement...",
+      circuit: "",
+      country: "",
+      date: new Date().toISOString(),
+      distance: 305.879,
+      laps: 71,
+      status: "live",
+    },
+    leaderboard: [
+      {
+        id: "ver",
+        name: "VER",
+        team: "Red Bull",
+        position: 1,
+        points: 25,
+        status: "racing",
+      },
+      {
+        id: "per",
+        name: "PER",
+        team: "Red Bull",
+        position: 2,
+        points: 18,
+        status: "racing",
+      },
+      {
+        id: "ham",
+        name: "HAM",
+        team: "Mercedes",
+        position: 3,
+        points: 15,
+        status: "racing",
+      },
+    ],
+    status: "green",
+    currentLap: 1,
+    totalLaps: 71,
+    sessionTime: new Date().toISOString(),
+  });
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
-  const { raceData, loading, error, lastUpdate, refresh } =
-    useLiveRaceData(true);
+  const {
+    data: raceData,
+    isLoading: loading,
+    error,
+    refetch,
+    isFetching,
+  } = useGetLiveRaceDataQuery(undefined, { refetchOnMountOrArgChange: false });
+  const cachedEntry = useAppSelector(f1Api.endpoints.getLiveRaceData.select());
+  const savedData = useAppSelector((s) => s.raceCache.lastData);
+  const lastUpdatedMs = useAppSelector((s) => s.raceCache.lastUpdated);
+  const lastUpdate = React.useMemo(
+    () => (lastUpdatedMs ? new Date(lastUpdatedMs) : new Date()),
+    [lastUpdatedMs]
+  );
+  const errorMessage = React.useMemo(() => {
+    if (!error) return null;
+    const anyErr: any = error as any;
+    if (typeof anyErr === "string") return anyErr;
+    if (anyErr?.error) return String(anyErr.error);
+    return "Erreur";
+  }, [error]);
   const [selectedRace, setSelectedRace] = React.useState(currentRace);
   const [testResult, setTestResult] = React.useState<string | null>(null);
   const [testing, setTesting] = React.useState(false);
@@ -62,19 +125,18 @@ const RaceScreen = () => {
     return null;
   }, [testMode, testStatusIndex]);
 
-  React.useEffect(() => {
-    const dataToUse = testMode ? testRaceData : raceData;
-    if (dataToUse) {
-      const raceId = dataToUse.race.id;
+  const displayData = React.useMemo(() => {
+    if (testMode) return testRaceData;
+    return raceData || cachedEntry?.data || savedData || localMockRef.current;
+  }, [testMode, testRaceData, raceData, cachedEntry, savedData]);
 
-      setSelectedRace((prev) => {
-        if (prev.id !== raceId) {
-          return dataToUse.race;
-        }
-        return prev;
-      });
+  React.useEffect(() => {
+    if (!displayData) return;
+    const raceId = displayData.race.id;
+    if (selectedRace.id !== raceId) {
+      setSelectedRace(displayData.race);
     }
-  }, [raceData, testRaceData, testMode]);
+  }, [displayData?.race.id, selectedRace.id]);
 
   const handleTestConnection = async () => {
     if (!testMode) {
@@ -135,23 +197,23 @@ const RaceScreen = () => {
       >
         <View style={styles.raceDetails}>
           <View style={styles.raceInfo}>
-            {loading && !raceData ? (
+            {loading && !displayData ? (
               <View style={styles.loadingContainer}>
                 <ActivityIndicator size="large" color={Color.colorGold} />
                 <Text style={styles.loadingText}>
                   Chargement des données en direct...
                 </Text>
               </View>
-            ) : error && !raceData ? (
+            ) : error && !displayData ? (
               <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{error}</Text>
+                <Text style={styles.errorText}>{errorMessage}</Text>
                 <Text style={styles.errorSubtext}>
                   Affichage des dernières données disponibles
                 </Text>
               </View>
             ) : null}
 
-            {!raceData && getNextRace && !testMode && !loading && (
+            {!displayData && getNextRace && !testMode && !loading && (
               <View style={styles.nextRaceCard}>
                 <Text style={styles.nextRaceTitle}>📅 Prochaine course</Text>
                 <Text style={styles.nextRaceName}>{getNextRace.name}</Text>
@@ -168,32 +230,20 @@ const RaceScreen = () => {
                 </Text>
               </View>
             )}
-            {!loading && (raceData || testMode) && (
+            {displayData && (
               <>
                 <RaceInfoCard
                   race={selectedRace}
-                  currentLap={
-                    testMode ? testRaceData?.currentLap : raceData?.currentLap
-                  }
-                  totalLaps={
-                    testMode ? testRaceData?.totalLaps : raceData?.totalLaps
-                  }
-                  circuitInfo={
-                    testMode ? testRaceData?.circuitInfo : raceData?.circuitInfo
-                  }
+                  currentLap={displayData?.currentLap}
+                  totalLaps={displayData?.totalLaps}
+                  circuitInfo={displayData?.circuitInfo}
                 />
                 <RaceStatusCard
-                  status={testMode ? testRaceData?.status : raceData?.status}
-                  reason={
-                    testMode ? testRaceData?.flagReason : raceData?.flagReason
-                  }
+                  status={displayData?.status}
+                  reason={displayData?.flagReason}
                 />
                 <LiveLeaderboard
-                  drivers={
-                    testMode
-                      ? testRaceData?.leaderboard
-                      : raceData?.leaderboard || raceLeaderboard
-                  }
+                  drivers={displayData?.leaderboard || raceLeaderboard}
                 />
               </>
             )}
@@ -205,15 +255,15 @@ const RaceScreen = () => {
                 </Pressable>
               </View>
             )}
-            {raceData && (
+            {displayData && (
               <View style={styles.updateIndicator}>
                 <Text style={styles.updateText}>
                   Dernière mise à jour: {lastUpdate.toLocaleTimeString()}
                 </Text>
                 <Pressable
-                  onPress={refresh}
+                  onPress={refetch}
                   style={styles.refreshButton}
-                  disabled={loading}
+                  disabled={loading || isFetching}
                 >
                   <Ionicons
                     name="refresh"

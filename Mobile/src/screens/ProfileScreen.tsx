@@ -1,5 +1,13 @@
 import * as React from "react";
-import { ScrollView, StyleSheet, View, Text, Pressable } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  Text,
+  Pressable,
+  TextInput,
+  Button,
+} from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
 import { TabParamList } from "../types";
@@ -14,7 +22,8 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { Ionicons } from "@expo/vector-icons";
-import { mockTeams, teamMembers } from "../../src/data/mockData";
+import { useAuth } from "../store/auth/AuthContext";
+import { supabase } from "../services/supabaseClient";
 import { CompositeNavigationProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
@@ -26,17 +35,46 @@ type ProfileScreenNavigationProp = CompositeNavigationProp<
 
 const ProfileScreen = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
+  const { user, signOut } = useAuth();
+  const [displayName, setDisplayName] = React.useState("");
+  const [favoriteTeam, setFavoriteTeam] = React.useState("");
+  const [avatarUrl, setAvatarUrl] = React.useState("");
 
-  const currentUserId = "user1";
-  const currentUserTeamId = "1";
-  const userData = teamMembers[currentUserTeamId]?.find(
-    (m) => m.id === currentUserId
-  ) || {
-    username: "hbrs_",
-    identifier: "BAR",
-    avatarColor: "#D11C20",
-  };
-  const currentTeam = mockTeams.find((t) => t.id === currentUserTeamId);
+  React.useEffect(() => {
+    let active = true;
+    if (user?.id) {
+      supabase
+        .from("profiles")
+        .select("display_name, favorite_team, avatar_url")
+        .eq("id", user.id)
+        .single()
+        .then(({ data }) => {
+          if (!active) return;
+          setDisplayName(data?.display_name || "");
+          setFavoriteTeam(data?.favorite_team || "");
+          setAvatarUrl(data?.avatar_url || "");
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  const onSave = React.useCallback(async () => {
+    if (!user?.id) return;
+    await supabase.from("profiles").upsert({
+      id: user.id,
+      display_name: displayName,
+      favorite_team: favoriteTeam,
+      avatar_url: avatarUrl,
+    });
+  }, [user?.id, displayName, favoriteTeam, avatarUrl]);
+
+  const headerInitial = (displayName || user?.email || "")
+    .charAt(0)
+    .toUpperCase();
+  const headerName = displayName || user?.email || "";
+  const headerSub = user?.email || "";
 
   return (
     <View style={styles.container}>
@@ -57,45 +95,58 @@ const ProfileScreen = () => {
             <View
               style={[
                 styles.avatarContainer,
-                { backgroundColor: userData.avatarColor || Color.colorGray400 },
+                { backgroundColor: Color.colorGray300 },
               ]}
             >
-              <Text style={styles.avatarText}>
-                {userData.identifier.charAt(0)}
-              </Text>
+              <Text style={styles.avatarText}>{headerInitial}</Text>
             </View>
-            <Text style={styles.username}>{userData.username}</Text>
-            <Text style={styles.identifier}>@{userData.identifier}</Text>
+            <Text style={styles.username}>{headerName}</Text>
+            <Text style={styles.identifier}>{headerSub}</Text>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Mon profil</Text>
+            <TextInput
+              value={displayName}
+              onChangeText={setDisplayName}
+              placeholder="Nom affiché"
+              style={styles.input}
+            />
+            <TextInput
+              value={favoriteTeam}
+              onChangeText={setFavoriteTeam}
+              placeholder="Écurie préférée"
+              style={styles.input}
+            />
+            <TextInput
+              value={avatarUrl}
+              onChangeText={setAvatarUrl}
+              placeholder="Avatar URL"
+              style={styles.input}
+            />
+            <Button title="Enregistrer" onPress={onSave} />
           </View>
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Mon écurie</Text>
-            <Pressable
-              style={styles.card}
-              onPress={() =>
-                navigation.navigate("TeamDetail", {
-                  teamId: currentUserTeamId,
-                })
-              }
-            >
+            <View style={styles.card}>
               <View style={styles.cardRow}>
                 <View
                   style={[
                     styles.teamColorBadge,
                     {
-                      backgroundColor: currentTeam?.color || Color.colorGray400,
+                      backgroundColor: Color.colorGray400,
                     },
                   ]}
                 />
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardTitle}>
-                    {currentTeam?.name || "Aucune écurie"}
+                    {favoriteTeam || "Aucune écurie"}
                   </Text>
                   <Text style={styles.cardSubtitle}>
-                    {currentTeam?.description || ""}
-                  </Text>
-                  <Text style={styles.cardSubtitle}>
-                    {currentTeam?.members || 0} membres
+                    {favoriteTeam
+                      ? "Écurie préférée"
+                      : "Définissez votre écurie préférée"}
                   </Text>
                 </View>
                 <Ionicons
@@ -104,15 +155,8 @@ const ProfileScreen = () => {
                   color={Color.colorGray500}
                 />
               </View>
-            </Pressable>
-            <Pressable
-              style={styles.card}
-              onPress={() =>
-                navigation.navigate("Leaderboard", {
-                  teamId: currentUserTeamId,
-                })
-              }
-            >
+            </View>
+            <View style={styles.card}>
               <View style={styles.cardRow}>
                 <Ionicons name="trophy" size={24} color={Color.colorGold} />
                 <View style={styles.cardInfo}>
@@ -127,7 +171,7 @@ const ProfileScreen = () => {
                   color={Color.colorGray500}
                 />
               </View>
-            </Pressable>
+            </View>
           </View>
 
           <View style={styles.section}>
@@ -220,7 +264,7 @@ const ProfileScreen = () => {
             </Pressable>
           </View>
 
-          <Pressable style={styles.logoutButton}>
+          <Pressable style={styles.logoutButton} onPress={signOut}>
             <Text style={styles.logoutText}>Déconnexion</Text>
           </Pressable>
         </View>
@@ -329,6 +373,15 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_12,
     fontFamily: FontFamily.interRegular,
     color: Color.colorGray500,
+  },
+  input: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: Border.br_6,
+    padding: Padding.padding_16,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+    marginBottom: Padding.padding_8,
+    color: Color.colorWhite,
   },
   menuItem: {
     flexDirection: "row",

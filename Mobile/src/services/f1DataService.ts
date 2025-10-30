@@ -478,21 +478,27 @@ class F1DataService {
         isFinished ? "(TERMINÉE)" : "(EN COURS)"
       );
 
-      const timingData = await this.getLiveTiming(session.session_key);
+      const timingPromise = this.getLiveTiming(session.session_key);
+      const raceStatusPromise = this.determineRaceStatus(session.session_key);
+      const circuitPromise = this.getCircuitInfo(session.meeting_key);
+      const lapsPromise = this.getLapsData(session.session_key);
+
+      const timingData = await timingPromise;
 
       if (timingData.length === 0) {
         console.log("[F1DataService] Aucune donnée de timing disponible");
         return null;
       }
 
-      // Utilise l'API pour récupérer les infos des pilotes
       const leaderboard = await this.convertToDriverFormat(
         timingData,
         session.session_key
       );
-
-      // Récupère le statut de la course (flags, safety car, etc.)
-      let raceStatus = await this.determineRaceStatus(session.session_key);
+      let [raceStatus, circuitInfo, lapsData] = await Promise.all([
+        raceStatusPromise,
+        circuitPromise,
+        lapsPromise,
+      ]);
 
       // Si la session est terminée, force le statut à "checkered"
       if (isFinished && raceStatus.status !== "checkered") {
@@ -504,12 +510,6 @@ class F1DataService {
           "[F1DataService] Session terminée, statut forcé à checkered"
         );
       }
-
-      // Récupère les infos du circuit
-      const circuitInfo = await this.getCircuitInfo(session.meeting_key);
-
-      // Récupère les données de tours depuis l'endpoint /laps
-      const lapsData = await this.getLapsData(session.session_key);
 
       // Calcule le tour actuel depuis les données de timing ou de tours
       let maxLap = Math.max(...timingData.map((t) => t.lap_number || 0), 0);

@@ -1,13 +1,20 @@
 import * as React from "react";
-import { ScrollView, StyleSheet, Text, View, Animated } from "react-native";
+import { StyleSheet, Text, View, Animated } from "react-native";
 import { Image } from "expo-image";
 import StatusBarIPhone from "../components/StatusBarIPhone";
 import { Color, Padding, FontFamily, FontSize } from "../../GlobalStyles";
+import { useAppDispatch } from "../store";
+import { setError, setLastUpdated, setLoading, setLastData } from "../features/race/raceCacheSlice";
+import { f1Api } from "../services/f1Api";
+import { loadLastLiveData } from "../utils/persistence";
 
-const LoadingScreen = () => {
+type Props = { onLoaded?: () => void };
+
+const LoadingScreen = ({ onLoaded }: Props) => {
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
   const scaleAnim = React.useRef(new Animated.Value(0.8)).current;
   const rotateAnim = React.useRef(new Animated.Value(0)).current;
+  const dispatch = useAppDispatch();
 
   React.useEffect(() => {
     // Start rotation animation in loop
@@ -34,6 +41,28 @@ const LoadingScreen = () => {
       }),
     ]).start();
   }, [fadeAnim, scaleAnim, rotateAnim]);
+
+  React.useEffect(() => {
+    let unsub: any;
+    const run = async () => {
+      dispatch(setLoading(true));
+      const saved = await loadLastLiveData();
+      if (saved) {
+        dispatch(setLastData(saved));
+        dispatch(setLastUpdated(Date.now()));
+      }
+      const r = dispatch(
+        f1Api.endpoints.getLiveRaceData.initiate(undefined, {
+          forceRefetch: false,
+          subscriptionOptions: { pollingInterval: 0 },
+        })
+      );
+      onLoaded && onLoaded();
+      unsub = (r as any).unsubscribe;
+    };
+    run();
+    return () => unsub?.();
+  }, [dispatch, onLoaded]);
 
   const rotate = rotateAnim.interpolate({
     inputRange: [0, 1],

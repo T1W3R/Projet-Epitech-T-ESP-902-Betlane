@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ScrollView, StyleSheet, View, Text } from "react-native";
+import { ScrollView, StyleSheet, View, Text, Pressable } from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
 import { CompositeNavigationProp } from "@react-navigation/native";
@@ -9,7 +9,8 @@ import Header from "../components/Header";
 import TeamCard from "../components/TeamCard";
 import BottomNavigation from "../components/BottomNavigation";
 import { Color, FontFamily, FontSize, Width } from "../../GlobalStyles";
-import { mockTeams, Team } from "../../src/data/mockData";
+import { Team } from "../../src/data/mockData";
+import { useUserTeams } from "../hooks/useUserTeams";
 import { Plus } from "lucide-react-native";
 
 type TeamsScreenNavigationProp = CompositeNavigationProp<
@@ -19,6 +20,7 @@ type TeamsScreenNavigationProp = CompositeNavigationProp<
 
 const TeamsScreen = () => {
   const navigation = useNavigation<TeamsScreenNavigationProp>();
+  const { teams, refresh } = useUserTeams();
 
   return (
     <View style={styles.container}>
@@ -28,24 +30,28 @@ const TeamsScreen = () => {
             <Text style={styles.ecuriesTitleText}>Ecuries</Text>
           </View>
         }
-        rightButton={<Plus size={24} color={Color.colorWhite} />}
+        rightButton={
+          <Pressable onPress={() => navigation.navigate("CreateTeam")}>
+            <Plus size={24} color={Color.colorWhite} />
+          </Pressable>
+        }
       />
       <ScrollView
         style={styles.teamsScreen}
         contentContainerStyle={styles.teamsScreenScrollViewContent}
       >
         <View style={styles.teamsList}>
-          {mockTeams.map((team, index) => (
+          {teams.map((team, index) => (
             <TeamCard
               key={team.id}
               onComponent2Press={() => {
                 navigation.navigate("TeamDetail", { teamId: team.id });
               }}
               showImage1Icon={index % 2 === 0}
-              name1={team.name}
-              desc={team.description}
-              frameViewBackgroundColor={team.color}
-              rectangleViewBackgroundColor={team.color}
+              name1={(team as any).name}
+              desc={(team as any).description || ""}
+              frameViewBackgroundColor={"#3A3A3A"}
+              rectangleViewBackgroundColor={"#3A3A3A"}
             />
           ))}
         </View>

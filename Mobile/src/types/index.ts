@@ -9,4 +9,7 @@ export type RootStackParamList = {
   MainTabs: undefined;
   TeamDetail: { teamId: string };
   Leaderboard: { teamId: string };
+  CreateTeam: undefined;
+  Login: undefined;
+  Signup: undefined;
 };

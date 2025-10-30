@@ -19,6 +19,12 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { ChatMessage } from "../../src/data/mockData";
+import {
+  listTeamMessages,
+  sendTeamMessage,
+  subscribeTeamMessages,
+} from "../services/chatService";
+import { useAuth } from "../store/auth/AuthContext";
 
 export type TeamChatProps = {
   messages: ChatMessage[];
@@ -33,14 +39,53 @@ const TeamChat: React.FC<TeamChatProps> = ({
   teamId,
   currentUserName = "Vous",
 }) => {
+  const { user } = useAuth();
+  const selfId = user?.id || currentUserId;
   const [inputText, setInputText] = React.useState("");
   const [messages, setMessages] =
     React.useState<ChatMessage[]>(initialMessages);
   const scrollViewRef = React.useRef<ScrollView>(null);
 
   React.useEffect(() => {
-    setMessages(initialMessages);
-  }, [initialMessages]);
+    let active = true;
+    listTeamMessages(teamId).then((rows) => {
+      if (!active) return;
+      const mapped: ChatMessage[] = rows.map((r) => ({
+        id: r.id,
+        senderId: r.user_id,
+        senderName: "",
+        content: r.content,
+        timestamp: new Date(r.created_at).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        type: "text",
+        teamId: r.team_id,
+      }));
+      setMessages(mapped);
+    });
+    const unsubscribe = subscribeTeamMessages(teamId, (r) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: r.id,
+          senderId: r.user_id,
+          senderName: "",
+          content: r.content,
+          timestamp: new Date(r.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          type: "text",
+          teamId: r.team_id,
+        },
+      ]);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [teamId]);
 
   React.useEffect(() => {
     if (messages.length > 0) {
@@ -61,26 +106,14 @@ const TeamChat: React.FC<TeamChatProps> = ({
     return `msg_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   };
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (inputText.trim().length === 0) {
       return;
     }
-
-    const newMessage: ChatMessage = {
-      id: generateMessageId(),
-      senderId: currentUserId,
-      senderName: currentUserName,
-      content: inputText.trim(),
-      timestamp: getCurrentTime(),
-      type: "text",
-      teamId: teamId,
-    };
-
-    setMessages((prevMessages) => [...prevMessages, newMessage]);
+    const text = inputText.trim();
     setInputText("");
-    setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 100);
+    if (!selfId) return;
+    await sendTeamMessage(teamId, text, selfId);
   };
 
   const handleSendAudio = () => {
@@ -101,7 +134,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
   };
 
   const renderMessage = (message: ChatMessage, index: number) => {
-    const isCurrentUser = message.senderId === currentUserId;
+    const isCurrentUser = message.senderId === selfId;
     const previousMessage = index > 0 ? messages[index - 1] : null;
     const showAvatar =
       !previousMessage || previousMessage.senderId !== message.senderId;

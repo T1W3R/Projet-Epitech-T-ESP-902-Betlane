@@ -12,10 +12,10 @@ import { Color, FontFamily, FontSize, Width, Height } from "../../GlobalStyles";
 import {
   mockTeams,
   getQualifyingDriversByTeam,
-  getChatMessagesByTeam,
   qualifyingDrivers,
 } from "../../src/data/mockData";
 import { ChevronLeft, Trophy } from "lucide-react-native";
+import { getTeamById } from "../services/teamService";
 
 type TeamDetailScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -31,13 +31,26 @@ const TeamDetailScreen = () => {
     "ranking"
   );
 
-  const team = mockTeams.find((t) => t.id === teamId);
-  const drivers = getQualifyingDriversByTeam(teamId);
-  const messages = getChatMessagesByTeam(teamId);
+  const [team, setTeam] = React.useState<any | null>(null);
+  React.useEffect(() => {
+    const local = mockTeams.find((t) => t.id === teamId);
+    if (local) {
+      setTeam(local);
+      return;
+    }
+    let active = true;
+    getTeamById(teamId).then((t) => {
+      if (!active) return;
+      setTeam(t as any);
+    });
+    return () => {
+      active = false;
+    };
+  }, [teamId]);
 
-  if (!team) {
-    return null;
-  }
+  const drivers = getQualifyingDriversByTeam(teamId);
+
+  if (!team) return <View style={styles.container} />;
 
   return (
     <View style={styles.container}>
@@ -49,7 +62,7 @@ const TeamDetailScreen = () => {
         }
         centerContent={
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={styles.teamTitleText}>{team.name}</Text>
+            <Text style={styles.teamTitleText}>{(team as any).name}</Text>
           </View>
         }
         rightButton={
@@ -69,9 +82,9 @@ const TeamDetailScreen = () => {
       </View>
       <View style={styles.content}>
         {activeTab === "ranking" ? (
-          <TeamRanking drivers={drivers} allDrivers={qualifyingDrivers} />
+          <TeamRanking drivers={drivers} allDrivers={qualifyingDrivers} teamId={teamId} />
         ) : (
-          <TeamChat messages={messages} teamId={teamId} />
+          <TeamChat messages={[]} teamId={teamId} />
         )}
       </View>
     </View>
