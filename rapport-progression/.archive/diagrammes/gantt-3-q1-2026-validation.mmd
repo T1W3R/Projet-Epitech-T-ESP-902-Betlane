@@ -1,0 +1,32 @@
+gantt
+    title Phases de Validation (Q1 2026)
+    dateFormat YYYY-MM-DD
+    axisFormat %b %Y
+
+    section Phase 6 - Tests Intégration
+    Tests Frontend-Backend                 :test1, 2026-01-01, 15d
+    Tests Intégration API                  :test2, 2026-01-10, 15d
+    Tests Base de Données                  :test3, 2026-01-10, 15d
+
+    section Phase 7 - Tests Système
+    Tests Fonctionnels E2E                 :sys1, 2026-01-20, 15d
+    Tests Non-Fonctionnels                 :sys2, 2026-01-25, 10d
+    Tests Performance & Charge             :sys3, 2026-01-25, 10d
+
+    section Phase 8 - Recette Utilisateur
+    Beta Testing Interne                   :rec1, 2026-02-01, 20d
+    Release Version Beta                   :crit, rec2, 2026-02-15, 14d
+    Collecte & Analyse Retours             :rec3, 2026-02-20, 20d
+    Corrections & Ajustements              :rec4, 2026-03-01, 31d
+
+    section Phase 9 - Déploiement
+    Validation Finale Production           :dep1, 2026-04-01, 15d
+    Préparation Publication Stores         :dep2, 2026-04-10, 20d
+
+    section Jalons de Validation
+    Validation Tests Intégration           :milestone, v1, 2026-01-25, 0d
+    Validation Tests Système               :milestone, v2, 2026-02-05, 0d
+    Go/No-Go Beta                          :milestone, v3, 2026-02-28, 0d
+    Validation Recette                     :milestone, v4, 2026-03-31, 0d
+    Go Production                          :milestone, v5, 2026-04-30, 0d
+
