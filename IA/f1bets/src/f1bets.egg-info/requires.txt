@@ -8,6 +8,7 @@ uvicorn[standard]
 pydantic
 joblib
 pyarrow
+requests
 
 [all]
 psycopg2-binary
@@ -45,6 +46,12 @@ peft
 bitsandbytes
 torch>=2.0.0
 accelerate
+
+[notebooks]
+jupyter>=1.0.0
+ipykernel>=6.0.0
+seaborn>=0.12.0
+plotly>=5.0.0
 
 [reco]
 surprise
