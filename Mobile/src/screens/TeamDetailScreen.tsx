@@ -1,5 +1,12 @@
 import * as React from "react";
-import { StyleSheet, View, Text, Pressable } from "react-native";
+import {
+  StyleSheet,
+  View,
+  Text,
+  Pressable,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
@@ -80,13 +87,21 @@ const TeamDetailScreen = () => {
       <View style={styles.tabsWrapper}>
         <TeamTabs activeTab={activeTab} onTabChange={setActiveTab} />
       </View>
-      <View style={styles.content}>
+      <KeyboardAvoidingView
+        style={styles.content}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={0}
+      >
         {activeTab === "ranking" ? (
-          <TeamRanking drivers={drivers} allDrivers={qualifyingDrivers} teamId={teamId} />
+          <TeamRanking
+            drivers={drivers}
+            allDrivers={qualifyingDrivers}
+            teamId={teamId}
+          />
         ) : (
           <TeamChat messages={[]} teamId={teamId} />
         )}
-      </View>
+      </KeyboardAvoidingView>
     </View>
   );
 };

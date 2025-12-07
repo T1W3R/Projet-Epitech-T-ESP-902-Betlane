@@ -1,5 +1,12 @@
 import * as React from "react";
-import { StyleSheet, View, Text, ScrollView, Pressable } from "react-native";
+import {
+  StyleSheet,
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  Alert,
+} from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import DraggableFlatList, {
   ScaleDecorator,
@@ -15,7 +22,13 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { Ionicons } from "@expo/vector-icons";
-import { QualifyingDriver, getCountryFlag, mockTeams } from "../../src/data/mockData";
+import {
+  QualifyingDriver,
+  getCountryFlag,
+  mockTeams,
+  currentRace,
+} from "../../src/data/mockData";
+import { savePrediction, getPrediction } from "../services/predictionService";
 import { getTeamRanking, saveTeamRanking } from "../services/rankingService";
 
 export type BetCategory = {
@@ -158,7 +171,11 @@ export type TeamRankingProps = {
   teamId: string;
 };
 
-const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }) => {
+const TeamRanking: React.FC<TeamRankingProps> = ({
+  drivers,
+  allDrivers,
+  teamId,
+}) => {
   const [selectedCategory, setSelectedCategory] =
     React.useState<string>("race");
   const [selectedBet, setSelectedBet] = React.useState<string>("gp-winner");
@@ -169,6 +186,12 @@ const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }
     Record<string, QualifyingDriver[]>
   >({});
   const [showSaveButton, setShowSaveButton] = React.useState<boolean>(false);
+  const [marketTypeOverride, setMarketTypeOverride] = React.useState<
+    "winner" | "podium" | "top10" | null
+  >(null);
+  const [oddsByDriver, setOddsByDriver] = React.useState<
+    Record<string, number>
+  >({});
 
   const getCurrentBetKey = () => {
     return `${selectedCategory}-${selectedBet}`;
@@ -180,6 +203,12 @@ const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }
       setSelectedBet(category.bets[0].id);
     }
   }, [selectedCategory]);
+
+  React.useEffect(() => {
+    if (marketTypeOverride === "winner") setSelectedBet("gp-winner");
+    else if (marketTypeOverride === "podium") setSelectedBet("podium");
+    else if (marketTypeOverride === "top10") setSelectedBet("top-10");
+  }, [marketTypeOverride]);
 
   React.useEffect(() => {
     const betKey = getCurrentBetKey();
@@ -220,12 +249,52 @@ const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }
     (bet) => bet.id === selectedBet
   );
 
+  const typeForCurrent = React.useMemo(() => {
+    if (marketTypeOverride) return marketTypeOverride;
+    if (selectedBet === "gp-winner") return "winner" as const;
+    if (selectedBet === "podium") return "podium" as const;
+    if (selectedBet === "top-10") return "top10" as const;
+    return null;
+  }, [marketTypeOverride, selectedBet]);
+
   const handleSave = async () => {
     const betKey = getCurrentBetKey();
     setSavedRankings((prev) => ({ ...prev, [betKey]: [...rankedDrivers] }));
     setShowSaveButton(false);
     const ids = rankedDrivers.map((d) => d.id);
     if (teamId) await saveTeamRanking(teamId, betKey, ids);
+    const type = typeForCurrent;
+    if (!type) return;
+    const toPick =
+      currentBet?.maxItems && currentBet.maxItems > 0
+        ? rankedDrivers.slice(0, currentBet.maxItems)
+        : rankedDrivers;
+    const selectionIds = toPick.map((d) => d.id);
+    try {
+      await savePrediction(teamId, currentRace.id, type, selectionIds);
+      Alert.alert("Paris", "Prédiction enregistrée.");
+    } catch (e: any) {
+      Alert.alert("Paris", e?.message || "Erreur lors de l'enregistrement");
+    }
+  };
+
+  const handlePlaceBets = async () => {
+    const type = typeForCurrent;
+    if (!type) {
+      Alert.alert("Paris", "Ce type n'est pas pris en charge.");
+      return;
+    }
+    const toPick =
+      currentBet?.maxItems && currentBet.maxItems > 0
+        ? rankedDrivers.slice(0, currentBet.maxItems)
+        : rankedDrivers;
+    const selectionIds = toPick.map((d) => d.id);
+    try {
+      await savePrediction(teamId, currentRace.id, type, selectionIds);
+      Alert.alert("Paris", "Prédiction enregistrée.");
+    } catch (e: any) {
+      Alert.alert("Paris", e?.message || "Erreur lors de l'enregistrement");
+    }
   };
 
   React.useEffect(() => {
@@ -247,6 +316,26 @@ const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }
       active = false;
     };
   }, [teamId, selectedCategory, selectedBet]);
+
+  React.useEffect(() => {
+    let active = true;
+    const type = typeForCurrent;
+    if (!type) return;
+    (async () => {
+      const pred = await getPrediction(teamId, currentRace.id, type);
+      if (!active || !pred) return;
+      const pool = allDrivers || drivers;
+      const mapped = pred.selections
+        .map((id) => pool.find((d) => d.id === id))
+        .filter(Boolean) as QualifyingDriver[];
+      if (mapped.length > 0) setRankedDrivers(mapped);
+      const odds = (pred as any).odds || {};
+      setOddsByDriver(odds as Record<string, number>);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [typeForCurrent]);
 
   const isSingleSelection =
     currentBet?.maxItems === 1 && !currentBet?.showTeams;
@@ -320,6 +409,13 @@ const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }
       const selectedDriver = availableDrivers.find((d) => d.id === driverId);
       if (selectedDriver) {
         setRankedDrivers([selectedDriver]);
+        const type = typeForCurrent;
+        if (type) {
+          const selectionIds = [selectedDriver.id];
+          savePrediction(teamId, currentRace.id, type, selectionIds).catch(
+            () => {}
+          );
+        }
       }
     }
   };
@@ -370,6 +466,12 @@ const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }
               {!currentBet?.showTeams && (
                 <Text style={styles.teamName}>{item.teamName}</Text>
               )}
+              {!currentBet?.showTeams &&
+                oddsByDriver[item.id] !== undefined && (
+                  <Text style={styles.oddsText}>{`@ ${Number(
+                    oddsByDriver[item.id]
+                  ).toFixed(2)}`}</Text>
+                )}
             </View>
           </View>
           <View style={styles.dragHandle}>
@@ -388,90 +490,87 @@ const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }
     <GestureHandlerRootView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Classement</Text>
+        <Text style={styles.subtitle}>
+          {currentBet?.label || "Choisis un type de pari"}
+        </Text>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.categoriesScrollView}
-        contentContainerStyle={styles.categoriesScrollContent}
-      >
-        {betCategories.map((category) => (
-          <Pressable
-            key={category.id}
-            style={[
-              styles.categorySelector,
-              selectedCategory === category.id && styles.categorySelectorActive,
-            ]}
-            onPress={() => setSelectedCategory(category.id)}
-          >
-            <Text
-              style={[
-                styles.categorySelectorText,
-                selectedCategory === category.id &&
-                  styles.categorySelectorTextActive,
-              ]}
-            >
-              {category.label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+
       {currentCategory && (
         <View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.betsScrollView}
-            contentContainerStyle={styles.betsScrollContent}
-          >
-            {currentCategory.bets.map((bet) => {
-              const betKey = `${selectedCategory}-${bet.id}`;
-              const isSaved = !!savedRankings[betKey];
-              return (
-                <View key={bet.id} style={styles.betSelectorContainer}>
-                  <Pressable
-                    style={[
-                      styles.betSelector,
-                      selectedBet === bet.id && styles.betSelectorActive,
-                    ]}
-                    onPress={() => setSelectedBet(bet.id)}
-                  >
-                    <Text
-                      style={[
-                        styles.betSelectorText,
-                        selectedBet === bet.id && styles.betSelectorTextActive,
-                      ]}
-                    >
-                      {bet.label}
-                    </Text>
-                  </Pressable>
-                  {isSaved && (
-                    <View style={styles.savedIndicator}>
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={16}
-                        color={Color.colorGold}
-                      />
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-          </ScrollView>
-          {showSaveButton && (
-            <View style={styles.saveButtonContainer}>
-              <Pressable style={styles.saveButton} onPress={handleSave}>
-                <Ionicons
-                  name="save-outline"
-                  size={20}
-                  color={Color.colorWhite}
-                />
-                <Text style={styles.saveButtonText}>
-                  Enregistrer le classement
-                </Text>
-              </Pressable>
+          <View style={styles.marketChipsRow}>
+            <Pressable
+              style={[
+                styles.marketChip,
+                marketTypeOverride === "winner" && styles.marketChipActive,
+              ]}
+              onPress={() =>
+                setMarketTypeOverride(
+                  marketTypeOverride === "winner" ? null : "winner"
+                )
+              }
+            >
+              <Text
+                style={[
+                  styles.marketChipText,
+                  marketTypeOverride === "winner" &&
+                    styles.marketChipTextActive,
+                ]}
+              >
+                Vainqueur
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.marketChip,
+                marketTypeOverride === "podium" && styles.marketChipActive,
+              ]}
+              onPress={() =>
+                setMarketTypeOverride(
+                  marketTypeOverride === "podium" ? null : "podium"
+                )
+              }
+            >
+              <Text
+                style={[
+                  styles.marketChipText,
+                  marketTypeOverride === "podium" &&
+                    styles.marketChipTextActive,
+                ]}
+              >
+                Podium
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.marketChip,
+                marketTypeOverride === "top10" && styles.marketChipActive,
+              ]}
+              onPress={() =>
+                setMarketTypeOverride(
+                  marketTypeOverride === "top10" ? null : "top10"
+                )
+              }
+            >
+              <Text
+                style={[
+                  styles.marketChipText,
+                  marketTypeOverride === "top10" && styles.marketChipTextActive,
+                ]}
+              >
+                Top 10
+              </Text>
+            </Pressable>
+          </View>
+          {currentBet?.maxItems ? (
+            <View style={styles.counterRow}>
+              <Text style={styles.counterText}>
+                {`Sélectionnés: ${Math.min(
+                  rankedDrivers.length,
+                  currentBet.maxItems
+                )} / ${currentBet.maxItems}`}
+              </Text>
             </View>
-          )}
+          ) : null}
         </View>
       )}
       {displayItems.length > 0 ? (
@@ -542,10 +641,23 @@ const TeamRanking: React.FC<TeamRankingProps> = ({ drivers, allDrivers, teamId }
               } else {
                 if (currentBet?.maxItems && currentBet.maxItems > 0) {
                   const remaining = rankedDrivers.slice(data.length);
-                  setRankedDrivers([...data, ...remaining]);
+                  const next = [...data, ...remaining];
+                  setRankedDrivers(next);
                 } else {
                   setRankedDrivers(data);
                 }
+              }
+              const type = typeForCurrent;
+              if (type) {
+                const selectionIds = (
+                  currentBet?.showTeams ? rankedDrivers : rankedDrivers
+                ).map((d) => d.id);
+                savePrediction(
+                  teamId,
+                  currentRace.id,
+                  type,
+                  selectionIds
+                ).catch(() => {});
               }
             }}
             keyExtractor={(item) => item.id}
@@ -582,6 +694,12 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interBold,
     fontWeight: "700",
     color: Color.colorWhite,
+  },
+  subtitle: {
+    marginTop: 4,
+    fontSize: FontSize.fs_12,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
   },
   categoriesScrollView: {
     maxHeight: 70,
@@ -705,6 +823,66 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Color.colorGray100,
   },
+  marketChipsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Padding.padding_8,
+    paddingHorizontal: Padding.padding_16,
+    paddingBottom: Padding.padding_8,
+  },
+  marketChip: {
+    paddingHorizontal: Padding.padding_12,
+    paddingVertical: Padding.padding_8,
+    borderRadius: Border.br_20,
+    backgroundColor: Color.colorGray200,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+  },
+  marketChipActive: {
+    backgroundColor: Color.colorGray300,
+    borderColor: Color.colorGold,
+    borderWidth: 2,
+  },
+  marketChipText: {
+    color: Color.colorGray500,
+    fontFamily: FontFamily.interRegular,
+    fontSize: FontSize.fs_12,
+  },
+  marketChipTextActive: {
+    color: Color.colorGold,
+    fontFamily: FontFamily.interSemiBold,
+  },
+  counterRow: {
+    paddingHorizontal: Padding.padding_16,
+    paddingBottom: Padding.padding_8,
+  },
+  counterText: {
+    color: Color.colorGray500,
+    fontFamily: FontFamily.interRegular,
+    fontSize: FontSize.fs_12,
+  },
+  actionBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Padding.padding_8,
+    paddingHorizontal: Padding.padding_16,
+    paddingVertical: Padding.padding_8,
+  },
+  placeBetButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Padding.padding_6,
+    backgroundColor: Color.colorGold,
+    paddingHorizontal: Padding.padding_16,
+    paddingVertical: Padding.padding_12,
+    borderRadius: Border.br_20,
+  },
+  placeBetButtonText: {
+    color: Color.colorGray100,
+    fontFamily: FontFamily.interSemiBold,
+    fontSize: FontSize.fs_14,
+    fontWeight: "600",
+  },
   driversScrollContent: {
     paddingHorizontal: Padding.padding_16,
     paddingBottom: 100,
@@ -797,6 +975,11 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interRegular,
     fontWeight: "400",
     color: Color.colorGray500,
+  },
+  oddsText: {
+    fontSize: FontSize.fs_12,
+    fontFamily: FontFamily.interSemiBold,
+    color: Color.colorGold,
   },
   dragHandle: {
     padding: Padding.padding_4,
