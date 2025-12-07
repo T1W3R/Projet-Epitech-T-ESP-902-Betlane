@@ -16,11 +16,12 @@ import {
   Race,
 } from "../../src/data/mockData";
 import RaceDropdown from "../components/RaceDropdown";
-import { Bug, ChevronLeft, Plus } from "lucide-react-native";
 import { useAppSelector } from "../store";
 import { useGetLiveRaceDataQuery } from "../services/f1Api";
 import { f1Api } from "../services/f1Api";
 import { ActivityIndicator, Pressable } from "react-native";
+import { useBetting } from "../hooks/useBetting";
+import { placeBet } from "../services/bettingService";
 import { f1DataService, LiveRaceData } from "../services/f1DataService";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -106,6 +107,8 @@ const RaceScreen = () => {
   const [testing, setTesting] = React.useState(false);
   const [testMode, setTestMode] = React.useState(false);
   const [testStatusIndex, setTestStatusIndex] = React.useState(0);
+  const betting = useBetting(currentRace.id);
+  const [placing, setPlacing] = React.useState<string | null>(null);
 
   const getNextRace = React.useMemo(() => {
     const now = new Date();
@@ -185,11 +188,6 @@ const RaceScreen = () => {
             onRaceSelect={setSelectedRace}
           />
         }
-        rightButton={
-          <Pressable onPress={handleTestConnection} style={{ padding: 4 }}>
-            <Bug size={20} color={Color.colorWhite} />
-          </Pressable>
-        }
       />
       <ScrollView
         style={styles.homeScreen}
@@ -245,6 +243,84 @@ const RaceScreen = () => {
                 <LiveLeaderboard
                   drivers={displayData?.leaderboard || raceLeaderboard}
                 />
+                {betting.markets.length > 0 && (
+                  <View style={{ gap: 10 }}>
+                    <Text
+                      style={{
+                        color: Color.colorWhite,
+                        fontFamily: FontFamily.interSemiBold,
+                        fontSize: 14,
+                      }}
+                    >
+                      Paris disponibles
+                    </Text>
+                    {betting.markets.map((m) => (
+                      <View
+                        key={m.id}
+                        style={{
+                          backgroundColor: Color.colorGray200,
+                          borderRadius: 8,
+                          padding: 12,
+                          gap: 8,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: Color.colorGold,
+                            fontFamily: FontFamily.interSemiBold,
+                          }}
+                        >
+                          {m.type === "winner"
+                            ? "Vainqueur"
+                            : m.type === "podium"
+                            ? "Podium"
+                            : "Top 10"}
+                        </Text>
+                        <View
+                          style={{
+                            flexDirection: "row",
+                            flexWrap: "wrap",
+                            gap: 8,
+                          }}
+                        >
+                          {(betting.selectionsByMarket[m.id] || []).map((s) => (
+                            <Pressable
+                              key={s.id}
+                              disabled={placing === s.id || s.status !== "open"}
+                              onPress={async () => {
+                                try {
+                                  setPlacing(s.id);
+                                  await placeBet(m.id, s.id, 1);
+                                } finally {
+                                  setPlacing(null);
+                                }
+                              }}
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 8,
+                                borderRadius: 6,
+                                backgroundColor:
+                                  s.status === "open"
+                                    ? "#3A3A3A"
+                                    : Color.colorGray400,
+                                opacity: placing === s.id ? 0.6 : 1,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  color: Color.colorWhite,
+                                  fontFamily: FontFamily.interRegular,
+                                }}
+                              >
+                                {s.name} @ {s.odds_decimal.toFixed(2)}
+                              </Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
               </>
             )}
             {testResult && (

@@ -6,6 +6,9 @@ import {
   ScrollView,
   TextInput,
   Pressable,
+  KeyboardAvoidingView,
+  Platform,
+  Keyboard,
 } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -65,6 +68,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
       setMessages(mapped);
     });
     const unsubscribe = subscribeTeamMessages(teamId, (r) => {
+      if (r.user_id === selfId) return;
       setMessages((prev) => [
         ...prev,
         {
@@ -95,6 +99,17 @@ const TeamChat: React.FC<TeamChatProps> = ({
     }
   }, [messages.length]);
 
+  React.useEffect(() => {
+    const showSub = Keyboard.addListener("keyboardDidShow", () => {
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 50);
+    });
+    return () => {
+      showSub.remove();
+    };
+  }, []);
+
   const getCurrentTime = () => {
     const now = new Date();
     const hours = now.getHours().toString().padStart(2, "0");
@@ -113,7 +128,22 @@ const TeamChat: React.FC<TeamChatProps> = ({
     const text = inputText.trim();
     setInputText("");
     if (!selfId) return;
-    await sendTeamMessage(teamId, text, selfId);
+    const row = await sendTeamMessage(teamId, text, selfId);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: row.id,
+        senderId: row.user_id,
+        senderName: "",
+        content: row.content,
+        timestamp: new Date(row.created_at).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        type: "text",
+        teamId: row.team_id,
+      },
+    ]);
   };
 
   const handleSendAudio = () => {
@@ -203,12 +233,20 @@ const TeamChat: React.FC<TeamChatProps> = ({
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 84 : 0}
+    >
       <ScrollView
         ref={scrollViewRef}
         style={styles.messagesList}
         contentContainerStyle={styles.messagesContent}
         showsVerticalScrollIndicator={false}
+        onContentSizeChange={() =>
+          scrollViewRef.current?.scrollToEnd({ animated: true })
+        }
+        keyboardShouldPersistTaps="handled"
       >
         {messages.map((message, index) => renderMessage(message, index))}
       </ScrollView>
@@ -229,9 +267,16 @@ const TeamChat: React.FC<TeamChatProps> = ({
           placeholderTextColor={Color.colorGray500}
           value={inputText}
           onChangeText={setInputText}
-          multiline
+          multiline={false}
           onSubmitEditing={handleSendMessage}
           returnKeyType="send"
+          blurOnSubmit={false}
+          onFocus={() =>
+            setTimeout(
+              () => scrollViewRef.current?.scrollToEnd({ animated: true }),
+              50
+            )
+          }
         />
         <Pressable
           style={[
@@ -252,7 +297,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           />
         </Pressable>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -264,11 +309,11 @@ const styles = StyleSheet.create({
   },
   messagesList: {
     flex: 1,
-    paddingBottom: 70,
+    paddingBottom: 16,
   },
   messagesContent: {
     paddingTop: Padding.padding_16,
-    paddingBottom: 100,
+    paddingBottom: Padding.padding_16,
   },
   messageContainer: {
     flexDirection: "row",
@@ -344,10 +389,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Padding.padding_16,
     paddingVertical: Padding.padding_12,
     gap: Padding.padding_8,
-    position: "absolute",
-    bottom: 16,
-    left: 16,
-    right: 16,
+    marginHorizontal: 16,
+    marginBottom: 16,
     borderRadius: Border.br_20,
     shadowColor: "#000",
     shadowOffset: {
@@ -367,7 +410,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interRegular,
     color: Color.colorWhite,
     minHeight: Height.height_36,
-    maxHeight: 100,
+    // maxHeight: 100,
     paddingHorizontal: Padding.padding_12,
     paddingVertical: Padding.padding_6,
     backgroundColor: Color.colorGray400,
