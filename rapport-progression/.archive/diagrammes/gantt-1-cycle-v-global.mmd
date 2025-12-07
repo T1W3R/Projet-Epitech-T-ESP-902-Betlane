@@ -1,0 +1,28 @@
+gantt
+    title F1Mates - Cycle en V (Sept 2025 - Avril 2026)
+    dateFormat YYYY-MM-DD
+    axisFormat %b %Y
+
+    section Phases Descendantes (Conception)
+    Phase 1 - Analyse des besoins          :done, phase1, 2025-09-01, 30d
+    Phase 2 - Spécifications               :done, phase2, 2025-09-15, 30d
+    Phase 3 - Conception Architecture      :done, phase3, 2025-10-01, 30d
+
+    section Phase Centrale (Réalisation)
+    Phase 4 - Implémentation               :active, phase4, 2025-10-15, 75d
+
+    section Phases Remontantes (Validation)
+    Phase 5 - Tests Unitaires              :phase5, 2025-12-15, 20d
+    Phase 6 - Tests Intégration            :phase6, 2026-01-01, 30d
+    Phase 7 - Tests Système                :phase7, 2026-01-20, 20d
+    Phase 8 - Recette Utilisateur          :crit, phase8, 2026-02-01, 60d
+    Phase 9 - Déploiement Production       :phase9, 2026-04-01, 30d
+
+    section Jalons de Validation
+    Validation Spécifications              :milestone, v1, 2025-10-01, 0d
+    Validation Architecture                :milestone, v2, 2025-10-31, 0d
+    Validation Implémentation              :milestone, v3, 2025-12-31, 0d
+    Validation Tests                       :milestone, v4, 2026-01-31, 0d
+    Validation Recette                     :milestone, v5, 2026-03-31, 0d
+    Go Production                          :milestone, v6, 2026-04-30, 0d
+
