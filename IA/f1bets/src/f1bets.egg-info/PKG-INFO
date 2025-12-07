@@ -1,4 +1,4 @@
-Metadata-Version: 2.1
+Metadata-Version: 2.4
 Name: f1bets
 Version: 0.1.0
 Summary: F1Mates AI: préparation de données, modèles, reco, API
@@ -16,6 +16,7 @@ Requires-Dist: uvicorn[standard]
 Requires-Dist: pydantic
 Requires-Dist: joblib
 Requires-Dist: pyarrow
+Requires-Dist: requests
 Provides-Extra: ts
 Requires-Dist: torch; extra == "ts"
 Requires-Dist: pytorch-lightning; extra == "ts"
@@ -48,6 +49,11 @@ Provides-Extra: reco
 Requires-Dist: surprise; extra == "reco"
 Provides-Extra: scheduler
 Requires-Dist: apscheduler; extra == "scheduler"
+Provides-Extra: notebooks
+Requires-Dist: jupyter>=1.0.0; extra == "notebooks"
+Requires-Dist: ipykernel>=6.0.0; extra == "notebooks"
+Requires-Dist: seaborn>=0.12.0; extra == "notebooks"
+Requires-Dist: plotly>=5.0.0; extra == "notebooks"
 Provides-Extra: all
 Requires-Dist: psycopg2-binary; extra == "all"
 Requires-Dist: sqlalchemy>=2.0.0; extra == "all"
@@ -145,9 +151,8 @@ python -m f1bets.pipeline.orchestrator features
 
 ```bash
 python -m f1bets.modeling.train_lightgbm --target podium
-python -m f1bets.modeling.train_xgboost --target top10
-python -m f1bets.modeling.train_dnf
-python -m f1bets.modeling.train_regression
+python -m f1bets.modeling.train_lightgbm --target top10
+python -m f1bets.modeling.train_lightgbm --target dnf
 ```
 
 ### API
@@ -156,13 +161,46 @@ python -m f1bets.modeling.train_regression
 uvicorn f1bets.api.main:app --reload
 ```
 
-Endpoints:
+Endpoints principaux:
 
-- `POST /predict` - Prédictions podium/top10
+- `POST /predict` - Prédictions historique (podium/top10)
+- `POST /predict/auto` - Prédictions futur avec entries
 - `POST /predict/complete` - Toutes les prédictions
-- `POST /predict/narrative` - Analyse narrative LLM
-- `POST /suggest/advanced` - Recommandations hybrides
+- `POST /predict/narrative` - Analyse narrative AI (Ollama/Mistral)
+- `POST /suggest/basic` - Suggestions populaires
+- `POST /suggest/hybrid` - Suggestions hybrides
+- `POST /suggest/advanced` - Suggestions avancées avec narrative AI
 - `POST /pipeline/run` - Déclencher pipeline
+- `GET /health` - Statut API
+
+### Exemple prédiction GP futur
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict/auto \
+  -H "Content-Type: application/json" \
+  -d '{
+    "season": 2025,
+    "round": 21,
+    "entries": [
+      {"driver_id": "830", "grid": 1, "qual_pos": 1, "rain_bool": 0},
+      {"driver_id": "1", "grid": 2, "qual_pos": 2, "rain_bool": 0}
+    ]
+  }'
+```
+
+### Exemple suggestions avancées
+
+```bash
+curl -X POST http://127.0.0.1:8000/suggest/advanced \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": "user_123",
+    "season": 2025,
+    "round": 21,
+    "entries": [...],
+    "top_n": 5
+  }'
+```
 
 ### Tests
 
@@ -172,6 +210,35 @@ pytest tests/ -v
 pytest --cov=f1bets --cov-report=html
 ```
 
+## Fonctionnalités principales
+
+### 🤖 Modèles ML
+
+- **LightGBM** calibré pour podium/top10/DNF
+- **Features avancées** : forme récente, performance circuit, météo
+- **Support GP historiques** et **futurs** (avec entries)
+
+### 🧠 NLP avec Ollama
+
+- **Narrative AI** générée par Mistral
+- **Noms de pilotes et écuries** dans les analyses
+- **Style concis** (~200 caractères)
+- **Context saison 2025**
+
+### 📊 Recommandations
+
+- **Basic** : Suggestions populaires
+- **Hybrid** : Personnalisation utilisateur
+- **Advanced** : IA + Narrative + Collaboratif
+
+### 🗄️ PostgreSQL
+
+- **Stockage persistant** des prédictions
+- **Migrations** automatiques
+- **Schéma complet** (drivers, races, predictions, etc.)
+
 ---
 
-Voir [docs/](docs/) pour documentation détaillée.
+Voir [docs/backend_guide.md](docs/backend_guide.md) pour documentation complète de l'API.
+
+Voir [docs/frontend_integration.md](docs/frontend_integration.md) pour exemples d'intégration frontend.
