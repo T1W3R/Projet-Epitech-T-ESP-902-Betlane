@@ -1,4 +1,4 @@
-import { supabase } from "./supabaseClient";
+import { db } from "./dbClient";
 
 export type BettingMarket = {
   id: string;
@@ -30,34 +30,27 @@ export type BettingBet = {
 };
 
 export async function listMarkets(raceId: string): Promise<BettingMarket[]> {
-  const { data, error } = await supabase
-    .from("betting_markets")
-    .select("*")
-    .eq("race_id", raceId)
-    .order("created_at", { ascending: true });
-  if (error) throw error;
-  return (data || []) as BettingMarket[];
+  const { data, error } = await db.query<BettingMarket[]>(
+    `/data/betting_markets?race_id=eq.${raceId}&order=created_at.asc`
+  );
+  if (error) throw new Error(error);
+  return data || [];
 }
 
-export async function listSelections(
-  marketId: string
-): Promise<BettingSelection[]> {
-  const { data, error } = await supabase
-    .from("betting_selections")
-    .select("*")
-    .eq("market_id", marketId)
-    .order("name", { ascending: true });
-  if (error) throw error;
-  return (data || []) as BettingSelection[];
+export async function listSelections(marketId: string): Promise<BettingSelection[]> {
+  const { data, error } = await db.query<BettingSelection[]>(
+    `/data/betting_selections?market_id=eq.${marketId}&order=name.asc`
+  );
+  if (error) throw new Error(error);
+  return data || [];
 }
 
 export async function listUserBets(): Promise<BettingBet[]> {
-  const { data, error } = await supabase
-    .from("betting_bets")
-    .select("*")
-    .order("placed_at", { ascending: false });
-  if (error) throw error;
-  return (data || []) as BettingBet[];
+  const { data, error } = await db.query<BettingBet[]>(
+    `/data/betting_bets?order=placed_at.desc`
+  );
+  if (error) throw new Error(error);
+  return data || [];
 }
 
 export async function placeBet(
@@ -65,11 +58,11 @@ export async function placeBet(
   selectionId: string,
   stake: number
 ): Promise<BettingBet> {
-  const { data, error } = await supabase.rpc("place_bet", {
+  const { data, error } = await db.rpc<BettingBet>("place_bet", {
     p_market: marketId,
     p_selection: selectionId,
     p_stake: stake,
   });
-  if (error) throw error;
+  if (error) throw new Error(error);
   return data as BettingBet;
 }
