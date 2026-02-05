@@ -134,31 +134,8 @@ const CreateTeamScreen = () => {
           contentContainerStyle={styles.container}
           keyboardShouldPersistTaps="handled"
         >
-        <Text style={styles.label}>Logo</Text>
-        <FlatList
-          data={logos}
-          keyExtractor={(item) => item.id}
-          numColumns={3}
-          columnWrapperStyle={styles.logoRow}
-          scrollEnabled={false}
-          renderItem={({ item }) => {
-            const isSelected = selectedLogo === item.id;
-            return (
-              <TouchableOpacity
-                onPress={() => setSelectedLogo(item.id)}
-                style={[styles.logoItem, isSelected && styles.logoItemSelected]}
-                activeOpacity={0.8}
-              >
-                <Image
-                  source={item.source}
-                  style={styles.logoImage}
-                  contentFit="contain"
-                />
-                <Text style={styles.logoText}>{item.label}</Text>
-              </TouchableOpacity>
-            );
-          }}
-        />
+        
+        
 
         <Text style={styles.label}>Nom</Text>
         <TextInput
@@ -184,6 +161,32 @@ const CreateTeamScreen = () => {
           <Text style={styles.label}>Groupe ouvert</Text>
           <Switch value={isOpenGroup} onValueChange={setIsOpenGroup} />
         </View>
+
+        <Text style={styles.label}>Logo</Text>
+        <FlatList
+          data={logos}
+          keyExtractor={(item) => item.id}
+          numColumns={3}
+          columnWrapperStyle={styles.logoRow}
+          scrollEnabled={false}
+          renderItem={({ item }) => {
+            const isSelected = selectedLogo === item.id;
+            return (
+              <TouchableOpacity
+                onPress={() => setSelectedLogo(item.id)}
+                style={[styles.logoItem, isSelected && styles.logoItemSelected]}
+                activeOpacity={0.8}
+              >
+                <Image
+                  source={item.source}
+                  style={styles.logoImage}
+                  contentFit="contain"
+                />
+                <Text style={styles.logoText}>{item.label}</Text>
+              </TouchableOpacity>
+            );
+          }}
+        />
 
         <TouchableOpacity
           onPress={handleSubmit}
@@ -222,7 +225,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FontSize.fs_17,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",
     color: Color.colorWhite,

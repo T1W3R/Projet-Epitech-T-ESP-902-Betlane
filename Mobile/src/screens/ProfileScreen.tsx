@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FontSize.fs_16,
-    fontFamily: FontFamily.interBold,
+    fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",
     color: Color.colorWhite,

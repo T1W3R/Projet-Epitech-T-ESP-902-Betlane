@@ -108,8 +108,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dropdownText: {
-    fontSize: FontSize.fs_16,
-    fontFamily: FontFamily.undefined,
+    fontSize: 26,
+    fontFamily: FontFamily.ntfGrantBold,
     color: Color.colorWhite,
     fontWeight: "600",
   },

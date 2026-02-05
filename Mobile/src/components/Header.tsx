@@ -48,9 +48,11 @@ const styles = StyleSheet.create({
   header: {
     width: "100%",
     height: Height.height_113,
-    backgroundColor: Color.colorGray300,
+    backgroundColor: Color.colorGray200,
+    fontFamily: FontFamily.ntfGrantBold,
     alignItems: "center",
     paddingTop: 56,
+    fontSize: 26,
     paddingBottom: Padding.padding_15,
     flexDirection: "row",
     justifyContent: "space-between",
@@ -73,6 +75,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Gap.gap_5,
     height: 42,
+    fontSize: 26,
     flexDirection: "row",
   },
   frameFrame: {

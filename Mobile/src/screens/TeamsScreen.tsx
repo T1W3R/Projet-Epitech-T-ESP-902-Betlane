@@ -84,10 +84,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    fontSize: 26,
   },
   ecuriesTitleText: {
     fontSize: FontSize.fs_17,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",
     color: Color.colorWhite,

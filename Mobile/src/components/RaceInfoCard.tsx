@@ -103,14 +103,14 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
       </View>
       <View style={[styles.courseDetails, styles.courseLayout]}>
         <View style={[styles.courseDetailsChild, styles.courseLayout]} />
-        <Text style={[styles.km, styles.lapsFlexBox]}>
+        <Text style={[styles.km, styles.lapsFlexBox, styles.boldText]}>
           {displayDistance.toFixed(1)}KM
         </Text>
         <View style={styles.infosCourse}>
           <View style={styles.nooflaps}>
             <View style={styles.nooflaps2}>
               <View style={[styles.lapsContainer, styles.containerSpaceBlock]}>
-                <Text style={[styles.noOfLaps, styles.noOfLapsTypo]}>
+                <Text style={[styles.noOfLaps, styles.noOfLapsTypo, styles.boldText]}>
                   No. of laps
                 </Text>
               </View>
@@ -123,7 +123,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
             <View
               style={[styles.distanceContainer, styles.containerSpaceBlock]}
             >
-              <Text style={[styles.raceDistance, styles.km2Layout]}>
+              <Text style={[styles.raceDistance, styles.km2Layout, styles.boldText]}>
                 Race distance
               </Text>
             </View>
@@ -138,7 +138,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
           />
         </View>
         <View style={styles.countryParent}>
-          <Text style={[styles.country, styles.lapsFlexBox]}>
+          <Text style={[styles.country, styles.lapsFlexBox, styles.boldText]}>
             {displayCountry}
           </Text>
           <View style={styles.locationIndicator}>
@@ -154,6 +154,9 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
 };
 
 const styles = StyleSheet.create({
+  boldText: {
+    fontFamily: FontFamily.ntfGrantBold,
+  },
   frameChildLayout: {
     backgroundColor: Color.colorGray200,
     borderTopRightRadius: Border.br_20,
@@ -169,7 +172,7 @@ const styles = StyleSheet.create({
     backgroundColor: Color.colorGray400,
     borderBottomLeftRadius: Border.br_20,
     borderBottomRightRadius: Border.br_20,
-    height: 139,
+    height: 150,
     width: Width.width_366,
   },
   lapsFlexBox: {
@@ -199,7 +202,7 @@ const styles = StyleSheet.create({
     color: Color.colorWhite,
   },
   frameParent: {
-    height: 199,
+    height: 204,
     paddingBottom: 4,
     gap: 0,
     width: Width.width_366,
@@ -249,12 +252,14 @@ const styles = StyleSheet.create({
     zIndex: 2,
     fontWeight: "600",
     fontFamily: FontFamily.ntfGrant,
+    paddingBottom: 7,
   },
   infosCourse: {
     width: 177,
     justifyContent: "space-between",
     gap: Gap.gap_20,
     marginTop: -1,
+    paddingBottom: 7,
     zIndex: 2,
     alignItems: "center",
     flexDirection: "row",
@@ -339,9 +344,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   flagEmoji: {
-    fontSize: 20,
+    fontSize: 27,
     zIndex: 99, 
-    height: 25,
+    height: 35,
   },
   circuitName: {
     fontSize: FontSize.fs_12,
