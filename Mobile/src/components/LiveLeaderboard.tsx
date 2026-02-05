@@ -199,11 +199,6 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
       </View>
       <View style={[styles.leaderData, styles.leaderLayout1]}>
         <View style={[styles.leaderDataChild, styles.leaderLayout1]} />
-        <Line3
-          style={[styles.leaderDataItem, styles.leaderItemLayout]}
-          width={Width.width_318_66}
-          height={Height.height_1}
-        />
         <ScrollView
           style={styles.leaderDetails}
           showsVerticalScrollIndicator={false}
@@ -224,7 +219,7 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
                 logoSource={getTeamLogo(driver.team)}
                 driverName={driver.name}
                 status={gapDisplay}
-                initial={driver.position === 1 ? "M" : undefined}
+                initial={"M"}
                 teamColor={getTeamColor(driver.team)}
                 teamName={driver.team}
               />
@@ -249,7 +244,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     alignItems: "center",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     zIndex: 1,
@@ -264,6 +258,7 @@ const styles = StyleSheet.create({
   leaderItemLayout: {
     width: Width.width_318_66,
     color: Color.colorWhite,
+    fontFamily: FontFamily.driverBold,
   },
   leaderParentLayout: {
     zIndex: 1,
@@ -277,7 +272,7 @@ const styles = StyleSheet.create({
     borderStyle: "solid",
   },
   leaderTypo: {
-    fontFamily: FontFamily.interRegular,
+    fontFamily: FontFamily.driverBold,
     fontWeight: "400",
     fontSize: FontSize.fs_14,
     textAlign: "left",
@@ -300,7 +295,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     textAlign: "center",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
   },
@@ -309,7 +304,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     textAlign: "left",
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     zIndex: 1,
   },
   leaderContainerParent: {
@@ -341,6 +336,7 @@ const styles = StyleSheet.create({
   },
   race: {
     width: 42,
+    fontFamily: FontFamily.ntfGrant,
   },
   leaderData: {
     paddingHorizontal: 16,
@@ -402,7 +398,7 @@ const styles = StyleSheet.create({
   driverNameText: {
     textAlign: "left",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
     zIndex: 1,

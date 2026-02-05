@@ -143,9 +143,9 @@ const styles = StyleSheet.create({
   gapFlexBox: {
     justifyContent: "center",
     textAlign: "center",
-    alignItems: "center",
+    alignItems: "center", 
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     zIndex: 1,
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     borderStyle: "solid",
   },
   leaderTypo: {
-    fontFamily: FontFamily.interRegular,
+    fontFamily: FontFamily.driverBold,
     fontWeight: "400",
     fontSize: FontSize.fs_14,
     textAlign: "left",
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     textAlign: "center",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
   },
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     textAlign: "left",
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     zIndex: 1,
   },
   leaderContainerParent: {
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   driverNameText: {
     textAlign: "left",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
     zIndex: 1,
