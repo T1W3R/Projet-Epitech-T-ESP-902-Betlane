@@ -1,8 +1,8 @@
-# Diagrammes de Gantt - F1Mates (Cycle en V)
+# Diagrammes de Gantt - betlane (Cycle en V)
 
 ## 📊 Diagrammes générés
 
-Ce dossier contient les diagrammes de Gantt du projet F1Mates au format PNG, générés à partir des définitions Mermaid du rapport de progression.
+Ce dossier contient les diagrammes de Gantt du projet betlane au format PNG, générés à partir des définitions Mermaid du rapport de progression.
 
 ### 1. Vue Globale du Cycle en V
 

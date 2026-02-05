@@ -1,6 +1,6 @@
 # RAPPORT DE PROGRESSION T-ESP-901
 
-**Projet** : F1Mates  
+**Projet** : betlane  
 **Équipe** : 7 membres  
 **Date du rapport** : 4 décembre 2025  
 **Période couverte** : Septembre 2025 - Décembre 2025  
@@ -12,7 +12,7 @@
 
 ### Vue d'ensemble du projet
 
-F1Mates est une application mobile sociale et prédictive dédiée aux fans de Formule 1. Le projet permet aux utilisateurs de :
+betlane est une application mobile sociale et prédictive dédiée aux fans de Formule 1. Le projet permet aux utilisateurs de :
 
 - Créer et rejoindre des groupes d'amis
 - Prédire les résultats des courses (Top 10, podium, DNF)
@@ -397,7 +397,7 @@ L'équipe a tenu 4 réunions de progression depuis fin octobre avec une excellen
 | **Communication** | Discord                                         | Daily, discussions techniques        |
 | **Visio**         | Discord (au cas où)                             | Réunions hebdomadaires               |
 | **Documentation** | Markdown + GitHub                               | Docs techniques, guides, README      |
-| **Suivi projet**  | [Trello](https://trello.com/b/Co6amjDp/f1mates) | Tâches, avancement, priorités        |
+| **Suivi projet**  | [Trello](https://trello.com/b/Co6amjDp/betlane) | Tâches, avancement, priorités        |
 | **CI/CD**         | GitHub Actions (prévu)                          | Tests automatisés, builds            |
 | **Backend**       | Docker Compose                                  | Environnement dev, PostgreSQL        |
 | **Frontend**      | Expo Go                                         | Tests sur devices physiques          |
@@ -801,8 +801,8 @@ Y a-t-il des contraintes ou recommandations concernant l'infrastructure cloud po
 
 | Ressource                  | Lien                                                                     |
 | -------------------------- | ------------------------------------------------------------------------ |
-| **Repository GitHub**      | [Privé - T-ESP-901-81567-LIL_F1mates]                                    |
-| **KANBAN Suivi**           | [`Trello`](https://trello.com/b/Co6amjDp/f1mates)                        |
+| **Repository GitHub**      | [Privé - T-ESP-901-81567-LIL_betlane]                                    |
+| **KANBAN Suivi**           | [`Trello`](https://trello.com/b/Co6amjDp/betlane)                        |
 | **Documentation Backend**  | `IA/f1bets/docs/` (11 guides)                                            |
 | **Documentation Frontend** | `Mobile/README.md`                                                       |
 | **API Documentation**      | [Swagger UI](http://localhost:8000/docs)                                 |

@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    const redirectTo = AuthSession.makeRedirectUri({ scheme: "f1mates" });
+    const redirectTo = AuthSession.makeRedirectUri({ scheme: "betlane" });
     await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
   }, []);
 

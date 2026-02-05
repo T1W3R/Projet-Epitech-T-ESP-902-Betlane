@@ -44,13 +44,15 @@
     "react-native-svg-transformer": "^1.5.0"
   },
   "main": "index.js",
-  "name": "f1mates",
+  "name": "betlane",
   "private": true,
   "scripts": {
     "android": "expo start --android",
     "ios": "expo start --ios",
     "prestart": "node scripts/validate-svgs.js",
     "start": "expo start",
+    "start:tunnel": "expo start --tunnel",
+    "start:lan": "expo start --lan",
     "web": "expo start --web"
   },
   "version": "1.0.0"

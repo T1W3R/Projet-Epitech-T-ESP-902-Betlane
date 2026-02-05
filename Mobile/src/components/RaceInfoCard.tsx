@@ -15,6 +15,34 @@ import {
 } from "../../GlobalStyles";
 import { Race } from "../../src/data/mockData";
 
+// Mapping des pays vers leurs émojis de drapeau
+const countryFlags: Record<string, string> = {
+  "Bahreïn": "🇧🇭",
+  "Arabie Saoudite": "🇸🇦",
+  "Arabie saoudite": "🇸🇦",
+  "Australie": "🇦🇺",
+  "Japon": "🇯🇵",
+  "Chine": "🇨🇳",
+  "États-Unis": "🇺🇸",
+  "Italie": "🇮🇹",
+  "Monaco": "🇲🇨",
+  "Canada": "🇨🇦",
+  "Espagne": "🇪🇸",
+  "Autriche": "🇦🇹",
+  "Grande-Bretagne": "🇬🇧",
+  "Royaume-Uni": "🇬🇧",
+  "Hongrie": "🇭🇺",
+  "Belgique": "🇧🇪",
+  "Pays-Bas": "🇳🇱",
+  "Azerbaïdjan": "🇦🇿",
+  "Singapour": "🇸🇬",
+  "Mexique": "🇲🇽",
+  "Brésil": "🇧🇷",
+  "Qatar": "🇶🇦",
+  "Émirats Arabes Unis": "🇦🇪",
+  "Émirats arabes unis": "🇦🇪",
+};
+
 interface RaceInfoCardProps {
   race?: Race;
   currentLap?: number;
@@ -46,6 +74,13 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
   const displayCircuit =
     circuitInfo?.circuitName || circuitInfo?.location || race.circuit;
   const displayCountry = race.country;
+  const countryFlag = countryFlags[race.country] || "🏁";
+  
+  // Utilise totalLaps si disponible (pour les courses en direct), sinon utilise race.laps
+  const displayLaps = totalLaps || race.laps;
+  const displayDistance = race.distance > 0 ? race.distance : 305.9;
+  const lapDistance = displayLaps > 0 ? displayDistance / displayLaps : 4.308;
+
   return (
     <View style={styles.frameParent}>
       <View style={[styles.rectangleParent, styles.frameChildLayout]}>
@@ -62,7 +97,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
       <View style={[styles.courseDetails, styles.courseLayout]}>
         <View style={[styles.courseDetailsChild, styles.courseLayout]} />
         <Text style={[styles.km, styles.lapsFlexBox]}>
-          {race.distance > 0 ? `${race.distance.toFixed(1)}KM` : "305.9KM"}
+          {displayDistance.toFixed(1)}KM
         </Text>
         <View style={styles.infosCourse}>
           <View style={styles.nooflaps}>
@@ -73,7 +108,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
                 </Text>
               </View>
               <Text style={[styles.lapsValue, styles.km2Typo]}>
-                {totalLaps || race.laps}
+                {displayLaps}
               </Text>
             </View>
           </View>
@@ -86,9 +121,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
               </Text>
             </View>
             <Text style={[styles.km2, styles.km2Layout]}>
-              {race.laps > 0
-                ? `${(race.distance / race.laps).toFixed(3)} km`
-                : "4.308 km"}
+              {lapDistance.toFixed(3)} km
             </Text>
           </View>
           <Path4169 style={styles.path4169Icon} width={160} height={112} />
@@ -98,11 +131,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
             {displayCountry}
           </Text>
           <View style={styles.locationIndicator}>
-            <Image
-              style={styles.indicatorIcon}
-              contentFit="cover"
-              source={require("../../assets/Indicator.png")}
-            />
+            <Text style={styles.flagEmoji}>{countryFlag}</Text>
           </View>
         </View>
         <Text style={[styles.circuitName, styles.raceFlexBox]}>
@@ -293,11 +322,11 @@ const styles = StyleSheet.create({
     height: Height.height_24,
     paddingTop: Padding.padding_4,
     width: 35,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  indicatorIcon: {
-    height: Height.height_20,
-    borderRadius: Border.br_2,
-    width: 35,
+  flagEmoji: {
+    fontSize: 24,
     zIndex: 1,
   },
   circuitName: {

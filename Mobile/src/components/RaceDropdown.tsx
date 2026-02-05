@@ -76,15 +76,18 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
           style={styles.modalOverlay}
           onPress={() => setIsVisible(false)}
         >
-          <View style={styles.dropdownList}>
+          <Pressable
+            style={styles.dropdownList}
+            onPress={(e) => e.stopPropagation()}
+          >
             <FlatList
               data={allRaces}
               renderItem={renderRaceItem}
               keyExtractor={(item) => item.id}
-              showsVerticalScrollIndicator={false}
+              showsVerticalScrollIndicator={true}
               style={styles.flatList}
             />
-          </View>
+          </Pressable>
         </Pressable>
       </Modal>
     </View>

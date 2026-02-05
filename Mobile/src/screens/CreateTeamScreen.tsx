@@ -10,6 +10,8 @@ import {
   Image as RNImage,
   Pressable,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { Image } from "expo-image";
 import { Color, FontFamily, FontSize, Padding } from "../../GlobalStyles";
@@ -65,9 +67,14 @@ const logos: LogoOption[] = [
     source: require("../../assets/logo/redbull.png"),
   },
   {
-    id: "stake",
-    label: "Stake",
-    source: require("../../assets/logo/stake.png"),
+    id: "cadillac",
+    label: "Cadillac",
+    source: require("../../assets/logo/cadillac.png"),
+  },
+  {
+    id: "audi",
+    label: "Audi",
+    source: require("../../assets/logo/audi.png"),
   },
   {
     id: "williams",
@@ -117,10 +124,16 @@ const CreateTeamScreen = () => {
         }
         centerContent={<Text style={styles.title}>Créer une écurie</Text>}
       />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.container}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.keyboardAvoid}
+        keyboardVerticalOffset={100}
       >
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+        >
         <Text style={styles.label}>Logo</Text>
         <FlatList
           data={logos}
@@ -186,6 +199,7 @@ const CreateTeamScreen = () => {
           </Text>
         </TouchableOpacity>
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 };
@@ -194,6 +208,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: Color.colorGray100,
+  },
+  keyboardAvoid: {
+    flex: 1,
   },
   scroll: {
     flex: 1,

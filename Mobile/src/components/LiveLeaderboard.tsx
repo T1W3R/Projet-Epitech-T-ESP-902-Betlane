@@ -56,9 +56,12 @@ const getTeamLogo = (teamName: string): any | null => {
   if (
     teamLower.includes("sauber") ||
     teamLower.includes("kick") ||
-    teamLower.includes("stake")
+    teamLower.includes("cadillac")
   ) {
-    return require("../../assets/logo/stake.png");
+    return require("../../assets/logo/cadillac.png");
+  }
+  if (teamLower.includes("audi")) {
+    return require("../../assets/logo/audi.png");
   }
 
   return null;

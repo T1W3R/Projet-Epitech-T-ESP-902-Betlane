@@ -133,13 +133,10 @@ const RaceScreen = () => {
     return raceData || cachedEntry?.data || savedData || localMockRef.current;
   }, [testMode, testRaceData, raceData, cachedEntry, savedData]);
 
-  React.useEffect(() => {
-    if (!displayData) return;
-    const raceId = displayData.race.id;
-    if (selectedRace.id !== raceId) {
-      setSelectedRace(displayData.race);
-    }
-  }, [displayData?.race.id, selectedRace.id]);
+  // Détermine si la course sélectionnée est la course en direct
+  const isLiveRace = React.useMemo(() => {
+    return displayData && selectedRace.id === displayData.race.id;
+  }, [displayData, selectedRace.id]);
 
   const handleTestConnection = async () => {
     if (!testMode) {
@@ -228,14 +225,15 @@ const RaceScreen = () => {
                 </Text>
               </View>
             )}
-            {displayData && (
+            <RaceInfoCard
+              race={selectedRace}
+              currentLap={isLiveRace ? displayData?.currentLap : undefined}
+              totalLaps={isLiveRace ? displayData?.totalLaps : undefined}
+              circuitInfo={isLiveRace ? displayData?.circuitInfo : undefined}
+            />
+
+            {isLiveRace && displayData ? (
               <>
-                <RaceInfoCard
-                  race={selectedRace}
-                  currentLap={displayData?.currentLap}
-                  totalLaps={displayData?.totalLaps}
-                  circuitInfo={displayData?.circuitInfo}
-                />
                 <RaceStatusCard
                   status={displayData?.status}
                   reason={displayData?.flagReason}
@@ -243,7 +241,34 @@ const RaceScreen = () => {
                 <LiveLeaderboard
                   drivers={displayData?.leaderboard || raceLeaderboard}
                 />
-                {betting.markets.length > 0 && (
+              </>
+            ) : (
+              <View style={styles.raceInfoMessage}>
+                <Text style={styles.raceInfoMessageText}>
+                  {selectedRace.status === "finished"
+                    ? "🏁 Course terminée"
+                    : selectedRace.status === "upcoming"
+                    ? "📅 Course à venir"
+                    : "ℹ️ Informations de la course"}
+                </Text>
+                <Text style={styles.raceInfoMessageSubtext}>
+                  {selectedRace.status === "finished"
+                    ? "Les résultats de cette course sont archivés"
+                    : selectedRace.status === "upcoming"
+                    ? `Programmée le ${new Date(
+                        selectedRace.date
+                      ).toLocaleDateString("fr-FR", {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })}`
+                    : "Sélectionnez la course en direct pour voir le classement"}
+                </Text>
+              </View>
+            )}
+
+            {isLiveRace && displayData && betting.markets.length > 0 && (
                   <View style={{ gap: 10 }}>
                     <Text
                       style={{
@@ -321,7 +346,6 @@ const RaceScreen = () => {
                     ))}
                   </View>
                 )}
-              </>
             )}
             {testResult && (
               <View style={styles.testResultContainer}>
@@ -504,6 +528,29 @@ const styles = StyleSheet.create({
     color: Color.colorWhite,
     fontSize: 14,
     fontFamily: FontFamily.interRegular,
+  },
+  raceInfoMessage: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 16,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+    alignItems: "center",
+    gap: 8,
+  },
+  raceInfoMessageText: {
+    color: Color.colorWhite,
+    fontSize: 16,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  raceInfoMessageSubtext: {
+    color: Color.colorGray500,
+    fontSize: 12,
+    fontFamily: FontFamily.interRegular,
+    textAlign: "center",
   },
 });
 
