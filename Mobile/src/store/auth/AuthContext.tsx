@@ -1,62 +1,74 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import * as AuthSession from "expo-auth-session";
-import { supabase } from "../../services/supabaseClient";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { db, User } from "../../services/dbClient";
 
 type AuthContextValue = {
   loading: boolean;
-  user: import("@supabase/supabase-js").User | null;
-  session: import("@supabase/supabase-js").Session | null;
+  user: User | null;
   signUpWithEmail: (email: string, password: string) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+const TOKEN_KEY = "f1mates_token";
+const USER_KEY = "f1mates_user";
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
-  const [session, setSession] = useState<import("@supabase/supabase-js").Session | null>(null);
-  const [user, setUser] = useState<import("@supabase/supabase-js").User | null>(null);
+  const [user, setUser] = useState<User | null>(null);
 
+  // Restore session on app start
   useEffect(() => {
-    let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
-      setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      setUser(s?.user ?? null);
-    });
-    return () => {
-      mounted = false;
-      sub.subscription.unsubscribe();
-    };
+    (async () => {
+      try {
+        const [token, userJson] = await Promise.all([
+          AsyncStorage.getItem(TOKEN_KEY),
+          AsyncStorage.getItem(USER_KEY),
+        ]);
+        if (token && userJson) {
+          const savedUser = JSON.parse(userJson) as User;
+          db.setSession(savedUser, token);
+          setUser(savedUser);
+        }
+      } catch {
+        // Ignore errors
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
   const signUpWithEmail = useCallback(async (email: string, password: string) => {
-    await supabase.auth.signUp({ email, password });
+    const result = await db.signUp(email, password);
+    if (result.error) throw new Error(result.error);
+    if (result.user && result.token) {
+      await AsyncStorage.setItem(TOKEN_KEY, result.token);
+      await AsyncStorage.setItem(USER_KEY, JSON.stringify(result.user));
+      setUser(result.user);
+    }
   }, []);
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
-    await supabase.auth.signInWithPassword({ email, password });
-  }, []);
-
-  const signInWithGoogle = useCallback(async () => {
-    const redirectTo = AuthSession.makeRedirectUri({ scheme: "f1mates" });
-    await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+    const result = await db.signIn(email, password);
+    if (result.error) throw new Error(result.error);
+    if (result.user && result.token) {
+      await AsyncStorage.setItem(TOKEN_KEY, result.token);
+      await AsyncStorage.setItem(USER_KEY, JSON.stringify(result.user));
+      setUser(result.user);
+    }
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    await db.signOut();
+    await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
+    setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ loading, user, session, signUpWithEmail, signInWithEmail, signInWithGoogle, signOut }),
-    [loading, user, session, signUpWithEmail, signInWithEmail, signInWithGoogle, signOut]
+    () => ({ loading, user, signUpWithEmail, signInWithEmail, signOut }),
+    [loading, user, signUpWithEmail, signInWithEmail, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -67,5 +79,3 @@ export function useAuth() {
   if (!ctx) throw new Error("AuthProvider missing");
   return ctx;
 }
-
-
