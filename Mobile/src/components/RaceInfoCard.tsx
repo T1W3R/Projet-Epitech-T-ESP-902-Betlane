@@ -1,7 +1,6 @@
 import * as React from "react";
 import { StyleSheet, View, Text } from "react-native";
 import { Image } from "expo-image";
-import Path4169 from "../../assets/path4169.svg";
 import {
   Color,
   Border,
@@ -80,6 +79,9 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
   const displayLaps = totalLaps || race.laps;
   const displayDistance = race.distance > 0 ? race.distance : 305.9;
   const lapDistance = displayLaps > 0 ? displayDistance / displayLaps : 4.308;
+  
+  // Utilise le SVG de la course ou un SVG par défaut
+  const circuitSvg = race.svg || require("../../assets/path4169.svg");
 
   return (
     <View style={styles.frameParent}>
@@ -124,7 +126,19 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
               {lapDistance.toFixed(3)} km
             </Text>
           </View>
-          <Path4169 style={styles.path4169Icon} width={160} height={112} />
+          {race.svg ? (
+            <Image
+              style={styles.path4169Icon}
+              contentFit="contain"
+              source={{ uri: race.svg }}
+            />
+          ) : (
+            <Image
+              style={styles.path4169Icon}
+              contentFit="contain"
+              source={require("../../assets/path4169.svg")}
+            />
+          )}
         </View>
         <View style={styles.countryParent}>
           <Text style={[styles.country, styles.lapsFlexBox]}>
@@ -299,10 +313,10 @@ const styles = StyleSheet.create({
     height: Height.height_15,
   },
   path4169Icon: {
-    height: 112,
-    width: 160,
-    right: -146,
-    bottom: -37,
+    height: 150,
+    width: 200,
+    right: -170,
+    bottom: -50,
     position: "absolute",
     zIndex: 2,
     color: Color.colorWhite,

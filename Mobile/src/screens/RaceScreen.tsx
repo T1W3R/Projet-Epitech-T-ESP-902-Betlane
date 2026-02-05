@@ -243,41 +243,16 @@ const RaceScreen = () => {
               circuitInfo={isLiveRace ? displayData?.circuitInfo : undefined}
             />
 
-            {isLiveRace && displayData ? (
-              <>
-                <RaceStatusCard
-                  status={displayData?.status}
-                  reason={displayData?.flagReason}
-                />
-                <LiveLeaderboard
-                  drivers={displayData?.leaderboard || raceLeaderboard}
-                />
-              </>
-            ) : (
-              <View style={styles.raceInfoMessage}>
-                <Text style={styles.raceInfoMessageText}>
-                  {selectedRace.status === "finished"
-                    ? "🏁 Course terminée"
-                    : selectedRace.status === "upcoming"
-                    ? "📅 Course à venir"
-                    : "ℹ️ Informations de la course"}
-                </Text>
-                <Text style={styles.raceInfoMessageSubtext}>
-                  {selectedRace.status === "finished"
-                    ? "Les résultats de cette course sont archivés"
-                    : selectedRace.status === "upcoming"
-                    ? `Programmée le ${new Date(
-                        selectedRace.date
-                      ).toLocaleDateString("fr-FR", {
-                        weekday: "long",
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })}`
-                    : "Sélectionnez la course en direct pour voir le classement"}
-                </Text>
-              </View>
-            )}
+            <RaceStatusCard
+              status={isLiveRace ? displayData?.status : undefined}
+              reason={isLiveRace ? displayData?.flagReason : undefined}
+              raceDate={!isLiveRace ? selectedRace.date : undefined}
+              raceName={selectedRace.name}
+              raceTime={!isLiveRace ? selectedRace.time : undefined}
+            />
+            <LiveLeaderboard
+              drivers={isLiveRace ? displayData?.leaderboard || raceLeaderboard : raceLeaderboard}
+            />
 
             {isLiveRace && displayData && betting.markets.length > 0 && (
                   <View style={{ gap: 10 }}>

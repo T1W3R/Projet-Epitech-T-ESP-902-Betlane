@@ -10,17 +10,46 @@ import {
   Height,
   FontSize,
 } from "../../GlobalStyles";
+import { Background } from "@react-navigation/elements";
 
 interface RaceStatusCardProps {
   status?: "green" | "yellow" | "red" | "vsc" | "sc" | "checkered";
   reason?: string;
+  raceDate?: string;
+  raceName?: string;
+  raceTime?: string;
 }
 
 const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
   status = "green",
   reason,
+  raceDate,
+  raceName,
+  raceTime,
 }) => {
+  // Si une date est fournie, on affiche le mode "date" au lieu du mode "status"
+  const isDateMode = !!raceDate;
+
   const getStatusConfig = () => {
+    if (isDateMode) {
+      const date = new Date(raceDate);
+      const formattedDate = date.toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+      // Utilise le time fourni ou calcule depuis la date
+      const displayTime = raceTime || date.toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      return {
+        flagText: formattedDate.toUpperCase(),
+        statusText: `${displayTime} UTC`,
+        backgroundColor: Color.colorWhite,
+      };
+    }
     switch (status) {
       case "yellow":
         return {
@@ -69,7 +98,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
         <View style={[styles.flagContainerChild, styles.flagContainerLayout]} />
         <View style={styles.image17Wrapper}>
           <Image
-            style={styles.image17Icon}
+            style={[styles.image17Icon]}
             contentFit="cover"
             source={require("../../assets/image-171.png")}
           />
@@ -101,7 +130,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
         </View>
         <View style={styles.image18Wrapper}>
           <Image
-            style={styles.image18Icon}
+            style={[styles.image18Icon]}
             contentFit="cover"
             source={require("../../assets/image-18.png")}
           />
@@ -128,7 +157,7 @@ const styles = StyleSheet.create({
   greenFlagFlexBox: {
     textAlign: "left",
     color: Color.colorGray200,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrantBold,
   },
   flagContainerParent: {
     height: 137,
@@ -161,7 +190,7 @@ const styles = StyleSheet.create({
   race: {
     fontSize: FontSize.fs_16,
     letterSpacing: 1.2,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
     zIndex: 1,
     color: Color.colorWhite,
     textAlign: "center",
@@ -186,21 +215,21 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   greenFlag: {
-    fontSize: FontSize.fs_17,
+    fontSize: FontSize.fs_21,
     letterSpacing: 2,
     lineHeight: 20,
     fontWeight: "700",
     zIndex: 2,
   },
   trackClear: {
-    fontSize: FontSize.fs_14,
+    fontSize: FontSize.fs_11,
     letterSpacing: 1.2,
+    fontFamily: FontFamily.ntfGrant,
     fontStyle: "italic",
     zIndex: 2,
   },
   image18Wrapper: {
     height: 49,
-    paddingTop: 14,
     width: 35,
     zIndex: 2,
   },
