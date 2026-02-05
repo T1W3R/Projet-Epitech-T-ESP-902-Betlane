@@ -173,11 +173,11 @@ const styles = StyleSheet.create({
   noOfLapsTypo: {
     fontSize: FontSize.fs_16,
     marginBottom: -1,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
     height: Height.height_22,
   },
   km2Typo: {
-    fontFamily: FontFamily.interBold,
+    fontFamily: FontFamily.ntfGrant,
     fontWeight: "700",
     fontSize: FontSize.fs_12,
     height: Height.height_15,
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   race: {
     fontSize: FontSize.fs_16,
     letterSpacing: 1.2,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
     zIndex: 1,
     fontWeight: "600",
   },
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     zIndex: 2,
     fontWeight: "600",
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
   },
   infosCourse: {
     width: 177,
@@ -268,12 +268,14 @@ const styles = StyleSheet.create({
     color: Color.colorWhite,
     width: 70,
     fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.ntfGrant,
   },
   lapsValue: {
     textAlign: "left",
     color: Color.colorWhite,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
+    fontFamily: FontFamily.ntfGrant,
   },
   distance: {
     width: 70,
@@ -287,11 +289,11 @@ const styles = StyleSheet.create({
   raceDistance: {
     fontSize: FontSize.fs_14,
     marginBottom: -1,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
     height: Height.height_22,
   },
   km2: {
-    fontFamily: FontFamily.interBold,
+    fontFamily: FontFamily.ntfGrant,
     fontWeight: "700",
     fontSize: FontSize.fs_14,
     height: Height.height_15,
@@ -307,7 +309,7 @@ const styles = StyleSheet.create({
   },
   countryParent: {
     width: 170,
-    gap: 99,
+    justifyContent: "space-between",
     height: Height.height_28,
     marginTop: -1,
     flexDirection: "row",
@@ -316,22 +318,23 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_17,
     zIndex: 2,
     fontWeight: "600",
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
   },
   locationIndicator: {
     height: Height.height_24,
     paddingTop: Padding.padding_4,
-    width: 35,
+    width: 50,
     alignItems: "center",
     justifyContent: "center",
   },
   flagEmoji: {
-    fontSize: 24,
-    zIndex: 1,
+    fontSize: 20,
+    zIndex: 99, 
+    height: 25,
   },
   circuitName: {
     fontSize: FontSize.fs_12,
-    fontFamily: FontFamily.interRegular,
+    fontFamily: FontFamily.ntfGrant,
     zIndex: 3,
     marginTop: -1,
   },

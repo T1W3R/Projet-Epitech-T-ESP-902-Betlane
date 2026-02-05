@@ -29,6 +29,7 @@ const App = () => {
     "Inter-Regular": require("../assets/fonts/Inter-Regular.ttf"),
     "Inter-SemiBold": require("../assets/fonts/Inter-SemiBold.ttf"),
     "Inter-Bold": require("../assets/fonts/Inter-Bold.ttf"),
+    "Ntf-Grant": require("../assets/fonts/Ntf-Grant.otf"),
   });
 
   React.useEffect(() => {

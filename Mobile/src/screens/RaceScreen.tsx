@@ -37,6 +37,17 @@ const testStatuses: Array<{
   { status: "checkered", reason: "Course terminée" },
 ];
 
+// Fonction helper pour trouver la prochaine course à venir
+const findNextRace = (): Race => {
+  const now = new Date();
+  const nextRace = allRaces.find((race) => {
+    const raceDate = new Date(race.date);
+    return raceDate > now;
+  });
+  // Si aucune course à venir, retourne la dernière course
+  return nextRace || allRaces[allRaces.length - 1] || currentRace;
+};
+
 const RaceScreen = () => {
   const localMockRef = React.useRef<LiveRaceData>({
     race: {
@@ -102,7 +113,7 @@ const RaceScreen = () => {
     if (anyErr?.error) return String(anyErr.error);
     return "Erreur";
   }, [error]);
-  const [selectedRace, setSelectedRace] = React.useState(currentRace);
+  const [selectedRace, setSelectedRace] = React.useState(() => findNextRace());
   const [testResult, setTestResult] = React.useState<string | null>(null);
   const [testing, setTesting] = React.useState(false);
   const [testMode, setTestMode] = React.useState(false);
@@ -346,7 +357,6 @@ const RaceScreen = () => {
                     ))}
                   </View>
                 )}
-            )}
             {testResult && (
               <View style={styles.testResultContainer}>
                 <Text style={styles.testResultText}>{testResult}</Text>

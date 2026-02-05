@@ -5,6 +5,7 @@ export const FontFamily = {
   interRegular: "Inter-Regular",
   interSemiBold: "Inter-SemiBold",
   undefined: "undefined",
+  ntfGrant: "Ntf-Grant",
 };
 /* Font sizes */
 export const FontSize = {
