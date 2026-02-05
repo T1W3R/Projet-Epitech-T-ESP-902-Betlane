@@ -1,0 +1,484 @@
+import express from "express";
+import cors from "cors";
+import { Pool } from "pg";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import swaggerUi from "swagger-ui-express";
+import swaggerJsdoc from "swagger-jsdoc";
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const JWT_SECRET = process.env.JWT_SECRET || "f1mates-dev-secret-change-in-prod";
+
+const pool = new Pool({
+  host: process.env.DB_HOST || "localhost",
+  port: parseInt(process.env.DB_PORT || "5432"),
+  user: process.env.DB_USER || "f1mates",
+  password: process.env.DB_PASSWORD || "f1mates",
+  database: process.env.DB_NAME || "f1mates",
+});
+
+// Swagger configuration
+const swaggerOptions = {
+  definition: {
+    openapi: "3.0.0",
+    info: {
+      title: "F1 Mates API",
+      version: "1.0.0",
+      description: "API backend for F1 Mates mobile application",
+    },
+    servers: [{ url: "http://localhost:3001" }],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+      },
+      schemas: {
+        User: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            email: { type: "string", format: "email" },
+            display_name: { type: "string", nullable: true },
+            avatar_url: { type: "string", nullable: true },
+            favorite_team: { type: "string", nullable: true },
+          },
+        },
+        AuthResponse: {
+          type: "object",
+          properties: {
+            user: { $ref: "#/components/schemas/User" },
+            token: { type: "string" },
+          },
+        },
+        Error: {
+          type: "object",
+          properties: {
+            error: { type: "string" },
+          },
+        },
+      },
+    },
+  },
+  apis: ["./src/server.ts"],
+};
+
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// Auth middleware
+function authMiddleware(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "Missing token" });
+  }
+  try {
+    const token = authHeader.slice(7);
+    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
+    (req as any).userId = decoded.userId;
+    next();
+  } catch {
+    return res.status(401).json({ error: "Invalid token" });
+  }
+}
+
+// ========== AUTH ROUTES ==========
+
+/**
+ * @swagger
+ * /auth/signup:
+ *   post:
+ *     summary: Create a new user account
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email, password]
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               password:
+ *                 type: string
+ *                 minLength: 6
+ *     responses:
+ *       200:
+ *         description: Account created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthResponse'
+ *       400:
+ *         description: Invalid input or email already exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+app.post("/auth/signup", async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password required" });
+  }
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    const result = await pool.query(
+      `INSERT INTO auth.users (email, encrypted_password) VALUES ($1, $2) RETURNING id, email`,
+      [email, hash]
+    );
+    const user = result.rows[0];
+    const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: "7d" });
+    
+    const profile = await pool.query(`SELECT * FROM public.profiles WHERE id = $1`, [user.id]);
+    
+    res.json({ 
+      user: { id: user.id, email: user.email, ...profile.rows[0] }, 
+      token 
+    });
+  } catch (err: any) {
+    if (err.code === "23505") {
+      return res.status(400).json({ error: "Email already exists" });
+    }
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * @swagger
+ * /auth/signin:
+ *   post:
+ *     summary: Sign in to existing account
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email, password]
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthResponse'
+ *       401:
+ *         description: Invalid credentials
+ */
+app.post("/auth/signin", async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password required" });
+  }
+  try {
+    const result = await pool.query(
+      `SELECT id, email, encrypted_password FROM auth.users WHERE email = $1`,
+      [email]
+    );
+    if (result.rows.length === 0) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+    const user = result.rows[0];
+    const valid = await bcrypt.compare(password, user.encrypted_password);
+    if (!valid) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+    const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: "7d" });
+    
+    const profile = await pool.query(`SELECT * FROM public.profiles WHERE id = $1`, [user.id]);
+    
+    res.json({ 
+      user: { id: user.id, email: user.email, ...profile.rows[0] }, 
+      token 
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ========== RPC ROUTES ==========
+
+/**
+ * @swagger
+ * /rpc/{functionName}:
+ *   post:
+ *     summary: Call a database stored procedure
+ *     tags: [RPC]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: functionName
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Name of the stored procedure (create_team, save_prediction, place_bet, settle_market)
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *     responses:
+ *       200:
+ *         description: Function result
+ *       401:
+ *         description: Unauthorized
+ */
+app.post("/rpc/:functionName", authMiddleware, async (req, res) => {
+  const { functionName } = req.params;
+  const userId = (req as any).userId;
+  
+  // Use a dedicated client so SET persists for the function call
+  const client = await pool.connect();
+  
+  try {
+    // Set user context for auth.uid()
+    await client.query(`SET app.current_user_id = '${userId}'`);
+    
+    const params = req.body;
+    const paramKeys = Object.keys(params);
+    
+    let query: string;
+    if (paramKeys.length === 0) {
+      query = `SELECT * FROM public.${functionName}()`;
+    } else {
+      // Build function call with named parameters and inline escaped values
+      const callParams = paramKeys.map((k) => {
+        const val = params[k];
+        if (val === null || val === undefined) {
+          return `${k} => NULL`;
+        } else if (typeof val === "boolean") {
+          return `${k} => ${val}`;
+        } else if (typeof val === "number") {
+          return `${k} => ${val}`;
+        } else {
+          const escaped = String(val).replace(/'/g, "''");
+          return `${k} => '${escaped}'`;
+        }
+      }).join(", ");
+      query = `SELECT * FROM public.${functionName}(${callParams})`;
+    }
+    
+    console.log("RPC Query:", query);
+    const result = await client.query(query);
+    
+    res.json(result.rows[0] || result.rows);
+  } catch (err: any) {
+    console.error("RPC Error:", err.message);
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// ========== DATA ROUTES ==========
+
+/**
+ * @swagger
+ * /data/{table}:
+ *   get:
+ *     summary: Query data from a table
+ *     tags: [Data]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: table
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Table name (profiles, teams, team_members, betting_markets, etc.)
+ *       - in: query
+ *         name: select
+ *         schema:
+ *           type: string
+ *           default: "*"
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *         description: "Format: column.asc or column.desc"
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: single
+ *         schema:
+ *           type: boolean
+ *     responses:
+ *       200:
+ *         description: Query results
+ *   post:
+ *     summary: Insert data into a table
+ *     tags: [Data]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: table
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               data:
+ *                 type: object
+ *     responses:
+ *       200:
+ *         description: Inserted row
+ *   put:
+ *     summary: Upsert data into a table
+ *     tags: [Data]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: table
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               data:
+ *                 type: object
+ *     responses:
+ *       200:
+ *         description: Upserted row
+ */
+app.get("/data/:table", authMiddleware, async (req, res) => {
+  const { table } = req.params;
+  const userId = (req as any).userId;
+  
+  const client = await pool.connect();
+  
+  try {
+    await client.query(`SET app.current_user_id = '${userId}'`);
+    
+    const select = req.query.select || "*";
+    const single = req.query.single === "true";
+    
+    const filters: string[] = [];
+    const values: unknown[] = [];
+    let valueIndex = 1;
+    
+    for (const [key, val] of Object.entries(req.query)) {
+      if (key === "select" || key === "single" || key === "order" || key === "limit") continue;
+      if (typeof val === "string" && val.includes(".")) {
+        const [op, value] = val.split(".", 2);
+        if (op === "eq") {
+          filters.push(`${key} = $${valueIndex++}`);
+          values.push(value);
+        } else if (op === "in" && value.startsWith("(") && value.endsWith(")")) {
+          // Handle in.(val1,val2,val3)
+          const rawValues = value.slice(1, -1).split(",");
+          // Create placeholders like ($1, $2, $3)
+          const placeholders = rawValues.map(() => `$${valueIndex++}`).join(", ");
+          filters.push(`${key} IN (${placeholders})`);
+          values.push(...rawValues);
+        }
+      }
+    }
+    
+    let query = `SELECT ${select} FROM public.${table}`;
+    if (filters.length) query += ` WHERE ${filters.join(" AND ")}`;
+    if (req.query.order) {
+      const [col, dir] = (req.query.order as string).split(".");
+      query += ` ORDER BY ${col} ${dir === "desc" ? "DESC" : "ASC"}`;
+    }
+    if (req.query.limit) query += ` LIMIT ${req.query.limit}`;
+    
+    const result = await client.query(query, values);
+    res.json(single ? result.rows[0] || null : result.rows);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.post("/data/:table", authMiddleware, async (req, res) => {
+  const { table } = req.params;
+  const { data } = req.body;
+  const userId = (req as any).userId;
+  
+  const client = await pool.connect();
+  
+  try {
+    await client.query(`SET app.current_user_id = '${userId}'`);
+    
+    const keys = Object.keys(data);
+    const values = Object.values(data);
+    const placeholders = keys.map((_, i) => `$${i + 1}`).join(", ");
+    
+    const result = await client.query(
+      `INSERT INTO public.${table} (${keys.join(", ")}) VALUES (${placeholders}) RETURNING *`,
+      values
+    );
+    res.json(result.rows[0]);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.put("/data/:table", authMiddleware, async (req, res) => {
+  const { table } = req.params;
+  const { data } = req.body;
+  const userId = (req as any).userId;
+  
+  const client = await pool.connect();
+  
+  try {
+    await client.query(`SET app.current_user_id = '${userId}'`);
+    
+    const keys = Object.keys(data);
+    const values = Object.values(data);
+    const placeholders = keys.map((_, i) => `$${i + 1}`).join(", ");
+    const updates = keys.map((k, i) => `${k} = $${i + 1}`).join(", ");
+    
+    const result = await client.query(
+      `INSERT INTO public.${table} (${keys.join(", ")}) VALUES (${placeholders}) 
+       ON CONFLICT (id) DO UPDATE SET ${updates} RETURNING *`,
+      values
+    );
+    res.json(result.rows[0]);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+  console.log(`API server running on http://localhost:${PORT}`);
+  console.log(`Swagger docs available at http://localhost:${PORT}/api-docs`);
+});

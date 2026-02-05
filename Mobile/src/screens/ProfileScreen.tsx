@@ -23,7 +23,7 @@ import {
 } from "../../GlobalStyles";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../store/auth/AuthContext";
-import { supabase } from "../services/supabaseClient";
+import { db } from "../services/dbClient";
 import { CompositeNavigationProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
@@ -43,17 +43,14 @@ const ProfileScreen = () => {
   React.useEffect(() => {
     let active = true;
     if (user?.id) {
-      supabase
-        .from("profiles")
-        .select("display_name, favorite_team, avatar_url")
-        .eq("id", user.id)
-        .single()
-        .then(({ data }) => {
-          if (!active) return;
-          setDisplayName(data?.display_name || "");
-          setFavoriteTeam(data?.favorite_team || "");
-          setAvatarUrl(data?.avatar_url || "");
-        });
+      db.query<{ display_name?: string; favorite_team?: string; avatar_url?: string }>(
+        `/data/profiles?id=eq.${user.id}&select=display_name,favorite_team,avatar_url&single=true`
+      ).then(({ data }) => {
+        if (!active) return;
+        setDisplayName(data?.display_name || "");
+        setFavoriteTeam(data?.favorite_team || "");
+        setAvatarUrl(data?.avatar_url || "");
+      });
     }
     return () => {
       active = false;
@@ -62,7 +59,7 @@ const ProfileScreen = () => {
 
   const onSave = React.useCallback(async () => {
     if (!user?.id) return;
-    await supabase.from("profiles").upsert({
+    await db.from("profiles").upsert({
       id: user.id,
       display_name: displayName,
       favorite_team: favoriteTeam,
