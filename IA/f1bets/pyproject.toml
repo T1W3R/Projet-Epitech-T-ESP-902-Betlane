@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "f1bets"
+version = "0.1.0"
+description = "F1Mates AI: préparation de données, modèles, reco, API"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "Hugo Baras"}]
+dependencies = [
+  "pandas",
+  "numpy",
+  "scikit-learn",
+  "matplotlib",
+  "optuna",
+  "fastapi",
+  "uvicorn[standard]",
+  "pydantic",
+  "joblib",
+  "pyarrow",
+  "requests"
+]
+
+[project.optional-dependencies]
+ts = ["torch", "pytorch-lightning"]
+xgboost = ["xgboost>=2.0.0"]
+lgbm = ["lightgbm>=4.0.0"]
+shap_analysis = ["shap>=0.43.0"]
+mlflow = ["mlflow"]
+tf = ["tensorflow"]
+dev = ["pytest", "httpx"]
+fetch = ["kagglehub", "fastf1"]
+db = ["psycopg2-binary", "sqlalchemy>=2.0.0"]
+nlp = ["transformers>=4.35.0", "peft", "bitsandbytes", "torch>=2.0.0", "accelerate"]
+reco = ["surprise"]
+scheduler = ["apscheduler"]
+notebooks = ["jupyter>=1.0.0", "ipykernel>=6.0.0", "seaborn>=0.12.0", "plotly>=5.0.0"]
+all = ["psycopg2-binary", "sqlalchemy>=2.0.0", "lightgbm>=4.0.0", "xgboost>=2.0.0", "transformers>=4.35.0", "peft", "bitsandbytes", "torch>=2.0.0", "surprise", "apscheduler"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+

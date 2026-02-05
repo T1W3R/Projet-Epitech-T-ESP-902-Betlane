@@ -1,0 +1,311 @@
+import * as React from "react";
+import { StyleSheet, View, Text } from "react-native";
+import { Image } from "expo-image";
+import Path4169 from "../../assets/path4169.svg";
+import {
+  Color,
+  Border,
+  Width,
+  Padding,
+  Height,
+  FontSize,
+  FontFamily,
+  LetterSpacing,
+  Gap,
+} from "../../GlobalStyles";
+import { Race } from "../../src/data/mockData";
+
+interface RaceInfoCardProps {
+  race?: Race;
+  currentLap?: number;
+  totalLaps?: number;
+  circuitInfo?: {
+    circuitName: string;
+    circuitKey: number;
+    location: string;
+    countryCode: string;
+  };
+}
+
+const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
+  race = {
+    id: "mexico-2024",
+    name: "GP du Mexique",
+    circuit: "Autódromo Hermanos Rodríguez",
+    country: "Mexique",
+    date: "2024-10-27",
+    distance: 305.879,
+    laps: 71,
+    status: "live",
+  },
+  currentLap,
+  totalLaps,
+  circuitInfo,
+}) => {
+  // Utilise les infos du circuit si disponibles
+  const displayCircuit =
+    circuitInfo?.circuitName || circuitInfo?.location || race.circuit;
+  const displayCountry = race.country;
+  return (
+    <View style={styles.frameParent}>
+      <View style={[styles.rectangleParent, styles.frameChildLayout]}>
+        <View style={[styles.frameChild, styles.frameChildLayout]} />
+        <View style={styles.imageRaceContainer}>
+          <Image
+            style={styles.image17Icon}
+            contentFit="cover"
+            source={require("../../assets/image-171.png")}
+          />
+        </View>
+        <Text style={[styles.race, styles.raceFlexBox]}>RACE</Text>
+      </View>
+      <View style={[styles.courseDetails, styles.courseLayout]}>
+        <View style={[styles.courseDetailsChild, styles.courseLayout]} />
+        <Text style={[styles.km, styles.lapsFlexBox]}>
+          {race.distance > 0 ? `${race.distance.toFixed(1)}KM` : "305.9KM"}
+        </Text>
+        <View style={styles.infosCourse}>
+          <View style={styles.nooflaps}>
+            <View style={styles.nooflaps2}>
+              <View style={[styles.lapsContainer, styles.containerSpaceBlock]}>
+                <Text style={[styles.noOfLaps, styles.noOfLapsTypo]}>
+                  No. of laps
+                </Text>
+              </View>
+              <Text style={[styles.lapsValue, styles.km2Typo]}>
+                {totalLaps || race.laps}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.distance}>
+            <View
+              style={[styles.distanceContainer, styles.containerSpaceBlock]}
+            >
+              <Text style={[styles.raceDistance, styles.km2Layout]}>
+                Race distance
+              </Text>
+            </View>
+            <Text style={[styles.km2, styles.km2Layout]}>
+              {race.laps > 0
+                ? `${(race.distance / race.laps).toFixed(3)} km`
+                : "4.308 km"}
+            </Text>
+          </View>
+          <Path4169 style={styles.path4169Icon} width={160} height={112} />
+        </View>
+        <View style={styles.countryParent}>
+          <Text style={[styles.country, styles.lapsFlexBox]}>
+            {displayCountry}
+          </Text>
+          <View style={styles.locationIndicator}>
+            <Image
+              style={styles.indicatorIcon}
+              contentFit="cover"
+              source={require("../../assets/Indicator.png")}
+            />
+          </View>
+        </View>
+        <Text style={[styles.circuitName, styles.raceFlexBox]}>
+          {displayCircuit}
+        </Text>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  frameChildLayout: {
+    backgroundColor: Color.colorGray200,
+    borderTopRightRadius: Border.br_20,
+    borderTopLeftRadius: Border.br_20,
+    height: 55,
+    width: Width.width_366,
+  },
+  raceFlexBox: {
+    textAlign: "left",
+    color: Color.colorWhite,
+  },
+  courseLayout: {
+    backgroundColor: Color.colorGray400,
+    borderBottomLeftRadius: Border.br_20,
+    borderBottomRightRadius: Border.br_20,
+    height: 139,
+    width: Width.width_366,
+  },
+  lapsFlexBox: {
+    textAlign: "left",
+    color: Color.colorWhite,
+  },
+  containerSpaceBlock: {
+    paddingBottom: Padding.padding_0,
+    height: Height.height_21,
+    flexDirection: "row",
+  },
+  noOfLapsTypo: {
+    fontSize: FontSize.fs_16,
+    marginBottom: -1,
+    fontFamily: FontFamily.undefined,
+    height: Height.height_22,
+  },
+  km2Typo: {
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    fontSize: FontSize.fs_12,
+    height: Height.height_15,
+  },
+  km2Layout: {
+    width: 102,
+    textAlign: "left",
+    color: Color.colorWhite,
+  },
+  frameParent: {
+    height: 199,
+    paddingBottom: 4,
+    gap: 0,
+    width: Width.width_366,
+  },
+  rectangleParent: {
+    paddingLeft: Padding.padding_24,
+    paddingTop: Padding.padding_15,
+    paddingRight: Padding.padding_18,
+    paddingBottom: 5,
+    gap: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  frameChild: {
+    display: "none",
+  },
+  imageRaceContainer: {
+    height: 23,
+    paddingTop: Padding.padding_1,
+    width: Width.width_69,
+  },
+  image17Icon: {
+    zIndex: 1,
+    height: Height.height_22,
+    width: Width.width_69,
+  },
+  race: {
+    fontSize: FontSize.fs_16,
+    letterSpacing: 1.2,
+    fontFamily: FontFamily.undefined,
+    zIndex: 1,
+    fontWeight: "600",
+  },
+  courseDetails: {
+    zIndex: 1,
+    paddingHorizontal: Padding.padding_24,
+    paddingVertical: 13,
+  },
+  courseDetailsChild: {
+    zIndex: 1,
+    display: "none",
+  },
+  km: {
+    fontSize: FontSize.fs_20,
+    letterSpacing: 1.5,
+    zIndex: 2,
+    fontWeight: "600",
+    fontFamily: FontFamily.undefined,
+  },
+  infosCourse: {
+    width: 177,
+    justifyContent: "space-between",
+    gap: Gap.gap_20,
+    marginTop: -1,
+    zIndex: 2,
+    alignItems: "center",
+    flexDirection: "row",
+  },
+  nooflaps: {
+    height: Height.height_40,
+    width: 70,
+    flex: 1,
+  },
+  nooflaps2: {
+    top: 0,
+    left: 0,
+    width: 70,
+    position: "absolute",
+    height: Height.height_36,
+  },
+  lapsContainer: {
+    width: 70,
+  },
+  noOfLaps: {
+    textAlign: "left",
+    color: Color.colorWhite,
+    width: 70,
+    fontSize: FontSize.fs_14,
+  },
+  lapsValue: {
+    textAlign: "left",
+    color: Color.colorWhite,
+    fontSize: FontSize.fs_14,
+    fontWeight: "600",
+  },
+  distance: {
+    width: 70,
+    paddingBottom: Padding.padding_4,
+    height: Height.height_40,
+    flex: 1,
+  },
+  distanceContainer: {
+    width: 70,
+  },
+  raceDistance: {
+    fontSize: FontSize.fs_14,
+    marginBottom: -1,
+    fontFamily: FontFamily.undefined,
+    height: Height.height_22,
+  },
+  km2: {
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    fontSize: FontSize.fs_14,
+    height: Height.height_15,
+  },
+  path4169Icon: {
+    height: 112,
+    width: 160,
+    right: -146,
+    bottom: -37,
+    position: "absolute",
+    zIndex: 2,
+    color: Color.colorWhite,
+  },
+  countryParent: {
+    width: 170,
+    gap: 99,
+    height: Height.height_28,
+    marginTop: -1,
+    flexDirection: "row",
+  },
+  country: {
+    fontSize: FontSize.fs_17,
+    zIndex: 2,
+    fontWeight: "600",
+    fontFamily: FontFamily.undefined,
+  },
+  locationIndicator: {
+    height: Height.height_24,
+    paddingTop: Padding.padding_4,
+    width: 35,
+  },
+  indicatorIcon: {
+    height: Height.height_20,
+    borderRadius: Border.br_2,
+    width: 35,
+    zIndex: 1,
+  },
+  circuitName: {
+    fontSize: FontSize.fs_12,
+    fontFamily: FontFamily.interRegular,
+    zIndex: 3,
+    marginTop: -1,
+  },
+});
+
+export default RaceInfoCard;

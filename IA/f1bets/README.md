@@ -1,0 +1,176 @@
+# F1Bets Package
+
+Package Python pour prédictions et recommandations F1 - Système F1Mates AI refactorisé.
+
+## Table des matières
+
+- [Démarrage rapide](#démarrage-rapide)
+- [Installation](#installation)
+- [Structure](#structure)
+- [Utilisation](#utilisation)
+- [Tests](#tests)
+
+## Démarrage rapide
+
+```bash
+pip install -e ".[dev,all]"
+./scripts/setup.sh
+python -m f1bets.pipeline.orchestrator
+python -m f1bets.modeling.train_lightgbm --target podium
+uvicorn f1bets.api.main:app --reload
+```
+
+## Installation
+
+### Prérequis
+
+- Python 3.11+
+- PostgreSQL 14+ (ou Docker)
+- macOS/Linux recommandé
+
+### Installation
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[all,dev]"
+
+cp .env.example .env
+docker-compose up -d
+
+python -m f1bets.database.migrate
+```
+
+## Structure
+
+```
+f1bets/
+├── src/f1bets/
+│   ├── api/              # API FastAPI
+│   ├── data/             # Pipeline ETL
+│   ├── database/         # PostgreSQL & ORM
+│   ├── modeling/         # Models ML (LGBM, XGBoost)
+│   ├── nlp/              # LLM narratives
+│   ├── pipeline/         # Orchestration
+│   ├── reco/             # Recommandation hybride
+│   └── utils/            # Utilitaires
+├── models/
+│   ├── advanced/         # LGBM/XGBoost
+│   ├── baselines/        # Baselines (DNF)
+│   ├── regression/       # Position
+│   └── llm/              # Modèles NLP
+├── data/
+│   ├── raw/              # Sources brutes
+│   ├── interim/          # Nettoyées
+│   └── processed/        # Features
+├── docs/                 # Documentation
+└── tests/                # Tests unitaires
+```
+
+## Utilisation
+
+### Pipeline ETL
+
+```bash
+python -m f1bets.pipeline.orchestrator
+python -m f1bets.pipeline.orchestrator fetch
+python -m f1bets.pipeline.orchestrator clean
+python -m f1bets.pipeline.orchestrator enrich
+python -m f1bets.pipeline.orchestrator features
+```
+
+### Entraînement modèles
+
+```bash
+python -m f1bets.modeling.train_lightgbm --target podium
+python -m f1bets.modeling.train_lightgbm --target top10
+python -m f1bets.modeling.train_lightgbm --target dnf
+```
+
+### API
+
+```bash
+uvicorn f1bets.api.main:app --reload
+```
+
+Endpoints principaux:
+
+- `POST /predict` - Prédictions historique (podium/top10)
+- `POST /predict/auto` - Prédictions futur avec entries
+- `POST /predict/complete` - Toutes les prédictions
+- `POST /predict/narrative` - Analyse narrative AI (Ollama/Mistral)
+- `POST /suggest/basic` - Suggestions populaires
+- `POST /suggest/hybrid` - Suggestions hybrides
+- `POST /suggest/advanced` - Suggestions avancées avec narrative AI
+- `POST /pipeline/run` - Déclencher pipeline
+- `GET /health` - Statut API
+
+### Exemple prédiction GP futur
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict/auto \
+  -H "Content-Type: application/json" \
+  -d '{
+    "season": 2025,
+    "round": 21,
+    "entries": [
+      {"driver_id": "830", "grid": 1, "qual_pos": 1, "rain_bool": 0},
+      {"driver_id": "1", "grid": 2, "qual_pos": 2, "rain_bool": 0}
+    ]
+  }'
+```
+
+### Exemple suggestions avancées
+
+```bash
+curl -X POST http://127.0.0.1:8000/suggest/advanced \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": "user_123",
+    "season": 2025,
+    "round": 21,
+    "entries": [...],
+    "top_n": 5
+  }'
+```
+
+### Tests
+
+```bash
+pytest -q
+pytest tests/ -v
+pytest --cov=f1bets --cov-report=html
+```
+
+## Fonctionnalités principales
+
+### 🤖 Modèles ML
+
+- **LightGBM** calibré pour podium/top10/DNF
+- **Features avancées** : forme récente, performance circuit, météo
+- **Support GP historiques** et **futurs** (avec entries)
+
+### 🧠 NLP avec Ollama
+
+- **Narrative AI** générée par Mistral
+- **Noms de pilotes et écuries** dans les analyses
+- **Style concis** (~200 caractères)
+- **Context saison 2025**
+
+### 📊 Recommandations
+
+- **Basic** : Suggestions populaires
+- **Hybrid** : Personnalisation utilisateur
+- **Advanced** : IA + Narrative + Collaboratif
+
+### 🗄️ PostgreSQL
+
+- **Stockage persistant** des prédictions
+- **Migrations** automatiques
+- **Schéma complet** (drivers, races, predictions, etc.)
+
+---
+
+Voir [docs/backend_guide.md](docs/backend_guide.md) pour documentation complète de l'API.
+
+Voir [docs/frontend_integration.md](docs/frontend_integration.md) pour exemples d'intégration frontend.

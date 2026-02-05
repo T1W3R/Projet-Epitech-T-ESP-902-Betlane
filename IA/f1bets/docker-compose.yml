@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:14
+    container_name: f1bets_postgres
+    environment:
+      POSTGRES_USER: f1bets
+      POSTGRES_PASSWORD: f1bets
+      POSTGRES_DB: f1bets
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U f1bets"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

@@ -1,0 +1,15 @@
+---
+alwaysApply: true
+---
+
+Important : Toutes les données F1 doivent provenir de sources maintenues et fiables. NE PAS utiliser Ergast API.
+
+Sources recommandées pour fetch les données :
+
+FastF1 Python package : https://theoehrly.github.io/Fast-F1/
+
+Jolpica F1 API : https://github.com/jolpica/jolpica-f1
+
+Kaggle Formula 1 Racing (1950 - 2024) : path = kagglehub.dataset_download("melissamonfared/formula-1")
+
+API officielle de la Formule 1 ou fichiers CSV officiels pour circuits, résultats historiques et pilotes
