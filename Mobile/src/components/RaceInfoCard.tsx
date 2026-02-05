@@ -80,8 +80,13 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
   const displayDistance = race.distance > 0 ? race.distance : 305.9;
   const lapDistance = displayLaps > 0 ? displayDistance / displayLaps : 4.308;
   
-  // Utilise le SVG de la course ou un SVG par défaut
-  const circuitSvg = race.svg || require("../../assets/path4169.svg");
+  // Utilise l'image du circuit ou une image par défaut
+  const defaultCircuitImage = require("../../assets/path4169.svg");
+  const circuitImageSource = race.circuitImage 
+    ? (typeof race.circuitImage === 'string' 
+        ? { uri: race.circuitImage } 
+        : race.circuitImage)
+    : defaultCircuitImage;
 
   return (
     <View style={styles.frameParent}>
@@ -126,19 +131,11 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
               {lapDistance.toFixed(3)} km
             </Text>
           </View>
-          {race.svg ? (
-            <Image
-              style={styles.path4169Icon}
-              contentFit="contain"
-              source={{ uri: race.svg }}
-            />
-          ) : (
-            <Image
-              style={styles.path4169Icon}
-              contentFit="contain"
-              source={require("../../assets/path4169.svg")}
-            />
-          )}
+          <Image
+            style={styles.path4169Icon}
+            contentFit="contain"
+            source={circuitImageSource}
+          />
         </View>
         <View style={styles.countryParent}>
           <Text style={[styles.country, styles.lapsFlexBox]}>

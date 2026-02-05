@@ -18,7 +18,7 @@ export interface Race {
   status: "upcoming" | "live" | "finished";
   flagUrl?: string;
   time?: string;
-  svg?: string;
+  circuitImage?: string | number;
 }
 
 export interface Driver {
@@ -155,7 +155,7 @@ export const allRaces: Race[] = [
     distance: 306.124,
     laps: 58,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/australia.svg",
+    circuitImage: require("../../assets/circuit/australie.png"),
     status: "upcoming",
   },
   {
@@ -167,7 +167,7 @@ export const allRaces: Race[] = [
     distance: 305.066,
     laps: 56,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/shanghai.svg",
+    circuitImage: require("../../assets/circuit/chine.png"),
     status: "upcoming",
   },
   {
@@ -179,7 +179,7 @@ export const allRaces: Race[] = [
     distance: 307.771,
     laps: 53,
     time: "14:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/japan.svg",
+    circuitImage: require("../../assets/circuit/japon.png"),
     status: "upcoming",
   },
   {
@@ -191,7 +191,7 @@ export const allRaces: Race[] = [
     distance: 308.238,
     laps: 57,
     time: "18:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/bahrain.svg",
+    circuitImage: require("../../assets/circuit/bahrein.png"),
     status: "upcoming",
   },
   {
@@ -203,7 +203,6 @@ export const allRaces: Race[] = [
     distance: 308.450,
     laps: 50,
     time: "20:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/saudi_arabia.svg",
     status: "upcoming",
   },
   {
@@ -215,7 +214,6 @@ export const allRaces: Race[] = [
     distance: 308.326,
     laps: 57,
     time: "16:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/usa_miami.svg",
     status: "upcoming",
   },
   {
@@ -227,7 +225,7 @@ export const allRaces: Race[] = [
     distance: 305.270,
     laps: 70,
     time: "16:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/canada.svg",
+    circuitImage: require("../../assets/circuit/canada.png"),
     status: "upcoming",
   },
   {
@@ -239,7 +237,7 @@ export const allRaces: Race[] = [
     distance: 260.286,
     laps: 78,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/monaco.svg",
+    circuitImage: require("../../assets/circuit/monaco.png"),
     status: "upcoming",
   },
   {
@@ -251,7 +249,7 @@ export const allRaces: Race[] = [
     distance: 307.236,
     laps: 66,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/spain_barcelona.svg",
+    circuitImage: require("../../assets/circuit/barcelone.png"),
     status: "upcoming",
   },
   {
@@ -263,7 +261,7 @@ export const allRaces: Race[] = [
     distance: 306.452,
     laps: 71,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/austria.svg",
+    circuitImage: require("../../assets/circuit/autriche.png"),
     status: "upcoming",
   },
   {
@@ -275,7 +273,7 @@ export const allRaces: Race[] = [
     distance: 306.198,
     laps: 52,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/great_britain.svg",
+    circuitImage: require("../../assets/circuit/grande-bretagne.png"),
     status: "upcoming",
   },
   {
@@ -287,7 +285,7 @@ export const allRaces: Race[] = [
     distance: 308.052,
     laps: 44,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/belgium.svg",
+    circuitImage: require("../../assets/circuit/belgique.png"),
     status: "upcoming",
   },
   {
@@ -299,7 +297,7 @@ export const allRaces: Race[] = [
     distance: 306.630,
     laps: 70,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/hungary.svg",
+    circuitImage: require("../../assets/circuit/hongrie.png"),
     status: "upcoming",
   },
   {
@@ -311,7 +309,7 @@ export const allRaces: Race[] = [
     distance: 306.587,
     laps: 72,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/netherlands.svg",
+    circuitImage: require("../../assets/circuit/pays-bas.png"),
     status: "upcoming",
   },
   {
@@ -323,7 +321,7 @@ export const allRaces: Race[] = [
     distance: 306.720,
     laps: 53,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/italy.svg",
+    circuitImage: require("../../assets/circuit/monza.png"),
     status: "upcoming",
   },
   {
@@ -335,7 +333,7 @@ export const allRaces: Race[] = [
     distance: 305.000,
     laps: 56,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/spain_madrid.svg",
+    circuitImage: require("../../assets/circuit/madrid.png"),
     status: "upcoming",
   },
   {
@@ -347,7 +345,7 @@ export const allRaces: Race[] = [
     distance: 306.049,
     laps: 51,
     time: "15:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/azerbaijan.svg",
+    circuitImage: require("../../assets/circuit/azerbaijan.png"),
     status: "upcoming",
   },
   {
@@ -359,7 +357,7 @@ export const allRaces: Race[] = [
     distance: 305.000,
     laps: 62,
     time: "20:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/singapore.svg",
+    circuitImage: require("../../assets/circuit/singapour.png"),
     status: "upcoming",
   },
   {
@@ -371,7 +369,7 @@ export const allRaces: Race[] = [
     distance: 308.405,
     laps: 56,
     time: "14:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/usa_austin.svg",
+    circuitImage: require("../../assets/circuit/austin.png"),
     status: "upcoming",
   },
   {
@@ -383,7 +381,7 @@ export const allRaces: Race[] = [
     distance: 305.879,
     laps: 71,
     time: "14:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/mexico.svg",
+    circuitImage: require("../../assets/circuit/mexique.png"),
     status: "upcoming",
   },
   {
@@ -395,7 +393,7 @@ export const allRaces: Race[] = [
     distance: 305.909,
     laps: 71,
     time: "14:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/brazil.svg",
+    circuitImage: require("../../assets/circuit/bresil.png"),
     status: "upcoming",
   },
   {
@@ -407,7 +405,7 @@ export const allRaces: Race[] = [
     distance: 306.000,
     laps: 50,
     time: "20:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/usa_las_vegas.svg",
+    circuitImage: require("../../assets/circuit/las-vegas.png"),
     status: "upcoming",
   },
   {
@@ -419,7 +417,7 @@ export const allRaces: Race[] = [
     distance: 308.611,
     laps: 57,
     time: "17:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/qatar.svg",
+    circuitImage: require("../../assets/circuit/qatar.png"),
     status: "upcoming",
   },
   {
@@ -431,7 +429,7 @@ export const allRaces: Race[] = [
     distance: 306.183,
     laps: 58,
     time: "14:00",
-    svg: "https://cms-cdn.zaonce.net/2023-09/abu_dhabi.svg",
+    circuitImage: require("../../assets/circuit/abu-dhabi.png"),
     status: "upcoming",
   },
 ];  

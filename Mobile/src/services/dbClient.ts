@@ -5,9 +5,9 @@ const getApiUrl = (): string => {
     const hostUri = Constants.expoConfig?.hostUri || (Constants as any).manifest?.hostUri;
     if (hostUri) {
       const host = hostUri.split(":")[0];
-      return `http://10.17.72.13:3001`;
+      return `http://192.168.1.118:3001`;
     }
-    return "http://10.17.72.13:3001";
+    return "http://192.168.1.118:3001";
   }
   return "http://localhost:3001";
 };
