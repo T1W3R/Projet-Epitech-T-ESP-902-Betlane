@@ -1,53 +1,101 @@
-image: node:20
-
 stages:
   - build
   - test
-  - deploy
 
-cache:
-  paths:
-    - node_modules/
+# ============================================
+# JOBS MOBILE (Expo / React Native)
+# ============================================
 
-build:
+mobile:install:
   stage: build
+  image: node:20
+  cache:
+    key: mobile-${CI_COMMIT_REF_SLUG}
+    paths:
+      - Mobile/node_modules/
   script:
+    - cd Mobile
     - npm ci
-    - npm run build
+  rules:
+    - changes:
+        - Mobile/**/*
+
+mobile:typecheck:
+  stage: test
+  image: node:20
+  cache:
+    key: mobile-${CI_COMMIT_REF_SLUG}
+    paths:
+      - Mobile/node_modules/
+  script:
+    - cd Mobile
+    - npm ci
+    - npx tsc --noEmit
+  rules:
+    - changes:
+        - Mobile/**/*
+
+mobile:export:
+  stage: build
+  image: node:20
+  cache:
+    key: mobile-${CI_COMMIT_REF_SLUG}
+    paths:
+      - Mobile/node_modules/
+  script:
+    - cd Mobile
+    - npm ci
+    - npx expo export --platform web
   artifacts:
     paths:
-      - dist/
-
-test:
-  stage: test
-  script:
-    - npm test
-
-publish:
-  stage: deploy
+      - Mobile/dist/
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - package.json
+    - changes:
+        - Mobile/**/*
+
+# ============================================
+# JOBS IA (Python)
+# ============================================
+
+ia:install:
+  stage: build
+  image: python:3.11
+  cache:
+    key: ia-${CI_COMMIT_REF_SLUG}
+    paths:
+      - IA/f1bets/.venv/
   script:
-    # Création du .npmrc si absent
-    - |
-      if [[ ! -f .npmrc ]]; then
-        {
-          echo "@${CI_PROJECT_ROOT_NAMESPACE}:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/"
-          echo "${CI_API_V4_URL#http*:}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=\${CI_JOB_TOKEN}"
-        } >> .npmrc
-      fi
+    - cd IA/f1bets
+    - pip install --upgrade pip
+    - pip install -e .
+  rules:
+    - changes:
+        - IA/**/*
 
-    # Lecture package.json
-    - NPM_PACKAGE_NAME=$(node -p "require('./package.json').name")
-    - NPM_PACKAGE_VERSION=$(node -p "require('./package.json').version")
+ia:test:
+  stage: test
+  image: python:3.11
+  cache:
+    key: ia-${CI_COMMIT_REF_SLUG}
+    paths:
+      - IA/f1bets/.venv/
+  script:
+    - cd IA/f1bets
+    - pip install --upgrade pip
+    - pip install -e ".[dev]"
+    - pytest tests/
+  rules:
+    - changes:
+        - IA/**/*
 
-    # Publication si la version n'existe pas
-    - |
-      if [[ "$(npm view ${NPM_PACKAGE_NAME} versions)" != *"'${NPM_PACKAGE_VERSION}'"* ]]; then
-        npm publish
-        echo "Version ${NPM_PACKAGE_VERSION} publiée"
-      else
-        echo "Version déjà publiée"
-      fi
+ia:docker-build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - cd IA/f1bets
+    - docker build -t f1bets:${CI_COMMIT_SHORT_SHA} .
+  rules:
+    - changes:
+        - IA/**/*
