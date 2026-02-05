@@ -98,7 +98,7 @@ const LoadingScreen = ({ onLoaded }: Props) => {
                 transform: [{ rotate }],
               },
             ]}
-            contentFit="cover"
+            resizeMode="cover"
             source={require("../../assets/f1-helmet-svgrepo-com-1-1.png")}
           />
         </View>

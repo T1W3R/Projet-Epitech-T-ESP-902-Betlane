@@ -1,4 +1,4 @@
-import { supabase } from "./supabaseClient";
+import { db } from "./dbClient";
 
 export type Team = {
   id: string;
@@ -17,44 +17,46 @@ export async function createTeam(input: {
   isOpen?: boolean;
   ownerId: string;
 }): Promise<Team> {
-  const { data, error } = await supabase.rpc("create_team", {
+  const { data, error } = await db.rpc<Team>("create_team", {
     p_name: input.name,
     p_description: input.description ?? null,
     p_logo_id: input.logoId ?? null,
     p_is_open: input.isOpen ?? true,
   });
-  if (error) throw error;
+  if (error) throw new Error(error);
   return data as Team;
 }
 
 export async function listUserTeams(userId: string): Promise<Team[]> {
-  const { data, error } = await supabase
-    .from("team_members")
-    .select("teams:team_id(*)")
-    .eq("user_id", userId);
-  if (error) throw error;
-  return (data || []).map((row: any) => row.teams as Team);
+  // 1. Get team memberships
+  const { data: members, error: membersError } = await db.query<Array<{ team_id: string }>>(`/data/team_members?user_id=eq.${userId}&select=team_id`);
+  if (membersError) throw new Error(membersError);
+  
+  if (!members || members.length === 0) return [];
+  
+  // 2. Get teams details
+  const teamIds = members.map(m => m.team_id).join(",");
+  const { data: teams, error: teamsError } = await db.query<Team[]>(`/data/teams?id=in.(${teamIds})`);
+  
+  if (teamsError) throw new Error(teamsError);
+  return teams || [];
 }
 
 export async function getTeamById(teamId: string): Promise<Team | null> {
-  const { data, error } = await supabase.from("teams").select("*").eq("id", teamId).single();
-  if (error) {
-    if ((error as any).code === "PGRST116") return null;
-    throw error;
-  }
-  return data as Team;
+  const { data, error } = await db.query<Team>(`/data/teams?id=eq.${teamId}&single=true`);
+  if (error && !error.includes("not found")) throw new Error(error);
+  return data || null;
 }
 
 export async function joinTeam(teamId: string, userId: string) {
-  const { error } = await supabase.from("team_members").insert({ team_id: teamId, user_id: userId });
-  if (error) throw error;
+  const { error } = await db.from("team_members").insert({ team_id: teamId, user_id: userId });
+  if (error) throw new Error(error);
 }
 
 export async function leaveTeam(teamId: string, userId: string) {
-  const { error } = await supabase
-    .from("team_members")
-    .delete()
-    .eq("team_id", teamId)
-    .eq("user_id", userId);
-  if (error) throw error;
+  const { error } = await db.query(`/data/team_members`, {
+    method: "DELETE",
+    body: JSON.stringify({ filters: [{ column: "team_id", operator: "eq", value: teamId }, { column: "user_id", operator: "eq", value: userId }] }),
+  });
+  if (error) throw new Error(error);
 }

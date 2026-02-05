@@ -1,4 +1,4 @@
-import { supabase } from "./supabaseClient";
+import { db } from "./dbClient";
 
 export type TeamMessage = {
   id: string;
@@ -9,35 +9,26 @@ export type TeamMessage = {
 };
 
 export async function listTeamMessages(teamId: string, limit = 100): Promise<TeamMessage[]> {
-  const { data, error } = await supabase
-    .from("team_messages")
-    .select("*")
-    .eq("team_id", teamId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) throw error;
-  return (data || []).reverse() as TeamMessage[];
+  const { data, error } = await db.query<TeamMessage[]>(
+    `/data/team_messages?team_id=eq.${teamId}&order=created_at.desc&limit=${limit}`
+  );
+  if (error) throw new Error(error);
+  return (data || []).reverse();
 }
 
 export async function sendTeamMessage(teamId: string, content: string, userId: string): Promise<TeamMessage> {
-  const { data, error } = await supabase
-    .from("team_messages")
-    .insert({ team_id: teamId, content, user_id: userId })
-    .select("*")
-    .single();
-  if (error) throw error;
-  return data as TeamMessage;
+  const { data, error } = await db.from("team_messages").insert({
+    team_id: teamId,
+    content,
+    user_id: userId,
+  });
+  if (error) throw new Error(error);
+  return data as unknown as TeamMessage;
 }
 
-export function subscribeTeamMessages(teamId: string, onInsert: (m: TeamMessage) => void) {
-  const channel = supabase
-  .channel(`team-messages:${teamId}`)
-  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'team_messages', filter: `team_id=eq.${teamId}` }, (payload) => {
-      const row = payload.new as TeamMessage;
-      if (row.team_id === teamId) onInsert(row);
-    })
-    .subscribe();
-  return () => {
-    supabase.removeChannel(channel);
-  };
+// Note: Real-time subscriptions are not available without Supabase.
+// For real-time functionality, consider implementing WebSocket or polling.
+export function subscribeTeamMessages(_teamId: string, _onInsert: (m: TeamMessage) => void) {
+  console.warn("Real-time subscriptions not available. Consider implementing polling or WebSocket.");
+  return () => {};
 }

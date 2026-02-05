@@ -1,0 +1,51 @@
+stages:
+  - install
+  - test
+  - build
+
+# ============================================
+# PIPELINE MOBILE (Expo / React Native)
+# - install des dépendances
+# - vérification TypeScript
+# - export web
+# ============================================
+
+mobile:install:
+  stage: install
+  image: node:20
+  cache:
+    key: mobile-${CI_COMMIT_REF_SLUG}
+    paths:
+      - Mobile/node_modules/
+  script:
+    - cd Mobile
+    # npm ci est très strict et casse facilement sur les runners partagés,
+    # on utilise npm install pour la stabilité
+    - npm install
+
+mobile:typecheck:
+  stage: test
+  image: node:20
+  cache:
+    key: mobile-${CI_COMMIT_REF_SLUG}
+    paths:
+      - Mobile/node_modules/
+  script:
+    - cd Mobile
+    - npm install
+    - npx tsc --noEmit
+
+mobile:export:
+  stage: build
+  image: node:20
+  cache:
+    key: mobile-${CI_COMMIT_REF_SLUG}
+    paths:
+      - Mobile/node_modules/
+  script:
+    - cd Mobile
+    - npm install
+    - npx expo export --platform web
+  artifacts:
+    paths:
+      - Mobile/dist/

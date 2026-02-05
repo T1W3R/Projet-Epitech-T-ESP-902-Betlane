@@ -20,11 +20,9 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  mockTeams,
-  getTeamMembersByTeam,
-  TeamMember,
-} from "../../src/data/mockData";
+import { useAuth } from "../store/auth/AuthContext";
+import { getLeaderboard, LeaderboardEntry } from "../services/rankingService";
+import { getTeamById, Team } from "../services/teamService";
 import Header from "../components/Header";
 import { ChevronLeft } from "lucide-react-native";
 import {
@@ -43,15 +41,48 @@ const LeaderboardScreen = () => {
   const navigation = useNavigation<LeaderboardScreenNavigationProp>();
   const route = useRoute();
   const { teamId } = route.params as { teamId: string };
+  const { user } = useAuth();
   const [period, setPeriod] = React.useState<PeriodFilter>("week");
+  
+  const [members, setMembers] = React.useState<LeaderboardEntry[]>([]);
+  const [team, setTeam] = React.useState<Team | null>(null);
+  const [loading, setLoading] = React.useState(true);
 
-  const team = mockTeams.find((t) => t.id === teamId);
-  const members = getTeamMembersByTeam(teamId, period);
+  React.useEffect(() => {
+    async function loadData() {
+      if (!user?.id) return;
+      try {
+        setLoading(true);
+        const [teamData, leaderboardData] = await Promise.all([
+          getTeamById(teamId),
+          getLeaderboard(teamId, user.id)
+        ]);
+        setTeam(teamData);
+        setMembers(leaderboardData);
+      } catch (err) {
+        console.error("Failed to load leaderboard", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, [teamId, user?.id]);
+
   const top3 = members.slice(0, 3);
-  const restOfMembers = members.slice(3);
 
-  if (!team) {
-    return null;
+  if (!team && !loading) {
+    return (
+      <View style={styles.container}>
+        <Header
+          leftButton={
+            <Pressable onPress={() => navigation.goBack()}>
+              <ChevronLeft size={24} color={Color.colorWhite} />
+            </Pressable>
+          }
+          centerContent={<Text style={styles.teamTitle}>Team not found</Text>}
+        />
+      </View>
+    );
   }
 
   const formatPoints = (points: number) => {
@@ -146,7 +177,7 @@ const LeaderboardScreen = () => {
         }
         centerContent={
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={styles.teamTitle}>{team.name}</Text>
+            <Text style={styles.teamTitle}>{team?.name || "Loading..."}</Text>
           </View>
         }
       />
