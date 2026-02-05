@@ -16,9 +16,6 @@ mobile:install:
   script:
     - cd Mobile
     - npm ci
-  rules:
-    - changes:
-        - Mobile/**/*
 
 mobile:typecheck:
   stage: test
@@ -31,9 +28,6 @@ mobile:typecheck:
     - cd Mobile
     - npm ci
     - npx tsc --noEmit
-  rules:
-    - changes:
-        - Mobile/**/*
 
 mobile:export:
   stage: build
@@ -49,9 +43,6 @@ mobile:export:
   artifacts:
     paths:
       - Mobile/dist/
-  rules:
-    - changes:
-        - Mobile/**/*
 
 # ============================================
 # JOBS IA (Python)
@@ -68,9 +59,6 @@ ia:install:
     - cd IA/f1bets
     - pip install --upgrade pip
     - pip install -e .
-  rules:
-    - changes:
-        - IA/**/*
 
 ia:test:
   stage: test
@@ -84,9 +72,6 @@ ia:test:
     - pip install --upgrade pip
     - pip install -e ".[dev]"
     - pytest tests/
-  rules:
-    - changes:
-        - IA/**/*
 
 ia:docker-build:
   stage: build
@@ -96,6 +81,3 @@ ia:docker-build:
   script:
     - cd IA/f1bets
     - docker build -t f1bets:${CI_COMMIT_SHORT_SHA} .
-  rules:
-    - changes:
-        - IA/**/*
