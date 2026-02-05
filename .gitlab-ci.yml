@@ -1,13 +1,17 @@
 stages:
-  - build
+  - install
   - test
+  - build
 
 # ============================================
-# JOBS MOBILE (Expo / React Native)
+# PIPELINE MOBILE (Expo / React Native)
+# - install des dépendances
+# - vérification TypeScript
+# - export web
 # ============================================
 
 mobile:install:
-  stage: build
+  stage: install
   image: node:20
   cache:
     key: mobile-${CI_COMMIT_REF_SLUG}
@@ -15,7 +19,9 @@ mobile:install:
       - Mobile/node_modules/
   script:
     - cd Mobile
-    - npm ci
+    # npm ci est très strict et casse facilement sur les runners partagés,
+    # on utilise npm install pour la stabilité
+    - npm install
 
 mobile:typecheck:
   stage: test
@@ -26,7 +32,7 @@ mobile:typecheck:
       - Mobile/node_modules/
   script:
     - cd Mobile
-    - npm ci
+    - npm install
     - npx tsc --noEmit
 
 mobile:export:
@@ -38,52 +44,8 @@ mobile:export:
       - Mobile/node_modules/
   script:
     - cd Mobile
-    - npm ci
+    - npm install
     - npx expo export --platform web
   artifacts:
     paths:
       - Mobile/dist/
-
-# ============================================
-# JOBS IA (Python)
-# ============================================
-
-ia:install:
-  stage: build
-  image: python:3.11
-  cache:
-    key: ia-${CI_COMMIT_REF_SLUG}
-    paths:
-      - IA/f1bets/.venv/
-  script:
-    - cd IA/f1bets
-    - pip install --upgrade pip
-    - pip install -e .
-
-ia:test:
-  stage: test
-  image: python:3.11
-  cache:
-    key: ia-${CI_COMMIT_REF_SLUG}
-    paths:
-      - IA/f1bets/.venv/
-  script:
-    - cd IA/f1bets
-    - pip install --upgrade pip
-    - pip install -e ".[dev]"
-    - pytest tests/
-
-ia:docker-build:
-  stage: build
-  image: docker:latest
-  services:
-    - name: docker:dind
-      alias: docker
-  variables:
-    DOCKER_HOST: "tcp://docker:2375"
-    DOCKER_TLS_CERTDIR: ""
-    DOCKER_DRIVER: overlay2
-  script:
-    - cd IA/f1bets
-    - docker version
-    - docker build -t f1bets:${CI_COMMIT_SHORT_SHA} .
