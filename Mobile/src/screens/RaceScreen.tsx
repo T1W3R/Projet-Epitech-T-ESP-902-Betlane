@@ -37,6 +37,17 @@ const testStatuses: Array<{
   { status: "checkered", reason: "Course terminée" },
 ];
 
+// Fonction helper pour trouver la prochaine course à venir
+const findNextRace = (): Race => {
+  const now = new Date();
+  const nextRace = allRaces.find((race) => {
+    const raceDate = new Date(race.date);
+    return raceDate > now;
+  });
+  // Si aucune course à venir, retourne la dernière course
+  return nextRace || allRaces[allRaces.length - 1] || currentRace;
+};
+
 const RaceScreen = () => {
   const localMockRef = React.useRef<LiveRaceData>({
     race: {
@@ -102,7 +113,7 @@ const RaceScreen = () => {
     if (anyErr?.error) return String(anyErr.error);
     return "Erreur";
   }, [error]);
-  const [selectedRace, setSelectedRace] = React.useState(currentRace);
+  const [selectedRace, setSelectedRace] = React.useState(() => findNextRace());
   const [testResult, setTestResult] = React.useState<string | null>(null);
   const [testing, setTesting] = React.useState(false);
   const [testMode, setTestMode] = React.useState(false);
@@ -133,13 +144,10 @@ const RaceScreen = () => {
     return raceData || cachedEntry?.data || savedData || localMockRef.current;
   }, [testMode, testRaceData, raceData, cachedEntry, savedData]);
 
-  React.useEffect(() => {
-    if (!displayData) return;
-    const raceId = displayData.race.id;
-    if (selectedRace.id !== raceId) {
-      setSelectedRace(displayData.race);
-    }
-  }, [displayData?.race.id, selectedRace.id]);
+  // Détermine si la course sélectionnée est la course en direct
+  const isLiveRace = React.useMemo(() => {
+    return displayData && selectedRace.id === displayData.race.id;
+  }, [displayData, selectedRace.id]);
 
   const handleTestConnection = async () => {
     if (!testMode) {
@@ -228,22 +236,25 @@ const RaceScreen = () => {
                 </Text>
               </View>
             )}
-            {displayData && (
-              <>
-                <RaceInfoCard
-                  race={selectedRace}
-                  currentLap={displayData?.currentLap}
-                  totalLaps={displayData?.totalLaps}
-                  circuitInfo={displayData?.circuitInfo}
-                />
-                <RaceStatusCard
-                  status={displayData?.status}
-                  reason={displayData?.flagReason}
-                />
-                <LiveLeaderboard
-                  drivers={displayData?.leaderboard || raceLeaderboard}
-                />
-                {betting.markets.length > 0 && (
+            <RaceInfoCard
+              race={selectedRace}
+              currentLap={isLiveRace ? displayData?.currentLap : undefined}
+              totalLaps={isLiveRace ? displayData?.totalLaps : undefined}
+              circuitInfo={isLiveRace ? displayData?.circuitInfo : undefined}
+            />
+
+            <RaceStatusCard
+              status={isLiveRace ? displayData?.status : undefined}
+              reason={isLiveRace ? displayData?.flagReason : undefined}
+              raceDate={!isLiveRace ? selectedRace.date : undefined}
+              raceName={selectedRace.name}
+              raceTime={!isLiveRace ? selectedRace.time : undefined}
+            />
+            <LiveLeaderboard
+              drivers={isLiveRace ? displayData?.leaderboard || raceLeaderboard : raceLeaderboard}
+            />
+
+            {isLiveRace && displayData && betting.markets.length > 0 && (
                   <View style={{ gap: 10 }}>
                     <Text
                       style={{
@@ -321,8 +332,6 @@ const RaceScreen = () => {
                     ))}
                   </View>
                 )}
-              </>
-            )}
             {testResult && (
               <View style={styles.testResultContainer}>
                 <Text style={styles.testResultText}>{testResult}</Text>
@@ -504,6 +513,29 @@ const styles = StyleSheet.create({
     color: Color.colorWhite,
     fontSize: 14,
     fontFamily: FontFamily.interRegular,
+  },
+  raceInfoMessage: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 16,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+    alignItems: "center",
+    gap: 8,
+  },
+  raceInfoMessageText: {
+    color: Color.colorWhite,
+    fontSize: 16,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  raceInfoMessageSubtext: {
+    color: Color.colorGray500,
+    fontSize: 12,
+    fontFamily: FontFamily.interRegular,
+    textAlign: "center",
   },
 });
 

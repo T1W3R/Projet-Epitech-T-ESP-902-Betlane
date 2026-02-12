@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "f1bets"
 version = "0.1.0"
-description = "F1Mates AI: préparation de données, modèles, reco, API"
+description = "betlane AI: préparation de données, modèles, reco, API"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}

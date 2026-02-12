@@ -4,7 +4,9 @@ export const FontFamily = {
   interLight: "Inter-Light",
   interRegular: "Inter-Regular",
   interSemiBold: "Inter-SemiBold",
-  undefined: "undefined",
+  driverBold: "Driver-Bold",
+  ntfGrant: "Ntf-Grant",
+  ntfGrantBold: "Ntf-Grand-Bold",
 };
 /* Font sizes */
 export const FontSize = {

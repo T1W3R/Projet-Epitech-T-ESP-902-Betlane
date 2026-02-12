@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   },
   teamTitleText: {
     fontSize: FontSize.fs_16,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",
     color: Color.colorWhite,

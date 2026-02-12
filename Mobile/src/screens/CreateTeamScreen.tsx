@@ -10,6 +10,8 @@ import {
   Image as RNImage,
   Pressable,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { Image } from "expo-image";
 import { Color, FontFamily, FontSize, Padding } from "../../GlobalStyles";
@@ -65,9 +67,14 @@ const logos: LogoOption[] = [
     source: require("../../assets/logo/redbull.png"),
   },
   {
-    id: "stake",
-    label: "Stake",
-    source: require("../../assets/logo/stake.png"),
+    id: "cadillac",
+    label: "Cadillac",
+    source: require("../../assets/logo/cadillac.png"),
+  },
+  {
+    id: "audi",
+    label: "Audi",
+    source: require("../../assets/logo/audi.png"),
   },
   {
     id: "williams",
@@ -117,35 +124,18 @@ const CreateTeamScreen = () => {
         }
         centerContent={<Text style={styles.title}>Créer une écurie</Text>}
       />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.container}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.keyboardAvoid}
+        keyboardVerticalOffset={100}
       >
-        <Text style={styles.label}>Logo</Text>
-        <FlatList
-          data={logos}
-          keyExtractor={(item) => item.id}
-          numColumns={3}
-          columnWrapperStyle={styles.logoRow}
-          scrollEnabled={false}
-          renderItem={({ item }) => {
-            const isSelected = selectedLogo === item.id;
-            return (
-              <TouchableOpacity
-                onPress={() => setSelectedLogo(item.id)}
-                style={[styles.logoItem, isSelected && styles.logoItemSelected]}
-                activeOpacity={0.8}
-              >
-                <Image
-                  source={item.source}
-                  style={styles.logoImage}
-                  contentFit="contain"
-                />
-                <Text style={styles.logoText}>{item.label}</Text>
-              </TouchableOpacity>
-            );
-          }}
-        />
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+        >
+        
+        
 
         <Text style={styles.label}>Nom</Text>
         <TextInput
@@ -172,6 +162,32 @@ const CreateTeamScreen = () => {
           <Switch value={isOpenGroup} onValueChange={setIsOpenGroup} />
         </View>
 
+        <Text style={styles.label}>Logo</Text>
+        <FlatList
+          data={logos}
+          keyExtractor={(item) => item.id}
+          numColumns={3}
+          columnWrapperStyle={styles.logoRow}
+          scrollEnabled={false}
+          renderItem={({ item }) => {
+            const isSelected = selectedLogo === item.id;
+            return (
+              <TouchableOpacity
+                onPress={() => setSelectedLogo(item.id)}
+                style={[styles.logoItem, isSelected && styles.logoItemSelected]}
+                activeOpacity={0.8}
+              >
+                <Image
+                  source={item.source}
+                  style={styles.logoImage}
+                  contentFit="contain"
+                />
+                <Text style={styles.logoText}>{item.label}</Text>
+              </TouchableOpacity>
+            );
+          }}
+        />
+
         <TouchableOpacity
           onPress={handleSubmit}
           style={[
@@ -186,6 +202,7 @@ const CreateTeamScreen = () => {
           </Text>
         </TouchableOpacity>
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 };
@@ -194,6 +211,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: Color.colorGray100,
+  },
+  keyboardAvoid: {
+    flex: 1,
   },
   scroll: {
     flex: 1,
@@ -205,7 +225,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FontSize.fs_17,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",
     color: Color.colorWhite,

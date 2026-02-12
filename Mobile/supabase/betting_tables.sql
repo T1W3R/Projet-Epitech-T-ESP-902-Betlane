@@ -20,7 +20,7 @@ create table if not exists public.betting_bets (
   user_id uuid not null references auth.users(id) on delete cascade,
   market_id uuid not null references public.betting_markets(id) on delete cascade,
   selection_id uuid not null references public.betting_selections(id) on delete cascade,
-  stake numeric(10,2) not null check (stake > 0),
+  cadillac numeric(10,2) not null check (cadillac > 0),
   potential_return numeric(12,2) not null,
   status text not null default 'pending' check (status in ('pending','won','lost','void','refunded')),
   placed_at timestamptz not null default now(),

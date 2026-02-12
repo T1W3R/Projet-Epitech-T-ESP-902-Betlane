@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "f1mates",
-    "slug": "f1mates",
+    "name": "betlane",
+    "slug": "betlane",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "scheme": "f1mates",
+    "scheme": "betlane",
     "splash": {
       "image": "./assets/splash.png",
       "contentFit": "contain",

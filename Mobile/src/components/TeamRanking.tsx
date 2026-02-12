@@ -688,6 +688,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Padding.padding_16,
     paddingTop: Padding.padding_16,
     paddingBottom: Padding.padding_8,
+    fontSize: 26,
   },
   title: {
     fontSize: FontSize.fs_24,

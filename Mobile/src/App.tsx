@@ -14,7 +14,7 @@ import LeaderboardScreen from "./screens/LeaderboardScreen";
 import StatsScreen from "./screens/StatsScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import { TabParamList, RootStackParamList } from "./types";
-import { View } from "react-native";
+import { View, StatusBar } from "react-native";
 import { AuthProvider, useAuth } from "./store/auth/AuthContext";
 import LoginScreen from "./screens/LoginScreen";
 import SignupScreen from "./screens/SignupScreen";
@@ -29,6 +29,9 @@ const App = () => {
     "Inter-Regular": require("../assets/fonts/Inter-Regular.ttf"),
     "Inter-SemiBold": require("../assets/fonts/Inter-SemiBold.ttf"),
     "Inter-Bold": require("../assets/fonts/Inter-Bold.ttf"),
+    "Driver-Bold": require("../assets/fonts/Driver-Bold.ttf"),
+    "Ntf-Grant": require("../assets/fonts/Ntf-Grant.otf"),
+    "Ntf-Grand-Bold": require("../assets/fonts/Ntf-Grand-Bold.otf"),
   });
 
   React.useEffect(() => {
@@ -94,6 +97,7 @@ const App = () => {
   return (
     <Provider store={store}>
       <AuthProvider>
+        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
         <NavigationContainer>
           <RootNavigator />
         </NavigationContainer>

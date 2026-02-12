@@ -1,7 +1,6 @@
 import * as React from "react";
 import { StyleSheet, View, Text } from "react-native";
 import { Image } from "expo-image";
-import Path4169 from "../../assets/path4169.svg";
 import {
   Color,
   Border,
@@ -14,6 +13,34 @@ import {
   Gap,
 } from "../../GlobalStyles";
 import { Race } from "../../src/data/mockData";
+
+// Mapping des pays vers leurs émojis de drapeau
+const countryFlags: Record<string, string> = {
+  "Bahreïn": "🇧🇭",
+  "Arabie Saoudite": "🇸🇦",
+  "Arabie saoudite": "🇸🇦",
+  "Australie": "🇦🇺",
+  "Japon": "🇯🇵",
+  "Chine": "🇨🇳",
+  "États-Unis": "🇺🇸",
+  "Italie": "🇮🇹",
+  "Monaco": "🇲🇨",
+  "Canada": "🇨🇦",
+  "Espagne": "🇪🇸",
+  "Autriche": "🇦🇹",
+  "Grande-Bretagne": "🇬🇧",
+  "Royaume-Uni": "🇬🇧",
+  "Hongrie": "🇭🇺",
+  "Belgique": "🇧🇪",
+  "Pays-Bas": "🇳🇱",
+  "Azerbaïdjan": "🇦🇿",
+  "Singapour": "🇸🇬",
+  "Mexique": "🇲🇽",
+  "Brésil": "🇧🇷",
+  "Qatar": "🇶🇦",
+  "Émirats Arabes Unis": "🇦🇪",
+  "Émirats arabes unis": "🇦🇪",
+};
 
 interface RaceInfoCardProps {
   race?: Race;
@@ -46,6 +73,21 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
   const displayCircuit =
     circuitInfo?.circuitName || circuitInfo?.location || race.circuit;
   const displayCountry = race.country;
+  const countryFlag = countryFlags[race.country] || "🏁";
+  
+  // Utilise totalLaps si disponible (pour les courses en direct), sinon utilise race.laps
+  const displayLaps = totalLaps || race.laps;
+  const displayDistance = race.distance > 0 ? race.distance : 305.9;
+  const lapDistance = displayLaps > 0 ? displayDistance / displayLaps : 4.308;
+  
+  // Utilise l'image du circuit ou une image par défaut
+  const defaultCircuitImage = require("../../assets/path4169.svg");
+  const circuitImageSource = race.circuitImage 
+    ? (typeof race.circuitImage === 'string' 
+        ? { uri: race.circuitImage } 
+        : race.circuitImage)
+    : defaultCircuitImage;
+
   return (
     <View style={styles.frameParent}>
       <View style={[styles.rectangleParent, styles.frameChildLayout]}>
@@ -61,19 +103,19 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
       </View>
       <View style={[styles.courseDetails, styles.courseLayout]}>
         <View style={[styles.courseDetailsChild, styles.courseLayout]} />
-        <Text style={[styles.km, styles.lapsFlexBox]}>
-          {race.distance > 0 ? `${race.distance.toFixed(1)}KM` : "305.9KM"}
+        <Text style={[styles.km, styles.lapsFlexBox, styles.boldText]}>
+          {displayDistance.toFixed(1)}KM
         </Text>
         <View style={styles.infosCourse}>
           <View style={styles.nooflaps}>
             <View style={styles.nooflaps2}>
               <View style={[styles.lapsContainer, styles.containerSpaceBlock]}>
-                <Text style={[styles.noOfLaps, styles.noOfLapsTypo]}>
+                <Text style={[styles.noOfLaps, styles.noOfLapsTypo, styles.boldText]}>
                   No. of laps
                 </Text>
               </View>
               <Text style={[styles.lapsValue, styles.km2Typo]}>
-                {totalLaps || race.laps}
+                {displayLaps}
               </Text>
             </View>
           </View>
@@ -81,28 +123,26 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
             <View
               style={[styles.distanceContainer, styles.containerSpaceBlock]}
             >
-              <Text style={[styles.raceDistance, styles.km2Layout]}>
+              <Text style={[styles.raceDistance, styles.km2Layout, styles.boldText]}>
                 Race distance
               </Text>
             </View>
             <Text style={[styles.km2, styles.km2Layout]}>
-              {race.laps > 0
-                ? `${(race.distance / race.laps).toFixed(3)} km`
-                : "4.308 km"}
+              {lapDistance.toFixed(3)} km
             </Text>
           </View>
-          <Path4169 style={styles.path4169Icon} width={160} height={112} />
+          <Image
+            style={styles.path4169Icon}
+            contentFit="contain"
+            source={circuitImageSource}
+          />
         </View>
         <View style={styles.countryParent}>
-          <Text style={[styles.country, styles.lapsFlexBox]}>
+          <Text style={[styles.country, styles.lapsFlexBox, styles.boldText]}>
             {displayCountry}
           </Text>
           <View style={styles.locationIndicator}>
-            <Image
-              style={styles.indicatorIcon}
-              contentFit="cover"
-              source={require("../../assets/Indicator.png")}
-            />
+            <Text style={styles.flagEmoji}>{countryFlag}</Text>
           </View>
         </View>
         <Text style={[styles.circuitName, styles.raceFlexBox]}>
@@ -114,6 +154,9 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
 };
 
 const styles = StyleSheet.create({
+  boldText: {
+    fontFamily: FontFamily.ntfGrantBold,
+  },
   frameChildLayout: {
     backgroundColor: Color.colorGray200,
     borderTopRightRadius: Border.br_20,
@@ -129,7 +172,7 @@ const styles = StyleSheet.create({
     backgroundColor: Color.colorGray400,
     borderBottomLeftRadius: Border.br_20,
     borderBottomRightRadius: Border.br_20,
-    height: 139,
+    height: 150,
     width: Width.width_366,
   },
   lapsFlexBox: {
@@ -144,11 +187,11 @@ const styles = StyleSheet.create({
   noOfLapsTypo: {
     fontSize: FontSize.fs_16,
     marginBottom: -1,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
     height: Height.height_22,
   },
   km2Typo: {
-    fontFamily: FontFamily.interBold,
+    fontFamily: FontFamily.ntfGrant,
     fontWeight: "700",
     fontSize: FontSize.fs_12,
     height: Height.height_15,
@@ -159,7 +202,7 @@ const styles = StyleSheet.create({
     color: Color.colorWhite,
   },
   frameParent: {
-    height: 199,
+    height: 204,
     paddingBottom: 4,
     gap: 0,
     width: Width.width_366,
@@ -190,7 +233,7 @@ const styles = StyleSheet.create({
   race: {
     fontSize: FontSize.fs_16,
     letterSpacing: 1.2,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
     zIndex: 1,
     fontWeight: "600",
   },
@@ -208,13 +251,15 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     zIndex: 2,
     fontWeight: "600",
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
+    paddingBottom: 7,
   },
   infosCourse: {
     width: 177,
     justifyContent: "space-between",
     gap: Gap.gap_20,
     marginTop: -1,
+    paddingBottom: 7,
     zIndex: 2,
     alignItems: "center",
     flexDirection: "row",
@@ -239,12 +284,14 @@ const styles = StyleSheet.create({
     color: Color.colorWhite,
     width: 70,
     fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.ntfGrant,
   },
   lapsValue: {
     textAlign: "left",
     color: Color.colorWhite,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
+    fontFamily: FontFamily.ntfGrant,
   },
   distance: {
     width: 70,
@@ -258,27 +305,27 @@ const styles = StyleSheet.create({
   raceDistance: {
     fontSize: FontSize.fs_14,
     marginBottom: -1,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
     height: Height.height_22,
   },
   km2: {
-    fontFamily: FontFamily.interBold,
+    fontFamily: FontFamily.ntfGrant,
     fontWeight: "700",
     fontSize: FontSize.fs_14,
     height: Height.height_15,
   },
   path4169Icon: {
-    height: 112,
-    width: 160,
-    right: -146,
-    bottom: -37,
+    height: 150,
+    width: 200,
+    right: -170,
+    bottom: -50,
     position: "absolute",
     zIndex: 2,
     color: Color.colorWhite,
   },
   countryParent: {
     width: 170,
-    gap: 99,
+    justifyContent: "space-between",
     height: Height.height_28,
     marginTop: -1,
     flexDirection: "row",
@@ -287,22 +334,23 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_17,
     zIndex: 2,
     fontWeight: "600",
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.ntfGrant,
   },
   locationIndicator: {
     height: Height.height_24,
     paddingTop: Padding.padding_4,
-    width: 35,
+    width: 50,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  indicatorIcon: {
-    height: Height.height_20,
-    borderRadius: Border.br_2,
-    width: 35,
-    zIndex: 1,
+  flagEmoji: {
+    fontSize: 27,
+    zIndex: 99, 
+    height: 35,
   },
   circuitName: {
     fontSize: FontSize.fs_12,
-    fontFamily: FontFamily.interRegular,
+    fontFamily: FontFamily.ntfGrant,
     zIndex: 3,
     marginTop: -1,
   },

@@ -22,7 +22,7 @@ export type BettingBet = {
   user_id: string;
   market_id: string;
   selection_id: string;
-  stake: number;
+  cadillac: number;
   potential_return: number;
   status: "pending" | "won" | "lost" | "void" | "refunded";
   placed_at: string;
@@ -56,12 +56,12 @@ export async function listUserBets(): Promise<BettingBet[]> {
 export async function placeBet(
   marketId: string,
   selectionId: string,
-  stake: number
+  cadillac: number
 ): Promise<BettingBet> {
   const { data, error } = await db.rpc<BettingBet>("place_bet", {
     p_market: marketId,
     p_selection: selectionId,
-    p_stake: stake,
+    p_cadillac: cadillac,
   });
   if (error) throw new Error(error);
   return data as BettingBet;

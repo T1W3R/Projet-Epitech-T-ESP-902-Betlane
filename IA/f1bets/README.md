@@ -1,6 +1,6 @@
 # F1Bets Package
 
-Package Python pour prédictions et recommandations F1 - Système F1Mates AI refactorisé.
+Package Python pour prédictions et recommandations F1 - Système betlane AI refactorisé.
 
 ## Table des matières
 
