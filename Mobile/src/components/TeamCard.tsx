@@ -30,6 +30,7 @@ export type ComponentType = {
 
   /** Action props */
   onComponent2Press?: () => void;
+  onNamePress?: () => void;
 };
 
 const getStyleValue = (key: string, value: string | number | undefined) => {
@@ -38,6 +39,7 @@ const getStyleValue = (key: string, value: string | number | undefined) => {
 };
 const TeamCard = ({
   onComponent2Press,
+  onNamePress,
   component2Position,
   component2Top,
   component2Left,
@@ -85,7 +87,13 @@ const TeamCard = ({
           <View style={styles.frameGroup}>
             <View style={[styles.frameContainer, styles.nameLayout]}>
               <View style={[styles.nameWrapper, styles.nameLayout]}>
-                <Text style={[styles.name, styles.namePosition]}>{name1}</Text>
+                {onNamePress ? (
+                  <Pressable onPress={(e) => { e.stopPropagation(); onNamePress(); }} style={styles.namePressable}>
+                    <Text style={[styles.name, styles.namePosition]}>{name1}</Text>
+                  </Pressable>
+                ) : (
+                  <Text style={[styles.name, styles.namePosition]}>{name1}</Text>
+                )}
               </View>
               <View style={[styles.frameItem, styles.descLayout]} />
             </View>
@@ -181,6 +189,9 @@ const styles = StyleSheet.create({
     width: Width.width_235,
     left: 0,
     top: 0,
+  },
+  namePressable: {
+    alignSelf: "stretch",
   },
   name: {
     fontSize: FontSize.fs_14,

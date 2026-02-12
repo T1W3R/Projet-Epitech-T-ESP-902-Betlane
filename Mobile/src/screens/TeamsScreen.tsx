@@ -7,11 +7,12 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { TabParamList, RootStackParamList } from "../types";
 import Header from "../components/Header";
 import TeamCard from "../components/TeamCard";
+import JoinGroupQRModal from "../components/JoinGroupQRModal";
 import BottomNavigation from "../components/BottomNavigation";
 import { Color, FontFamily, FontSize, Width } from "../../GlobalStyles";
 import { Team } from "../../src/data/mockData";
 import { useUserTeams } from "../hooks/useUserTeams";
-import { Plus } from "lucide-react-native";
+import { Plus, QrCode } from "lucide-react-native";
 
 type TeamsScreenNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<TabParamList>,
@@ -21,6 +22,7 @@ type TeamsScreenNavigationProp = CompositeNavigationProp<
 const TeamsScreen = () => {
   const navigation = useNavigation<TeamsScreenNavigationProp>();
   const { teams, refresh } = useUserTeams();
+  const [qrModalTeam, setQrModalTeam] = React.useState<{ id: string; name?: string } | null>(null);
 
   // Rafraîchir la liste quand l'écran devient visible (ex. après création d'un groupe)
   useFocusEffect(
@@ -32,6 +34,11 @@ const TeamsScreen = () => {
   return (
     <View style={styles.container}>
       <Header
+        leftButton={
+          <Pressable onPress={() => navigation.navigate("QRScanner")}>
+            <QrCode size={24} color={Color.colorWhite} />
+          </Pressable>
+        }
         centerContent={
           <View>
             <Text style={styles.ecuriesTitleText}>Ecuries</Text>
@@ -54,6 +61,7 @@ const TeamsScreen = () => {
               onComponent2Press={() => {
                 navigation.navigate("TeamDetail", { teamId: team.id });
               }}
+              onNamePress={() => setQrModalTeam({ id: team.id, name: (team as any).name })}
               logoId={(team as any).logo_id}
               showImage1Icon={!(team as any).logo_id && index % 2 === 0}
               name1={(team as any).name}
@@ -67,6 +75,14 @@ const TeamsScreen = () => {
       <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={1} />
       </View>
+      {qrModalTeam && (
+        <JoinGroupQRModal
+          visible={!!qrModalTeam}
+          onClose={() => setQrModalTeam(null)}
+          teamId={qrModalTeam.id}
+          teamName={qrModalTeam.name}
+        />
+      )}
     </View>
   );
 };

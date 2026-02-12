@@ -10,6 +10,8 @@ export type RootStackParamList = {
   TeamDetail: { teamId: string };
   Leaderboard: { teamId: string };
   CreateTeam: undefined;
+  QRScanner: undefined;
+  JoinTeam: { teamId: string };
   Login: undefined;
   Signup: undefined;
 };

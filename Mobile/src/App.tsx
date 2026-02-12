@@ -11,6 +11,8 @@ import RaceScreen from "./screens/RaceScreen";
 import TeamDetailScreen from "./screens/TeamDetailScreen";
 import CreateTeamScreen from "./screens/CreateTeamScreen";
 import LeaderboardScreen from "./screens/LeaderboardScreen";
+import QRScannerScreen from "./screens/QRScannerScreen";
+import JoinTeamScreen from "./screens/JoinTeamScreen";
 import StatsScreen from "./screens/StatsScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import { TabParamList, RootStackParamList } from "./types";
@@ -75,6 +77,8 @@ const App = () => {
         <Stack.Screen name="TeamDetail" component={TeamDetailScreen} />
         <Stack.Screen name="Leaderboard" component={LeaderboardScreen} />
         <Stack.Screen name="CreateTeam" component={CreateTeamScreen} />
+        <Stack.Screen name="QRScanner" component={QRScannerScreen} />
+        <Stack.Screen name="JoinTeam" component={JoinTeamScreen} />
       </Stack.Navigator>
     );
   }
@@ -98,7 +102,16 @@ const App = () => {
     <Provider store={store}>
       <AuthProvider>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-        <NavigationContainer>
+        <NavigationContainer
+          linking={{
+            prefixes: ["betlane://"],
+            config: {
+              screens: {
+                JoinTeam: "join/team/:teamId",
+              },
+            },
+          }}
+        >
           <RootNavigator />
         </NavigationContainer>
       </AuthProvider>

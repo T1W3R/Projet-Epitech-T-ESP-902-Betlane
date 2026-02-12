@@ -14,6 +14,7 @@ import Header from "../components/Header";
 import TeamTabs from "../components/TeamTabs";
 import TeamRanking from "../components/TeamRanking";
 import TeamChat from "../components/TeamChat";
+import JoinGroupQRModal from "../components/JoinGroupQRModal";
 import { Color, FontFamily, FontSize, Width, Height } from "../../GlobalStyles";
 
 import {
@@ -39,6 +40,7 @@ const TeamDetailScreen = () => {
   const [activeTab, setActiveTab] = React.useState<"ranking" | "conversation">(
     "ranking"
   );
+  const [qrModalVisible, setQrModalVisible] = React.useState(false);
 
   const [team, setTeam] = React.useState<any | null>(null);
   React.useEffect(() => {
@@ -71,7 +73,10 @@ const TeamDetailScreen = () => {
           </Pressable>
         }
         centerContent={
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Pressable
+            onPress={() => setQrModalVisible(true)}
+            style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+          >
             {teamLogoSource && (
               <Image
                 source={teamLogoSource}
@@ -80,7 +85,7 @@ const TeamDetailScreen = () => {
               />
             )}
             <Text style={styles.teamTitleText}>{(team as any).name}</Text>
-          </View>
+          </Pressable>
         }
         rightButton={
           <Pressable
@@ -112,6 +117,12 @@ const TeamDetailScreen = () => {
           <TeamChat messages={[]} teamId={teamId} />
         )}
       </KeyboardAvoidingView>
+      <JoinGroupQRModal
+        visible={qrModalVisible}
+        onClose={() => setQrModalVisible(false)}
+        teamId={teamId}
+        teamName={(team as any)?.name}
+      />
     </View>
   );
 };
