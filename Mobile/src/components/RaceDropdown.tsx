@@ -41,12 +41,12 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
     if (isVisible) {
       // Ouvrir le Modal d'abord
       setModalVisible(true);
-      
+
       // Réinitialiser les valeurs pour l'ouverture (part du haut)
       opacity.setValue(0);
       scaleY.setValue(0);
       translateY.setValue(-MAX_HEIGHT / 2);
-      
+
       // Puis démarrer l'animation d'ouverture (du haut vers le bas)
       Animated.parallel([
         Animated.timing(opacity, {
@@ -175,10 +175,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
                 {
                   opacity: opacity,
                   overflow: "hidden",
-                  transform: [
-                    { scaleY: scaleY },
-                    { translateY: translateY },
-                  ],
+                  transform: [{ scaleY: scaleY }, { translateY: translateY }],
                 },
               ]}
             >
@@ -214,10 +211,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dropdownText: {
-    fontSize: 26,
+    fontSize: FontSize.fs_26,
     fontFamily: FontFamily.ntfGrantBold,
     color: Color.colorWhite,
-    
     fontWeight: "600",
   },
   dropdownArrow: {

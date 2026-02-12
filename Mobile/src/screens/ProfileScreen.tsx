@@ -43,8 +43,12 @@ const ProfileScreen = () => {
   React.useEffect(() => {
     let active = true;
     if (user?.id) {
-      db.query<{ display_name?: string; favorite_team?: string; avatar_url?: string }>(
-        `/data/profiles?id=eq.${user.id}&select=display_name,favorite_team,avatar_url&single=true`
+      db.query<{
+        display_name?: string;
+        favorite_team?: string;
+        avatar_url?: string;
+      }>(
+        `/data/profiles?id=eq.${user.id}&select=display_name,favorite_team,avatar_url&single=true`,
       ).then(({ data }) => {
         if (!active) return;
         setDisplayName(data?.display_name || "");
@@ -290,7 +294,7 @@ const styles = StyleSheet.create({
     gap: Padding.padding_24,
   },
   title: {
-    fontSize: FontSize.fs_16,
+    fontSize: FontSize.fs_26,
     fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",

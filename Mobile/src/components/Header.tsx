@@ -27,6 +27,7 @@ const Header: React.FC<HeaderProps> = ({
       <View style={[styles.frameWrapper, styles.frameFlexBox]}>
         {leftButton}
       </View>
+
       {centerContent && <View style={styles.frameParent}>{centerContent}</View>}
 
       <View style={[styles.frameFrame, styles.frameFlexBox]}>
@@ -52,7 +53,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.ntfGrantBold,
     alignItems: "center",
     paddingTop: 56,
-    fontSize: 26,
     paddingBottom: Padding.padding_15,
     flexDirection: "row",
     justifyContent: "space-between",
@@ -75,7 +75,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Gap.gap_5,
     height: 42,
-    fontSize: 26,
     flexDirection: "row",
   },
   frameFrame: {

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ScrollView, StyleSheet, View, Text, Pressable } from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { CompositeNavigationProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { TabParamList, RootStackParamList } from "../types";
@@ -21,6 +21,13 @@ type TeamsScreenNavigationProp = CompositeNavigationProp<
 const TeamsScreen = () => {
   const navigation = useNavigation<TeamsScreenNavigationProp>();
   const { teams, refresh } = useUserTeams();
+
+  // Rafraîchir la liste quand l'écran devient visible (ex. après création d'un groupe)
+  useFocusEffect(
+    React.useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
 
   return (
     <View style={styles.container}>
@@ -47,7 +54,8 @@ const TeamsScreen = () => {
               onComponent2Press={() => {
                 navigation.navigate("TeamDetail", { teamId: team.id });
               }}
-              showImage1Icon={index % 2 === 0}
+              logoId={(team as any).logo_id}
+              showImage1Icon={!(team as any).logo_id && index % 2 === 0}
               name1={(team as any).name}
               desc={(team as any).description || ""}
               frameViewBackgroundColor={"#3A3A3A"}
@@ -87,7 +95,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
   },
   ecuriesTitleText: {
-    fontSize: FontSize.fs_17,
+    fontSize: FontSize.fs_26,
     fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",

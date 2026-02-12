@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     backgroundColor: Color.colorGray100,
   },
   teamTitle: {
-    fontSize: FontSize.fs_16,
+    fontSize: FontSize.fs_20,
     fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",

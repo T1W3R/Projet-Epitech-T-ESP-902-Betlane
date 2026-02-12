@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { StyleSheet, View, Text, Pressable } from "react-native";
 import { Image } from "expo-image";
 import Frame2 from "../../assets/Frame2.svg";
+import { getTeamLogoSource } from "../utils/teamLogos";
 import {
   Padding,
   Color,
@@ -16,6 +17,7 @@ import {
 
 export type ComponentType = {
   showImage1Icon?: boolean;
+  logoId?: string | null;
   name1?: string;
   desc?: string;
 
@@ -42,9 +44,14 @@ const TeamCard = ({
   frameViewBackgroundColor,
   rectangleViewBackgroundColor,
   showImage1Icon,
+  logoId,
   name1,
   desc,
 }: ComponentType) => {
+  const logoSource = getTeamLogoSource(logoId);
+  const showLogo =
+    logoSource ??
+    (showImage1Icon ? require("../../assets/image-11.png") : null);
   const component2Style = useMemo(() => {
     return {
       ...getStyleValue("position", component2Position),
@@ -53,43 +60,24 @@ const TeamCard = ({
     };
   }, [component2Position, component2Top, component2Left]);
 
-  const frameViewStyle = useMemo(() => {
-    return {
-      ...getStyleValue("backgroundColor", frameViewBackgroundColor),
-    };
-  }, [frameViewBackgroundColor]);
-
-  const rectangleViewStyle = useMemo(() => {
-    return {
-      ...getStyleValue("backgroundColor", rectangleViewBackgroundColor),
-    };
-  }, [rectangleViewBackgroundColor]);
-
   return (
     <Pressable
-      style={[styles.component2, styles.texteSpaceBlock, component2Style]}
+      style={[styles.component2, component2Style]}
       onPress={onComponent2Press}
     >
-      <View style={[styles.texte, styles.texteFlexBox]}>
-        <View
-          style={[
-            styles.rectangleParent,
-            styles.frameChildLayout,
-            frameViewStyle,
-          ]}
-        >
-          <View
-            style={[
-              styles.frameChild,
-              styles.frameChildPosition,
-              rectangleViewStyle,
-            ]}
-          />
-          {!!showImage1Icon && (
+      <View
+        style={[
+          styles.texte,
+          styles.texteFlexBox,
+          { paddingLeft: Padding.padding_12 },
+        ]}
+      >
+        <View style={[styles.rectangleParent]}>
+          {!!showLogo && (
             <Image
               style={styles.image1Icon}
-              contentFit="cover"
-              source={require("../../assets/image-11.png")}
+              contentFit={logoSource ? "contain" : "cover"}
+              source={logoSource || require("../../assets/image-11.png")}
             />
           )}
         </View>
@@ -112,25 +100,14 @@ const TeamCard = ({
           />
         </View>
       </View>
-      <View style={styles.component2Child} />
     </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
-  texteSpaceBlock: {
-    paddingVertical: Padding.padding_0,
-    paddingHorizontal: Padding.padding_8,
-  },
   texteFlexBox: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  frameChildLayout: {
-    backgroundColor: Color.colorCrimson,
-    borderRadius: Border.br_6,
-    width: Width.width_45,
-    height: Height.height_30,
   },
   frameChildPosition: {
     left: 0,
@@ -141,32 +118,37 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   namePosition: {
+    fontFamily: FontFamily.ntfGrantBold,
+    fontSize: FontSize.fs_17,
     textAlign: "left",
     color: Color.colorWhite,
     left: 0,
     top: 0,
   },
   descLayout: {
+    fontFamily: FontFamily.ntfGrant,
+    fontSize: FontSize.fs_11,
     height: Height.height_13,
     position: "absolute",
   },
   component2: {
-    width: Width.width_393,
-    height: Height.height_57,
-    gap: Gap.gap_8,
+    backgroundColor: Color.colorGray200,
+    borderRadius: Border.br_20,
+    width: "auto",
+    height: Height.height_60,
+    gap: Gap.gap_10,
     zIndex: 2,
     alignItems: "center",
-    paddingHorizontal: Padding.padding_8,
+    justifyContent: "center",
   },
   texte: {
     alignSelf: "stretch",
     justifyContent: "space-between",
-    gap: Gap.gap_6,
+    gap: Gap.gap_15,
     paddingVertical: Padding.padding_0,
     paddingHorizontal: Padding.padding_8,
   },
   rectangleParent: {
-    boxShadow: BoxShadow.shadow_drop,
     elevation: 1,
   },
   frameChild: {
@@ -178,19 +160,13 @@ const styles = StyleSheet.create({
     height: Height.height_30,
   },
   image1Icon: {
-    top: 3,
-    left: 14,
-    width: Width.width_18,
-    height: Height.height_25,
-    position: "absolute",
+    width: Width.width_40,
+    height: Height.height_40,
   },
   frameParent: {
-    width: Width.width_310,
-    justifyContent: "center",
+    justifyContent: "flex-start",
     flexWrap: "wrap",
     alignContent: "center",
-    paddingHorizontal: Padding.padding_0,
-    paddingVertical: Padding.padding_10,
   },
   frameGroup: {
     width: Width.width_292,
@@ -208,7 +184,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: FontSize.fs_14,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.interRegular,
     width: Width.width_238,
     height: Height.height_17,
     position: "absolute",
@@ -235,8 +211,8 @@ const styles = StyleSheet.create({
   frameIcon: {
     height: Height.height_24,
     width: Width.width_24,
-    marginLeft: -10,
     color: Color.colorWhite,
+    right: 30,
   },
   component2Child: {
     width: Width.width_301,

@@ -31,7 +31,7 @@ const App = () => {
     "Inter-Bold": require("../assets/fonts/Inter-Bold.ttf"),
     "Driver-Bold": require("../assets/fonts/Driver-Bold.ttf"),
     "Ntf-Grant": require("../assets/fonts/Ntf-Grant.otf"),
-    "Ntf-Grand-Bold": require("../assets/fonts/Ntf-Grand-Bold.otf"),
+    "Ntf-Grand-Bold": require("../assets/fonts/ntf-grand-bold.otf"),
   });
 
   React.useEffect(() => {

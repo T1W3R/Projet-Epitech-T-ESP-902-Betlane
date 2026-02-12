@@ -23,6 +23,8 @@ import {
 } from "../../src/data/mockData";
 import { ChevronLeft, Trophy } from "lucide-react-native";
 import { getTeamById } from "../services/teamService";
+import { Image } from "expo-image";
+import { getTeamLogoSource } from "../utils/teamLogos";
 
 type TeamDetailScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -56,6 +58,7 @@ const TeamDetailScreen = () => {
   }, [teamId]);
 
   const drivers = getQualifyingDriversByTeam(teamId);
+  const teamLogoSource = team ? getTeamLogoSource((team as any).logo_id) : null;
 
   if (!team) return <View style={styles.container} />;
 
@@ -68,7 +71,14 @@ const TeamDetailScreen = () => {
           </Pressable>
         }
         centerContent={
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {teamLogoSource && (
+              <Image
+                source={teamLogoSource}
+                style={{ width: 28, height: 21 }}
+                contentFit="contain"
+              />
+            )}
             <Text style={styles.teamTitleText}>{(team as any).name}</Text>
           </View>
         }
@@ -112,7 +122,7 @@ const styles = StyleSheet.create({
     backgroundColor: Color.colorGray100,
   },
   teamTitleText: {
-    fontSize: FontSize.fs_16,
+    fontSize: FontSize.fs_20,
     fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",

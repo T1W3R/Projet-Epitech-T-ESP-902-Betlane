@@ -22,7 +22,7 @@ const StatsScreen = () => {
   const currentUserId = "user1";
   const currentUserTeamId = "1";
   const userData = teamMembers[currentUserTeamId]?.find(
-    (m) => m.id === currentUserId
+    (m) => m.id === currentUserId,
   ) || {
     username: "hbrs_",
     identifier: "BAR",
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     gap: Padding.padding_24,
   },
   title: {
-    fontSize: FontSize.fs_16,
+    fontSize: FontSize.fs_26,
     fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",

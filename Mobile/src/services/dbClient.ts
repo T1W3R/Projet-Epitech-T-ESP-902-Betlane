@@ -2,12 +2,13 @@ import Constants from "expo-constants";
 
 const getApiUrl = (): string => {
   if (__DEV__) {
-    const hostUri = Constants.expoConfig?.hostUri || (Constants as any).manifest?.hostUri;
+    const hostUri =
+      Constants.expoConfig?.hostUri || (Constants as any).manifest?.hostUri;
     if (hostUri) {
       const host = hostUri.split(":")[0];
-      return `http://192.168.1.118:3001`;
+      return `http://10.17.72.99:3001`;
     }
-    return "http://192.168.1.118:3001";
+    return "http://10.17.72.99:3001";
   }
   return "http://localhost:3001";
 };
@@ -77,7 +78,10 @@ class DatabaseClient {
   }
 
   // Generic query method for database operations
-  async query<T>(endpoint: string, options: RequestInit = {}): Promise<{ data: T | null; error: string | null }> {
+  async query<T>(
+    endpoint: string,
+    options: RequestInit = {},
+  ): Promise<{ data: T | null; error: string | null }> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(options.headers as Record<string, string>),
@@ -101,7 +105,10 @@ class DatabaseClient {
     return new QueryBuilder(this, table);
   }
 
-  async rpc<T>(functionName: string, params: Record<string, unknown>): Promise<{ data: T | null; error: string | null }> {
+  async rpc<T>(
+    functionName: string,
+    params: Record<string, unknown>,
+  ): Promise<{ data: T | null; error: string | null }> {
     return this.query<T>(`/rpc/${functionName}`, {
       method: "POST",
       body: JSON.stringify(params),
@@ -113,7 +120,8 @@ class QueryBuilder {
   private client: DatabaseClient;
   private table: string;
   private selectColumns = "*";
-  private filters: Array<{ column: string; operator: string; value: unknown }> = [];
+  private filters: Array<{ column: string; operator: string; value: unknown }> =
+    [];
   private limitCount?: number;
   private orderColumn?: string;
   private orderAsc = true;
@@ -178,15 +186,25 @@ class QueryBuilder {
     });
   }
 
-  async then<T>(resolve: (value: { data: T | null; error: string | null }) => void) {
+  async then<T>(
+    resolve: (value: { data: T | null; error: string | null }) => void,
+  ) {
     const params = new URLSearchParams();
     params.set("select", this.selectColumns);
-    this.filters.forEach((f) => params.append(`${f.column}`, `${f.operator}.${f.value}`));
+    this.filters.forEach((f) =>
+      params.append(`${f.column}`, `${f.operator}.${f.value}`),
+    );
     if (this.limitCount) params.set("limit", String(this.limitCount));
-    if (this.orderColumn) params.set("order", `${this.orderColumn}.${this.orderAsc ? "asc" : "desc"}`);
+    if (this.orderColumn)
+      params.set(
+        "order",
+        `${this.orderColumn}.${this.orderAsc ? "asc" : "desc"}`,
+      );
     if (this.isSingle) params.set("single", "true");
 
-    const result = await this.client.query<T>(`/data/${this.table}?${params.toString()}`);
+    const result = await this.client.query<T>(
+      `/data/${this.table}?${params.toString()}`,
+    );
     resolve(result);
   }
 }

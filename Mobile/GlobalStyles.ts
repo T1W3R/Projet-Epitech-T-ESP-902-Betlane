@@ -43,6 +43,9 @@ export const Gap = {
   gap_6: 6,
   gap_7: 7,
   gap_8: 8,
+  gap_9: 9,
+  gap_10: 10,
+  gap_15: 15,
 };
 /* Paddings */
 export const Padding = {
@@ -146,6 +149,7 @@ export const Height = {
   height_40: 40,
   height_50: 50,
   height_57: 57,
+  height_60: 60,
 };
 /* line-height */
 export const LineHeight = {
