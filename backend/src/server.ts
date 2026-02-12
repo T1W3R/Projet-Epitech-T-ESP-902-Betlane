@@ -1,5 +1,8 @@
 import express from "express";
 import cors from "cors";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 import { Pool } from "pg";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -9,6 +12,16 @@ import swaggerJsdoc from "swagger-jsdoc";
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+const UPLOADS_DIR = path.join(process.cwd(), "uploads", "audio");
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
+  filename: (_req, file, cb) => cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${path.extname(file.originalname) || ".m4a"}`),
+});
+const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
 
 const JWT_SECRET = process.env.JWT_SECRET || "f1mates-dev-secret-change-in-prod";
 
@@ -285,6 +298,17 @@ app.post("/rpc/:functionName", authMiddleware, async (req, res) => {
   } finally {
     client.release();
   }
+});
+
+// ========== UPLOAD ROUTES ==========
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+app.post("/upload/audio", authMiddleware, upload.single("audio"), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "No audio file" });
+  }
+  const baseUrl = process.env.API_BASE_URL || `${req.protocol}://${req.get("host")}`;
+  const url = `${baseUrl}/uploads/audio/${req.file.filename}`;
+  res.json({ url });
 });
 
 // ========== DATA ROUTES ==========

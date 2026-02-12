@@ -1,4 +1,4 @@
-import { db } from "./dbClient";
+import { db, getApiUrl } from "./dbClient";
 
 export type TeamMessage = {
   id: string;
@@ -24,6 +24,48 @@ export async function sendTeamMessage(teamId: string, content: string, userId: s
   });
   if (error) throw new Error(error);
   return data as unknown as TeamMessage;
+}
+
+/** Content format for audio: JSON string {"type":"audio","url":"..."} or {"type":"audio","data":"base64..."} */
+export function isAudioContent(content: string): boolean {
+  try {
+    const parsed = JSON.parse(content);
+    return parsed?.type === "audio" && (typeof parsed?.url === "string" || typeof parsed?.data === "string");
+  } catch {
+    return false;
+  }
+}
+
+export function parseAudioContent(content: string): { url?: string; data?: string } | null {
+  try {
+    const parsed = JSON.parse(content);
+    if (parsed?.type === "audio") {
+      if (typeof parsed?.url === "string") return { url: parsed.url };
+      if (typeof parsed?.data === "string") return { data: parsed.data };
+    }
+  } catch {}
+  return null;
+}
+
+export async function uploadAudio(uri: string): Promise<string> {
+  const token = db.getToken();
+  if (!token) throw new Error("Not authenticated");
+
+  const formData = new FormData();
+  formData.append("audio", {
+    uri,
+    type: "audio/m4a",
+    name: "recording.m4a",
+  } as any);
+
+  const res = await fetch(`${getApiUrl()}/upload/audio`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data.url;
 }
 
 // Note: Real-time subscriptions are not available without Supabase.

@@ -9,8 +9,10 @@ import {
   KeyboardAvoidingView,
   Platform,
   Keyboard,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
-import { Image } from "expo-image";
+import { Audio } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
 import {
   Color,
@@ -26,6 +28,9 @@ import {
   listTeamMessages,
   sendTeamMessage,
   subscribeTeamMessages,
+  isAudioContent,
+  parseAudioContent,
+  uploadAudio,
 } from "../services/chatService";
 import { useAuth } from "../store/auth/AuthContext";
 
@@ -35,6 +40,25 @@ export type TeamChatProps = {
   teamId: string;
   currentUserName?: string;
 };
+
+const mapTeamMessageToChat = (r: {
+  id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+  team_id: string;
+}) => ({
+  id: r.id,
+  senderId: r.user_id,
+  senderName: "",
+  content: r.content,
+  timestamp: new Date(r.created_at).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  }),
+  type: isAudioContent(r.content) ? "audio" : "text",
+  teamId: r.team_id,
+});
 
 const TeamChat: React.FC<TeamChatProps> = ({
   messages: initialMessages,
@@ -48,48 +72,29 @@ const TeamChat: React.FC<TeamChatProps> = ({
   const [messages, setMessages] =
     React.useState<ChatMessage[]>(initialMessages);
   const scrollViewRef = React.useRef<ScrollView>(null);
+  const [recording, setRecording] = React.useState<Audio.Recording | null>(null);
+  const [recordingDuration, setRecordingDuration] = React.useState(0);
+  const recordingTimerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+  const [sendingAudio, setSendingAudio] = React.useState(false);
+  const [playingId, setPlayingId] = React.useState<string | null>(null);
+  const soundRef = React.useRef<Audio.Sound | null>(null);
+  const [permission, requestPermission] = Audio.usePermissions();
 
   React.useEffect(() => {
     let active = true;
     listTeamMessages(teamId).then((rows) => {
       if (!active) return;
-      const mapped: ChatMessage[] = rows.map((r) => ({
-        id: r.id,
-        senderId: r.user_id,
-        senderName: "",
-        content: r.content,
-        timestamp: new Date(r.created_at).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        type: "text",
-        teamId: r.team_id,
-      }));
-      setMessages(mapped);
+      setMessages(rows.map(mapTeamMessageToChat));
     });
     const unsubscribe = subscribeTeamMessages(teamId, (r) => {
       if (r.user_id === selfId) return;
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: r.id,
-          senderId: r.user_id,
-          senderName: "",
-          content: r.content,
-          timestamp: new Date(r.created_at).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-          type: "text",
-          teamId: r.team_id,
-        },
-      ]);
+      setMessages((prev) => [...prev, mapTeamMessageToChat(r)]);
     });
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [teamId]);
+  }, [teamId, selfId]);
 
   React.useEffect(() => {
     if (messages.length > 0) {
@@ -112,55 +117,155 @@ const TeamChat: React.FC<TeamChatProps> = ({
 
   const getCurrentTime = () => {
     const now = new Date();
-    const hours = now.getHours().toString().padStart(2, "0");
-    const minutes = now.getMinutes().toString().padStart(2, "0");
-    return `${hours}:${minutes}`;
-  };
-
-  const generateMessageId = () => {
-    return `msg_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
+    return now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
   const handleSendMessage = async () => {
-    if (inputText.trim().length === 0) {
-      return;
-    }
+    if (inputText.trim().length === 0) return;
     const text = inputText.trim();
     setInputText("");
     if (!selfId) return;
-    const row = await sendTeamMessage(teamId, text, selfId);
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: row.id,
-        senderId: row.user_id,
-        senderName: "",
-        content: row.content,
-        timestamp: new Date(row.created_at).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        type: "text",
-        teamId: row.team_id,
-      },
-    ]);
+    try {
+      const row = await sendTeamMessage(teamId, text, selfId);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: row.id,
+          senderId: row.user_id,
+          senderName: "",
+          content: row.content,
+          timestamp: new Date(row.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          type: "text",
+          teamId: row.team_id,
+        },
+      ]);
+    } catch (e) {
+      Alert.alert("Erreur", (e as Error)?.message || "Impossible d'envoyer");
+    }
   };
 
-  const handleSendAudio = () => {
-    const newMessage: ChatMessage = {
-      id: generateMessageId(),
-      senderId: currentUserId,
-      senderName: currentUserName,
-      content: "",
-      timestamp: getCurrentTime(),
-      type: "audio",
-      teamId: teamId,
-    };
+  const startRecording = async () => {
+    if (!permission?.granted) {
+      const { granted } = await requestPermission();
+      if (!granted) {
+        Alert.alert("Microphone", "L'accès au micro est nécessaire pour les messages vocaux.");
+        return;
+      }
+    }
+    try {
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+        staysActiveInBackground: false,
+        shouldDuckAndroid: true,
+        playThroughEarpieceAndroid: false,
+      });
+      const { recording: rec } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+      setRecording(rec);
+      setRecordingDuration(0);
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingDuration((d) => d + 1);
+      }, 1000);
+    } catch (e) {
+      Alert.alert("Erreur", (e as Error)?.message || "Impossible de démarrer l'enregistrement");
+    }
+  };
 
-    setMessages((prevMessages) => [...prevMessages, newMessage]);
-    setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 100);
+  const stopRecordingAndSend = async () => {
+    if (!recording) return;
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    if (recordingDuration < 1) {
+      setRecording(null);
+      setRecordingDuration(0);
+      try {
+        await recording.stopAndUnloadAsync();
+      } catch {}
+      return;
+    }
+    setRecording(null);
+    setRecordingDuration(0);
+    try {
+      await recording.stopAndUnloadAsync();
+      await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
+      const uri = recording.getURI();
+      if (!uri || !selfId) return;
+      setSendingAudio(true);
+      const url = await uploadAudio(uri);
+      const content = JSON.stringify({ type: "audio", url });
+      const row = await sendTeamMessage(teamId, content, selfId);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: row.id,
+          senderId: row.user_id,
+          senderName: "",
+          content,
+          timestamp: getCurrentTime(),
+          type: "audio",
+          teamId: row.team_id,
+        },
+      ]);
+      setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
+    } catch (e) {
+      Alert.alert("Erreur", (e as Error)?.message || "Impossible d'envoyer le message vocal");
+    } finally {
+      setSendingAudio(false);
+    }
+  };
+
+  const formatDuration = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s.toString().padStart(2, "0")}`;
+  };
+
+  const handlePlayAudio = async (message: ChatMessage) => {
+    const parsed = parseAudioContent(message.content);
+    if (!parsed) return;
+    const uri = parsed.url || (parsed.data ? `data:audio/m4a;base64,${parsed.data}` : null);
+    if (!uri) return;
+
+    if (playingId === message.id) {
+      try {
+        if (soundRef.current) {
+          await soundRef.current.stopAsync();
+          await soundRef.current.unloadAsync();
+          soundRef.current = null;
+        }
+      } catch {}
+      setPlayingId(null);
+      return;
+    }
+
+    try {
+      if (soundRef.current) {
+        await soundRef.current.unloadAsync();
+        soundRef.current = null;
+      }
+      const { sound } = await Audio.Sound.createAsync(
+        { uri },
+        { shouldPlay: true },
+        (status) => {
+          if (status.isLoaded && status.didJustFinishAndNotLoop) {
+            setPlayingId(null);
+            soundRef.current = null;
+            sound.unloadAsync();
+          }
+        }
+      );
+      soundRef.current = sound;
+      setPlayingId(message.id);
+    } catch (e) {
+      Alert.alert("Erreur", "Impossible de lire le message vocal");
+    }
   };
 
   const renderMessage = (message: ChatMessage, index: number) => {
@@ -168,6 +273,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
     const previousMessage = index > 0 ? messages[index - 1] : null;
     const showAvatar =
       !previousMessage || previousMessage.senderId !== message.senderId;
+    const isAudio = message.type === "audio";
 
     return (
       <View
@@ -183,7 +289,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>
-                {message.senderName.charAt(0).toUpperCase()}
+                {(message.senderName || "?").charAt(0).toUpperCase()}
               </Text>
             </View>
           </View>
@@ -198,21 +304,28 @@ const TeamChat: React.FC<TeamChatProps> = ({
               : styles.messageBubbleLeft,
           ]}
         >
-          {message.type === "audio" ? (
-            <View style={styles.audioContainer}>
-              <Ionicons name="mic" size={16} color={Color.colorWhite} />
+          {isAudio ? (
+            <Pressable
+              style={styles.audioContainer}
+              onPress={() => handlePlayAudio(message)}
+            >
+              <Ionicons
+                name={playingId === message.id ? "pause" : "play"}
+                size={20}
+                color={Color.colorWhite}
+              />
               <View style={styles.waveform}>
                 {[...Array(5)].map((_, i) => (
                   <View
                     key={i}
                     style={[
                       styles.waveformBar,
-                      { height: Math.random() * 20 + 10 },
+                      { height: 8 + (i % 3) * 6 },
                     ]}
                   />
                 ))}
               </View>
-            </View>
+            </Pressable>
           ) : (
             <Text style={styles.messageText}>{message.content}</Text>
           )}
@@ -221,7 +334,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>
-                {message.senderName.charAt(0).toUpperCase()}
+                {(message.senderName || "Vous").charAt(0).toUpperCase()}
               </Text>
             </View>
           </View>
@@ -258,12 +371,35 @@ const TeamChat: React.FC<TeamChatProps> = ({
             color={Color.colorWhite}
           />
         </Pressable>
-        <Pressable style={styles.inputButton} onPress={handleSendAudio}>
-          <Ionicons name="mic-outline" size={24} color={Color.colorWhite} />
-        </Pressable>
+        {recording ? (
+          <View style={styles.recordingContainer}>
+            <View style={styles.recordingIndicator} />
+            <Text style={styles.recordingDuration}>
+              {formatDuration(recordingDuration)}
+            </Text>
+            <Pressable
+              style={styles.stopRecordingBtn}
+              onPress={stopRecordingAndSend}
+              disabled={sendingAudio}
+            >
+              {sendingAudio ? (
+                <ActivityIndicator size="small" color={Color.colorWhite} />
+              ) : (
+                <Ionicons name="send" size={20} color={Color.colorWhite} />
+              )}
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            style={styles.inputButton}
+            onPress={startRecording}
+          >
+            <Ionicons name="mic" size={24} color={Color.colorWhite} />
+          </Pressable>
+        )}
         <TextInput
           style={styles.input}
-          placeholder="Type something..."
+          placeholder="Écrire un message..."
           placeholderTextColor={Color.colorGray500}
           value={inputText}
           onChangeText={setInputText}
@@ -404,13 +540,34 @@ const styles = StyleSheet.create({
   inputButton: {
     padding: Padding.padding_4,
   },
+  recordingContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  recordingIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Color.colorCrimson,
+  },
+  recordingDuration: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorWhite,
+    minWidth: 36,
+  },
+  stopRecordingBtn: {
+    padding: 6,
+    backgroundColor: Color.colorCrimson,
+    borderRadius: 16,
+  },
   input: {
     flex: 1,
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
     color: Color.colorWhite,
     minHeight: Height.height_36,
-    // maxHeight: 100,
     paddingHorizontal: Padding.padding_12,
     paddingVertical: Padding.padding_6,
     backgroundColor: Color.colorGray400,

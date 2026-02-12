@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 
-const getApiUrl = (): string => {
+export const getApiUrl = (): string => {
   if (__DEV__) {
     const hostUri =
       Constants.expoConfig?.hostUri || (Constants as any).manifest?.hostUri;
