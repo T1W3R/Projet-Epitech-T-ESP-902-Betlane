@@ -100,8 +100,12 @@ const TeamChat: React.FC<TeamChatProps> = ({
       setMessages(rows.map(mapTeamMessageToChat));
     });
     const unsubscribe = subscribeTeamMessages(teamId, (r) => {
-      if (r.user_id === selfId) return;
-      setMessages((prev) => [...prev, mapTeamMessageToChat(r)]);
+      const mapped = mapTeamMessageToChat(r);
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === mapped.id)) return prev;
+        if (r.user_id === selfId) return prev;
+        return [...prev, mapped];
+      });
     });
     return () => {
       active = false;

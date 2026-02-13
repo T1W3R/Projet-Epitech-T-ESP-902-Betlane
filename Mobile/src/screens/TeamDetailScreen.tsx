@@ -27,6 +27,7 @@ import { ChevronLeft, Trophy } from "lucide-react-native";
 import { getTeamById } from "../services/teamService";
 import { Image } from "expo-image";
 import { getTeamLogoSource } from "../utils/teamLogos";
+import { setLastReadAt } from "../utils/teamUnreadStorage";
 
 type TeamDetailScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -43,6 +44,12 @@ const TeamDetailScreen = () => {
     "ranking"
   );
   const [qrModalVisible, setQrModalVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    if (activeTab === "conversation") {
+      setLastReadAt(teamId, Date.now());
+    }
+  }, [activeTab, teamId]);
 
   const [team, setTeam] = React.useState<any | null>(null);
   React.useEffect(() => {

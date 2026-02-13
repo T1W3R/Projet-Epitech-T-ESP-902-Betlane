@@ -21,6 +21,7 @@ import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import { useHeaderHeight } from "../utils/responsive";
 import { Team } from "../../src/data/mockData";
 import { useUserTeams } from "../hooks/useUserTeams";
+import { useTeamUnreadBadges } from "../hooks/useTeamUnreadBadges";
 import { Plus, QrCode } from "lucide-react-native";
 
 type TeamsScreenNavigationProp = CompositeNavigationProp<
@@ -31,6 +32,7 @@ type TeamsScreenNavigationProp = CompositeNavigationProp<
 const TeamsScreen = () => {
   const navigation = useNavigation<TeamsScreenNavigationProp>();
   const { teams, refresh } = useUserTeams();
+  const { unreadMap, refreshUnread } = useTeamUnreadBadges(teams.map((t) => t.id));
   const headerHeight = useHeaderHeight();
   const [qrModalTeam, setQrModalTeam] = React.useState<{ id: string; name?: string } | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -38,14 +40,16 @@ const TeamsScreen = () => {
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
     await refresh();
+    refreshUnread();
     setRefreshing(false);
-  }, [refresh]);
+  }, [refresh, refreshUnread]);
 
   // Rafraîchir la liste quand l'écran devient visible (ex. après création d'un groupe)
   useFocusEffect(
     React.useCallback(() => {
       refresh();
-    }, [refresh]),
+      refreshUnread();
+    }, [refresh, refreshUnread]),
   );
 
   return (
@@ -101,6 +105,7 @@ const TeamsScreen = () => {
               desc={(team as any).description || ""}
               frameViewBackgroundColor={"#3A3A3A"}
               rectangleViewBackgroundColor={"#3A3A3A"}
+              hasUnread={unreadMap[team.id]}
             />
           ))}
         </View>

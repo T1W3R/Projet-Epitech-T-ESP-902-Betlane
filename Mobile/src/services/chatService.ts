@@ -192,14 +192,44 @@ export async function uploadAudio(uri: string): Promise<string> {
   return data.url;
 }
 
-// Note: Real-time subscriptions are not available without Supabase.
-// For real-time functionality, consider implementing WebSocket or polling.
+const POLL_INTERVAL_MS = 3000;
+
+/** Polling-based real-time subscription for new messages */
 export function subscribeTeamMessages(
-  _teamId: string,
-  _onInsert: (m: TeamMessage) => void,
+  teamId: string,
+  onInsert: (m: TeamMessage) => void,
 ) {
-  console.warn(
-    "Real-time subscriptions not available. Consider implementing polling or WebSocket.",
-  );
-  return () => {};
+  const emittedIds = new Set<string>();
+  let mounted = true;
+
+  const poll = async () => {
+    if (!mounted) return;
+    try {
+      const rows = await listTeamMessages(teamId);
+      for (const r of rows) {
+        if (!mounted) return;
+        if (emittedIds.has(r.id)) continue;
+        emittedIds.add(r.id);
+        onInsert(r);
+      }
+    } catch {
+      // Ignore poll errors (network, etc.)
+    }
+  };
+
+  poll();
+  const interval = setInterval(poll, POLL_INTERVAL_MS);
+
+  return () => {
+    mounted = false;
+    clearInterval(interval);
+  };
+}
+
+/** Returns the latest message for a team (for unread badge) */
+export async function getLastTeamMessage(
+  teamId: string,
+): Promise<TeamMessage | null> {
+  const rows = await listTeamMessages(teamId, 1);
+  return rows.length > 0 ? rows[rows.length - 1] : null;
 }

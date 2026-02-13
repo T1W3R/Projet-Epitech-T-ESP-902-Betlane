@@ -20,6 +20,7 @@ export type ComponentType = {
   logoId?: string | null;
   name1?: string;
   desc?: string;
+  hasUnread?: boolean;
 
   /** Style props */
   component2Position?: string;
@@ -49,6 +50,7 @@ const TeamCard = ({
   logoId,
   name1,
   desc,
+  hasUnread,
 }: ComponentType) => {
   const logoSource = getTeamLogoSource(logoId);
   const showLogo =
@@ -67,6 +69,7 @@ const TeamCard = ({
       style={[styles.component2, component2Style]}
       onPress={onComponent2Press}
     >
+      {hasUnread && <View style={styles.unreadBadge} />}
       <View
         style={[
           styles.texte,
@@ -231,6 +234,16 @@ const styles = StyleSheet.create({
     borderStyle: "solid",
     borderColor: Color.colorGray500,
     borderTopWidth: 1,
+  },
+  unreadBadge: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: Color.colorCrimson,
+    zIndex: 10,
   },
 });
 
