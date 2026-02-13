@@ -233,3 +233,22 @@ export async function getLastTeamMessage(
   const rows = await listTeamMessages(teamId, 1);
   return rows.length > 0 ? rows[rows.length - 1] : null;
 }
+
+/** Fetch display names for user IDs (for chat) */
+export async function getProfilesByIds(
+  ids: string[],
+): Promise<Record<string, string>> {
+  const unique = [...new Set(ids)].filter(Boolean);
+  if (unique.length === 0) return {};
+  const idsParam = unique.join(",");
+  const { data, error } = await db.query<
+    Array<{ id: string; display_name?: string; email?: string }>
+  >(`/data/profiles?id=in.(${idsParam})`);
+  if (error) return {};
+  const map: Record<string, string> = {};
+  for (const p of data || []) {
+    map[p.id] =
+      p.display_name || p.email?.split("@")[0] || "Utilisateur";
+  }
+  return map;
+}

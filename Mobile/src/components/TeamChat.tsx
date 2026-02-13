@@ -12,6 +12,7 @@ import {
   Alert,
   Image,
   useWindowDimensions,
+  Modal,
 } from "react-native";
 import { Audio } from "expo-av";
 import * as ImagePicker from "expo-image-picker";
@@ -30,6 +31,7 @@ import {
   listTeamMessages,
   sendTeamMessage,
   subscribeTeamMessages,
+  getProfilesByIds,
   isAudioContent,
   isImageContent,
   parseAudioContent,
@@ -63,7 +65,11 @@ const mapTeamMessageToChat = (r: {
     hour: "2-digit",
     minute: "2-digit",
   }),
-  type: (isAudioContent(r.content) ? "audio" : isImageContent(r.content) ? "image" : "text") as "text" | "audio" | "image",
+  type: (isAudioContent(r.content)
+    ? "audio"
+    : isImageContent(r.content)
+    ? "image"
+    : "text") as "text" | "audio" | "image",
   teamId: r.team_id,
 });
 
@@ -91,7 +97,28 @@ const TeamChat: React.FC<TeamChatProps> = ({
   const [playingId, setPlayingId] = React.useState<string | null>(null);
   const soundRef = React.useRef<Audio.Sound | null>(null);
   const [permission, requestPermission] = Audio.usePermissions();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const [senderNames, setSenderNames] = React.useState<Record<string, string>>(
+    {},
+  );
+  const [fullScreenImageUri, setFullScreenImageUri] = React.useState<
+    string | null
+  >(null);
+
+  const senderIdsKey = React.useMemo(
+    () =>
+      [...new Set(messages.map((m) => m.senderId))]
+        .filter(Boolean)
+        .sort()
+        .join(","),
+    [messages],
+  );
+  React.useEffect(() => {
+    if (!senderIdsKey) return;
+    getProfilesByIds(senderIdsKey.split(",")).then((map) => {
+      setSenderNames((prev) => ({ ...prev, ...map }));
+    });
+  }, [senderIdsKey]);
 
   React.useEffect(() => {
     let active = true;
@@ -393,6 +420,15 @@ const TeamChat: React.FC<TeamChatProps> = ({
     return { width: Math.round(w * scale), height: Math.round(h * scale) };
   };
 
+  const getDisplayName = (msg: ChatMessage) => {
+    if (msg.senderId === selfId) {
+      return (
+        currentUserName || senderNames[selfId] || user?.display_name || "Vous"
+      );
+    }
+    return senderNames[msg.senderId] || msg.senderName || "?";
+  };
+
   const renderMessage = (message: ChatMessage, index: number) => {
     const isCurrentUser = message.senderId === selfId;
     const previousMessage = index > 0 ? messages[index - 1] : null;
@@ -401,6 +437,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
     const isAudio = message.type === "audio";
     const isImage = message.type === "image";
     const imageData = isImage ? parseImageContent(message.content) : null;
+    const displayName = getDisplayName(message);
 
     return (
       <View
@@ -416,7 +453,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>
-                {(message.senderName || "?").charAt(0).toUpperCase()}
+                {displayName.charAt(0).toUpperCase()}
               </Text>
             </View>
           </View>
@@ -425,49 +462,72 @@ const TeamChat: React.FC<TeamChatProps> = ({
         ) : null}
         <View
           style={[
-            styles.messageBubble,
-            isCurrentUser
-              ? styles.messageBubbleRight
-              : styles.messageBubbleLeft,
+            styles.bubbleColumn,
+            isCurrentUser ? styles.bubbleColumnRight : styles.bubbleColumnLeft,
           ]}
         >
-          {isAudio ? (
-            <Pressable
-              style={styles.audioContainer}
-              onPress={() => handlePlayAudio(message)}
-            >
-              <Ionicons
-                name={playingId === message.id ? "pause" : "play"}
-                size={20}
-                color={Color.colorWhite}
-              />
-              <View style={styles.waveform}>
-                {[...Array(5)].map((_, i) => (
-                  <View
-                    key={i}
-                    style={[styles.waveformBar, { height: 8 + (i % 3) * 6 }]}
-                  />
-                ))}
-              </View>
-            </Pressable>
-          ) : isImage && imageData ? (
-            <Image
-              source={{ uri: resolveImageUrl(imageData.url) }}
+          {showAvatar && (
+            <Text
               style={[
-                styles.messageImage,
-                getImageDisplaySize(imageData.width, imageData.height),
+                styles.senderName,
+                isCurrentUser ? styles.senderNameRight : styles.senderNameLeft,
               ]}
-              resizeMode="cover"
-            />
-          ) : (
-            <Text style={styles.messageText}>{message.content}</Text>
+            >
+              {displayName}
+            </Text>
           )}
+          <View
+            style={[
+              styles.messageBubble,
+              isCurrentUser
+                ? styles.messageBubbleRight
+                : styles.messageBubbleLeft,
+            ]}
+          >
+            {isAudio ? (
+              <Pressable
+                style={styles.audioContainer}
+                onPress={() => handlePlayAudio(message)}
+              >
+                <Ionicons
+                  name={playingId === message.id ? "pause" : "play"}
+                  size={20}
+                  color={Color.colorWhite}
+                />
+                <View style={styles.waveform}>
+                  {[...Array(5)].map((_, i) => (
+                    <View
+                      key={i}
+                      style={[styles.waveformBar, { height: 8 + (i % 3) * 6 }]}
+                    />
+                  ))}
+                </View>
+              </Pressable>
+            ) : isImage && imageData ? (
+              <Pressable
+                onPress={() =>
+                  setFullScreenImageUri(resolveImageUrl(imageData.url))
+                }
+              >
+                <Image
+                  source={{ uri: resolveImageUrl(imageData.url) }}
+                  style={[
+                    styles.messageImage,
+                    getImageDisplaySize(imageData.width, imageData.height),
+                  ]}
+                  resizeMode="cover"
+                />
+              </Pressable>
+            ) : (
+              <Text style={styles.messageText}>{message.content}</Text>
+            )}
+          </View>
         </View>
         {isCurrentUser && showAvatar ? (
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>
-                {(message.senderName || "Vous").charAt(0).toUpperCase()}
+                {displayName.charAt(0).toUpperCase()}
               </Text>
             </View>
           </View>
@@ -496,6 +556,36 @@ const TeamChat: React.FC<TeamChatProps> = ({
       >
         {messages.map((message, index) => renderMessage(message, index))}
       </ScrollView>
+      <Modal
+        visible={!!fullScreenImageUri}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFullScreenImageUri(null)}
+      >
+        <Pressable
+          style={styles.fullScreenOverlay}
+          onPress={() => setFullScreenImageUri(null)}
+        >
+          <View style={styles.fullScreenImageContainer}>
+            {fullScreenImageUri && (
+              <Image
+                source={{ uri: fullScreenImageUri }}
+                style={{
+                  width: screenWidth,
+                  height: screenHeight,
+                }}
+                resizeMode="contain"
+              />
+            )}
+            <Pressable
+              style={styles.closeImageButton}
+              onPress={() => setFullScreenImageUri(null)}
+            >
+              <Ionicons name="close" size={28} color={Color.colorWhite} />
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
       <View style={styles.inputContainer}>
         <Pressable
           style={styles.inputButton}
@@ -622,8 +712,30 @@ const styles = StyleSheet.create({
     width: 32,
     marginHorizontal: Padding.padding_8,
   },
+  bubbleColumn: {
+    maxWidth: "100%",
+    alignItems: "flex-start",
+  },
+  bubbleColumnLeft: {
+    alignItems: "flex-start",
+  },
+  bubbleColumnRight: {
+    alignItems: "flex-end",
+  },
+  senderName: {
+    fontSize: FontSize.fs_11,
+    fontFamily: FontFamily.interSemiBold,
+    color: Color.colorGray500,
+    marginBottom: 2,
+  },
+  senderNameLeft: {
+    alignSelf: "flex-start",
+  },
+  senderNameRight: {
+    alignSelf: "flex-end",
+  },
   messageBubble: {
-    maxWidth: "75%",
+    maxWidth: "100%",
     paddingHorizontal: Padding.padding_12,
     paddingVertical: Padding.padding_10,
     borderRadius: Border.br_20,
@@ -720,6 +832,26 @@ const styles = StyleSheet.create({
   },
   sendButtonDisabled: {
     opacity: 0.5,
+  },
+  fullScreenOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.9)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  fullScreenImageContainer: {
+    flex: 1,
+    width: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  closeImageButton: {
+    position: "absolute",
+    top: 50,
+    right: 20,
+    padding: 8,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    borderRadius: 24,
   },
 });
 
