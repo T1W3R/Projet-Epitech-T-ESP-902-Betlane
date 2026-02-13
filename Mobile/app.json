@@ -4,11 +4,11 @@
     "slug": "betlane",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/betlane-black-text.png",
     "userInterfaceStyle": "light",
     "scheme": "betlane",
     "splash": {
-      "image": "./assets/splash.png",
+      "image": "./assets/betlane-black-text.png",
       "contentFit": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -21,13 +21,13 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/betlane-black-text.png",
         "backgroundColor": "#FFFFFF"
       },
       "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/betlane-black.svg"
     },
     "plugins": ["expo-font"],
     "extra": {
