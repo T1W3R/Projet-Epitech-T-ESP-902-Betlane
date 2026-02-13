@@ -238,9 +238,9 @@ const LeaderboardScreen = () => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={Color.colorGray300}
-              colors={[Color.colorGray300]}
-              progressBackgroundColor={Color.colorGray300}
+              tintColor="transparent"
+              colors={["transparent"]}
+              progressBackgroundColor="transparent"
               progressViewOffset={0}
             />
           }

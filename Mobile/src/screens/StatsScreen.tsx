@@ -72,9 +72,9 @@ const StatsScreen = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={Color.colorGray100}
-            colors={[Color.colorGray100]}
-            progressBackgroundColor={Color.colorGray100}
+            tintColor="transparent"
+            colors={["transparent"]}
+            progressBackgroundColor="transparent"
             progressViewOffset={0}
           />
         }
