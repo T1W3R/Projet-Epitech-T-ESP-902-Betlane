@@ -13,15 +13,21 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const UPLOADS_DIR = path.join(process.cwd(), "uploads", "audio");
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-}
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
+const UPLOADS_AUDIO_DIR = path.join(process.cwd(), "uploads", "audio");
+const UPLOADS_IMAGE_DIR = path.join(process.cwd(), "uploads", "images");
+[UPLOADS_AUDIO_DIR, UPLOADS_IMAGE_DIR].forEach((dir) => {
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+});
+const storageAudio = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, UPLOADS_AUDIO_DIR),
   filename: (_req, file, cb) => cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${path.extname(file.originalname) || ".m4a"}`),
 });
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
+const storageImage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, UPLOADS_IMAGE_DIR),
+  filename: (_req, file, cb) => cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}${path.extname(file.originalname) || ".jpg"}`),
+});
+const upload = multer({ storage: storageAudio, limits: { fileSize: 10 * 1024 * 1024 } });
+const uploadImage = multer({ storage: storageImage, limits: { fileSize: 10 * 1024 * 1024 } });
 
 const JWT_SECRET = process.env.JWT_SECRET || "f1mates-dev-secret-change-in-prod";
 
@@ -78,10 +84,59 @@ const swaggerOptions = {
       },
     },
   },
-  apis: ["./src/server.ts"],
+  apis: [__filename],
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
+// Garantir que /upload/image apparaisse (swagger-jsdoc peut ne pas le parser)
+if (!swaggerSpec.paths) swaggerSpec.paths = {};
+swaggerSpec.paths["/upload/image"] = {
+  post: {
+    summary: "Upload an image file for chat",
+    tags: ["Upload"],
+    security: [{ bearerAuth: [] }],
+    requestBody: {
+      required: true,
+      content: {
+        "multipart/form-data": {
+          schema: {
+            type: "object",
+            required: ["image"],
+            properties: {
+              image: {
+                type: "string",
+                format: "binary",
+                description: "Image file (jpg, png, etc.)",
+              },
+            },
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: "Upload successful, returns URL",
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: { url: { type: "string" } },
+            },
+          },
+        },
+      },
+      400: {
+        description: "No file or upload error",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/Error" },
+          },
+        },
+      },
+      401: { description: "Unauthorized" },
+    },
+  },
+};
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Auth middleware
@@ -352,9 +407,56 @@ app.post("/upload/audio", authMiddleware, (req, res, next) => {
     if (!req.file) {
       return res.status(400).json({ error: "Aucun fichier audio reçu" });
     }
-    // Return relative path so the client resolves it with its known API URL.
-    // This ensures audio works for all devices (sender and receivers).
     const url = `/uploads/audio/${req.file.filename}`;
+    res.json({ url });
+  });
+});
+
+/**
+ * @swagger
+ * /upload/image:
+ *   post:
+ *     summary: Upload an image file for chat
+ *     tags: [Upload]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [image]
+ *             properties:
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *                 description: Image file (jpg, png, etc.)
+ *     responses:
+ *       200:
+ *         description: Upload successful, returns URL
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 url:
+ *                   type: string
+ *       400:
+ *         description: No file or upload error
+ *       401:
+ *         description: Unauthorized
+ */
+app.post("/upload/image", authMiddleware, (req, res, next) => {
+  uploadImage.single("image")(req, res, (err: any) => {
+    if (err) {
+      console.error("Upload image error:", err);
+      return res.status(400).json({ error: err.message || "Erreur d'upload" });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: "Aucun fichier image reçu" });
+    }
+    const url = `/uploads/images/${req.file.filename}`;
     res.json({ url });
   });
 });

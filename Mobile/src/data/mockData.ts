@@ -49,7 +49,7 @@ export interface ChatMessage {
   senderAvatar?: string;
   content: string;
   timestamp: string;
-  type: "text" | "audio";
+  type: "text" | "audio" | "image";
   teamId: string;
 }
 

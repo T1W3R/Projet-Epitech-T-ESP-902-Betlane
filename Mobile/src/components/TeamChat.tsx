@@ -10,8 +10,11 @@ import {
   Platform,
   Keyboard,
   Alert,
+  Image,
+  useWindowDimensions,
 } from "react-native";
 import { Audio } from "expo-av";
+import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import {
   Color,
@@ -28,9 +31,13 @@ import {
   sendTeamMessage,
   subscribeTeamMessages,
   isAudioContent,
+  isImageContent,
   parseAudioContent,
+  parseImageContent,
   resolveAudioUrl,
+  resolveImageUrl,
   uploadAudio,
+  uploadImage,
 } from "../services/chatService";
 import { useAuth } from "../store/auth/AuthContext";
 
@@ -56,7 +63,7 @@ const mapTeamMessageToChat = (r: {
     hour: "2-digit",
     minute: "2-digit",
   }),
-  type: isAudioContent(r.content) ? "audio" : "text",
+  type: (isAudioContent(r.content) ? "audio" : isImageContent(r.content) ? "image" : "text") as "text" | "audio" | "image",
   teamId: r.team_id,
 });
 
@@ -80,9 +87,11 @@ const TeamChat: React.FC<TeamChatProps> = ({
     null,
   );
   const [sendingAudio, setSendingAudio] = React.useState(false);
+  const [sendingImage, setSendingImage] = React.useState(false);
   const [playingId, setPlayingId] = React.useState<string | null>(null);
   const soundRef = React.useRef<Audio.Sound | null>(null);
   const [permission, requestPermission] = Audio.usePermissions();
+  const { width: screenWidth } = useWindowDimensions();
 
   React.useEffect(() => {
     let active = true;
@@ -288,12 +297,106 @@ const TeamChat: React.FC<TeamChatProps> = ({
     }
   };
 
+  const handlePickImage = () => {
+    Alert.alert(
+      "Envoyer une image",
+      "Choisir une source",
+      [
+        {
+          text: "Galerie",
+          onPress: () => pickAndSendImage("library"),
+        },
+        {
+          text: "Prendre une photo",
+          onPress: () => pickAndSendImage("camera"),
+        },
+        { text: "Annuler", style: "cancel" },
+      ],
+      { cancelable: true },
+    );
+  };
+
+  const pickAndSendImage = async (source: "library" | "camera") => {
+    if (!selfId) return;
+    try {
+      const perm =
+        source === "camera"
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert(
+          "Permission",
+          source === "camera"
+            ? "L'accès à la caméra est nécessaire pour prendre une photo."
+            : "L'accès à la galerie est nécessaire pour envoyer une image.",
+        );
+        return;
+      }
+      const result =
+        source === "camera"
+          ? await ImagePicker.launchCameraAsync({
+              mediaTypes: ImagePicker.MediaTypeOptions.Images,
+              quality: 0.8,
+            })
+          : await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ImagePicker.MediaTypeOptions.Images,
+              quality: 0.8,
+            });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const { uri, width, height } = asset;
+      if (!uri || !width || !height) return;
+      setSendingImage(true);
+      const url = await uploadImage(uri);
+      const content = JSON.stringify({
+        type: "image",
+        url,
+        width,
+        height,
+      });
+      const row = await sendTeamMessage(teamId, content, selfId);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: row.id,
+          senderId: row.user_id,
+          senderName: "",
+          content,
+          timestamp: getCurrentTime(),
+          type: "image",
+          teamId: row.team_id,
+        },
+      ]);
+      setTimeout(
+        () => scrollViewRef.current?.scrollToEnd({ animated: true }),
+        100,
+      );
+    } catch (e) {
+      Alert.alert(
+        "Erreur",
+        (e as Error)?.message || "Impossible d'envoyer l'image",
+      );
+    } finally {
+      setSendingImage(false);
+    }
+  };
+
+  const getImageDisplaySize = (w: number, h: number) => {
+    const maxWidth = screenWidth * 0.75 - 48;
+    const maxHeight = 280;
+    if (w <= maxWidth && h <= maxHeight) return { width: w, height: h };
+    const scale = Math.min(maxWidth / w, maxHeight / h, 1);
+    return { width: Math.round(w * scale), height: Math.round(h * scale) };
+  };
+
   const renderMessage = (message: ChatMessage, index: number) => {
     const isCurrentUser = message.senderId === selfId;
     const previousMessage = index > 0 ? messages[index - 1] : null;
     const showAvatar =
       !previousMessage || previousMessage.senderId !== message.senderId;
     const isAudio = message.type === "audio";
+    const isImage = message.type === "image";
+    const imageData = isImage ? parseImageContent(message.content) : null;
 
     return (
       <View
@@ -343,6 +446,15 @@ const TeamChat: React.FC<TeamChatProps> = ({
                 ))}
               </View>
             </Pressable>
+          ) : isImage && imageData ? (
+            <Image
+              source={{ uri: resolveImageUrl(imageData.url) }}
+              style={[
+                styles.messageImage,
+                getImageDisplaySize(imageData.width, imageData.height),
+              ]}
+              resizeMode="cover"
+            />
           ) : (
             <Text style={styles.messageText}>{message.content}</Text>
           )}
@@ -381,12 +493,20 @@ const TeamChat: React.FC<TeamChatProps> = ({
         {messages.map((message, index) => renderMessage(message, index))}
       </ScrollView>
       <View style={styles.inputContainer}>
-        <Pressable style={styles.inputButton}>
-          <Ionicons
-            name="add-circle-outline"
-            size={24}
-            color={Color.colorWhite}
-          />
+        <Pressable
+          style={styles.inputButton}
+          onPress={handlePickImage}
+          disabled={sendingImage}
+        >
+          {sendingImage ? (
+            <Spinner size={24} />
+          ) : (
+            <Ionicons
+              name="add-circle-outline"
+              size={24}
+              color={Color.colorWhite}
+            />
+          )}
         </Pressable>
         {recording ? (
           <View style={styles.recordingContainer}>
@@ -515,6 +635,10 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interRegular,
     color: Color.colorWhite,
     lineHeight: 20,
+  },
+  messageImage: {
+    borderRadius: Border.br_20,
+    overflow: "hidden",
   },
   audioContainer: {
     flexDirection: "row",
