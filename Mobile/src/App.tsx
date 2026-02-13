@@ -34,7 +34,7 @@ const App = () => {
     "Inter-Bold": require("../assets/fonts/Inter-Bold.ttf"),
     "Driver-Bold": require("../assets/fonts/Driver-Bold.ttf"),
     "Ntf-Grant": require("../assets/fonts/Ntf-Grant.otf"),
-    "Ntf-Grand-Bold": require("../assets/fonts/ntf-grand-bold.otf"),
+    "Ntf-Grand-Bold": require("../assets/fonts/Ntf-Grand-Bold.otf"),
   });
 
   React.useEffect(() => {
@@ -103,19 +103,19 @@ const App = () => {
     <Provider store={store}>
       <SafeAreaProvider>
         <AuthProvider>
-          <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
           <NavigationContainer
-          linking={{
-            prefixes: ["betlane://"],
-            config: {
-              screens: {
-                JoinTeam: "join/team/:teamId",
+            linking={{
+              prefixes: ["betlane://"],
+              config: {
+                screens: {
+                  JoinTeam: "join/team/:teamId",
+                },
               },
-            },
-          }}
-        >
-          <RootNavigator />
-        </NavigationContainer>
+            }}
+          >
+            <RootNavigator />
+          </NavigationContainer>
         </AuthProvider>
       </SafeAreaProvider>
     </Provider>
