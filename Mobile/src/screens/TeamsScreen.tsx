@@ -18,7 +18,6 @@ import JoinGroupQRModal from "../components/JoinGroupQRModal";
 import BottomNavigation from "../components/BottomNavigation";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
-import { useHeaderHeight } from "../utils/responsive";
 import { Team } from "../../src/data/mockData";
 import { useUserTeams } from "../hooks/useUserTeams";
 import { useTeamUnreadBadges } from "../hooks/useTeamUnreadBadges";
@@ -33,7 +32,6 @@ const TeamsScreen = () => {
   const navigation = useNavigation<TeamsScreenNavigationProp>();
   const { teams, refresh } = useUserTeams();
   const { unreadMap, refreshUnread } = useTeamUnreadBadges(teams.map((t) => t.id));
-  const headerHeight = useHeaderHeight();
   const [qrModalTeam, setQrModalTeam] = React.useState<{ id: string; name?: string } | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
 
@@ -76,7 +74,7 @@ const TeamsScreen = () => {
         contentContainerStyle={[
           styles.teamsScreenScrollViewContent,
           styles.scrollContentGrow,
-          { paddingTop: headerHeight + 12 },
+          { paddingTop: 12 },
         ]}
         showsVerticalScrollIndicator={false}
         overScrollMode="always"
@@ -87,7 +85,7 @@ const TeamsScreen = () => {
             tintColor={Color.colorGray100}
             colors={[Color.colorGray100]}
             progressBackgroundColor={Color.colorGray100}
-            progressViewOffset={headerHeight}
+            progressViewOffset={0}
           />
         }
       >

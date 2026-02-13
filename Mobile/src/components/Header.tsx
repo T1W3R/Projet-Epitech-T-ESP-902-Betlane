@@ -28,7 +28,12 @@ const Header: React.FC<HeaderProps> = ({
   const headerHeight = insets.top + HEADER_CONTENT_HEIGHT;
 
   return (
-    <View style={[styles.header, { height: headerHeight, paddingTop: insets.top }]}>
+    <View
+      style={[
+        styles.header,
+        { height: headerHeight + 5, paddingTop: insets.top },
+      ]}
+    >
       <View style={[styles.frameWrapper, styles.frameFlexBox]}>
         {leftButton}
       </View>
@@ -55,25 +60,20 @@ const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: Color.colorGray200,
     fontFamily: FontFamily.ntfGrantBold,
-    alignItems: "center",
-    paddingBottom: Padding.padding_15,
+    display: "flex",
     flexDirection: "row",
     justifyContent: "space-between",
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 1000,
+    alignItems: "center",
+    paddingBottom: 0,
   },
   frameWrapper: {
     width: 50,
     height: 31,
     paddingLeft: Padding.padding_18,
-    paddingBottom: Padding.padding_7,
+    justifyContent: "center",
     alignItems: "flex-start",
   },
   frameParent: {
-    flex: 1,
     justifyContent: "center",
     alignItems: "center",
     gap: Gap.gap_5,
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: Height.height_33,
     paddingRight: Padding.padding_11,
-    paddingBottom: 9,
+    justifyContent: "center",
     alignItems: "flex-end",
   },
 });

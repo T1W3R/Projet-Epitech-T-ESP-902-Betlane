@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   },
   container: {
     paddingHorizontal: 16,
-    paddingTop: 125,
+    paddingTop: 0,
     paddingBottom: 40,
   },
   title: {

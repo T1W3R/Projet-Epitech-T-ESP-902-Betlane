@@ -33,6 +33,26 @@ export async function sendTeamMessage(
   return data as unknown as TeamMessage;
 }
 
+export async function updateTeamMessage(
+  messageId: string,
+  content: string,
+): Promise<TeamMessage> {
+  const { data, error } = await db
+    .from("team_messages")
+    .eq("id", messageId)
+    .update({ content });
+  if (error) throw new Error(error);
+  return data as unknown as TeamMessage;
+}
+
+export async function deleteTeamMessage(messageId: string): Promise<void> {
+  const { error } = await db
+    .from("team_messages")
+    .eq("id", messageId)
+    .delete();
+  if (error) throw new Error(error);
+}
+
 /** Content format for audio: JSON string {"type":"audio","url":"..."} or {"type":"audio","data":"base64..."} */
 export function isAudioContent(content: string): boolean {
   try {

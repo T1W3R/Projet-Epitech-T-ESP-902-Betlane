@@ -20,13 +20,11 @@ import {
   Padding,
   Border,
 } from "../../GlobalStyles";
-import { useHeaderHeight } from "../utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { mockTeams, teamMembers } from "../../src/data/mockData";
 
 const StatsScreen = () => {
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
-  const headerHeight = useHeaderHeight();
   const [refreshing, setRefreshing] = React.useState(false);
 
   const onRefresh = React.useCallback(async () => {
@@ -67,7 +65,7 @@ const StatsScreen = () => {
         style={styles.scrollView}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: headerHeight + 12 },
+          { paddingTop: 12 },
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -77,7 +75,7 @@ const StatsScreen = () => {
             tintColor={Color.colorGray100}
             colors={[Color.colorGray100]}
             progressBackgroundColor={Color.colorGray100}
-            progressViewOffset={headerHeight}
+            progressViewOffset={0}
           />
         }
       >

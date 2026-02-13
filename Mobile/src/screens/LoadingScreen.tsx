@@ -1,8 +1,7 @@
 import * as React from "react";
-import { StyleSheet, Text, View, Animated } from "react-native";
-import { Image } from "expo-image";
+import { StyleSheet, View, Animated } from "react-native";
 import Spinner from "../components/Spinner";
-import { Color, Padding, FontFamily, FontSize } from "../../GlobalStyles";
+import { Color } from "../../GlobalStyles";
 import { useAppDispatch } from "../store";
 import { setError, setLastUpdated, setLoading, setLastData } from "../features/race/raceCacheSlice";
 import { f1Api } from "../services/f1Api";
@@ -56,16 +55,6 @@ const LoadingScreen = ({ onLoaded }: Props) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.logoContainer}>
-        <Image
-          style={styles.f1Logo}
-          contentFit="cover"
-          source={require("../../assets/image-15.png")}
-        />
-        <View style={styles.titleContainer}>
-          <Text style={styles.subtitle}>Mates</Text>
-        </View>
-      </View>
       <Animated.View
         style={[
           styles.content,
@@ -76,7 +65,7 @@ const LoadingScreen = ({ onLoaded }: Props) => {
         ]}
       >
         <View style={styles.helmetContainer}>
-          <Spinner size={80} />
+          <Spinner size={80} color="#ffd000" />
         </View>
       </Animated.View>
     </View>
@@ -91,62 +80,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   content: {
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 20,
-    paddingHorizontal: 60,
-    marginTop: 60,
-    flexWrap: "wrap",
-  },
-  logoContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 15,
-  },
-  f1Logo: {
-    height: 44,
-    width: 139,
-  },
-  titleContainer: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 8,
-  },
-  title: {
-    fontSize: 32,
-    fontFamily: FontFamily.undefined,
-    fontWeight: "700",
-    color: Color.colorWhite,
-  },
-  subtitle: {
-    fontSize: 28,
-    fontFamily: FontFamily.undefined,
-    color: Color.colorWhite,
   },
   helmetContainer: {
     alignItems: "center",
     justifyContent: "center",
-  },
-  helmetIcon: {
-    width: 60,
-    height: 55,
-  },
-  loaderIcon: {
-    width: 120,
-    height: 120,
-  },
-  loadingContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    minWidth: 150,
-  },
-  loadingText: {
-    fontSize: FontSize.fs_16,
-    fontFamily: FontFamily.interRegular,
-    color: Color.colorWhite,
-    opacity: 0.8,
-    textAlign: "center",
   },
 });
 

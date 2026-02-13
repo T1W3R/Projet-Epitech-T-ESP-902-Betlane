@@ -6,9 +6,9 @@ export const getApiUrl = (): string => {
       Constants.expoConfig?.hostUri || (Constants as any).manifest?.hostUri;
     if (hostUri) {
       const host = hostUri.split(":")[0];
-      return `http://10.17.72.99:3001`;
+      return `http://192.168.1.27:3001`;
     }
-    return "http://10.17.72.99:3001";
+    return "http://192.168.1.27:3001";
   }
   return "http://localhost:3001";
 };
@@ -34,29 +34,73 @@ class DatabaseClient {
   private user: User | null = null;
 
   async signUp(email: string, password: string): Promise<AuthResponse> {
-    const res = await fetch(`${API_URL}/auth/signup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (data.error) return { user: null, token: null, error: data.error };
-    this.token = data.token;
-    this.user = data.user;
-    return { user: data.user, token: data.token, error: null };
+    try {
+      const res = await fetch(`${API_URL}/auth/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const text = await res.text();
+      let data: AuthResponse & { token?: string; user?: User };
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        return {
+          user: null,
+          token: null,
+          error: "Réponse invalide. Vérifiez que le backend est démarré.",
+        };
+      }
+      if (data.error) return { user: null, token: null, error: data.error };
+      this.token = data.token ?? null;
+      this.user = data.user ?? null;
+      return {
+        user: data.user ?? null,
+        token: data.token ?? null,
+        error: null,
+      };
+    } catch (err) {
+      return {
+        user: null,
+        token: null,
+        error: (err as Error).message,
+      };
+    }
   }
 
   async signIn(email: string, password: string): Promise<AuthResponse> {
-    const res = await fetch(`${API_URL}/auth/signin`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (data.error) return { user: null, token: null, error: data.error };
-    this.token = data.token;
-    this.user = data.user;
-    return { user: data.user, token: data.token, error: null };
+    try {
+      const res = await fetch(`${API_URL}/auth/signin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const text = await res.text();
+      let data: AuthResponse & { token?: string; user?: User };
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        return {
+          user: null,
+          token: null,
+          error: "Réponse invalide. Vérifiez que le backend est démarré.",
+        };
+      }
+      if (data.error) return { user: null, token: null, error: data.error };
+      this.token = data.token ?? null;
+      this.user = data.user ?? null;
+      return {
+        user: data.user ?? null,
+        token: data.token ?? null,
+        error: null,
+      };
+    } catch (err) {
+      return {
+        user: null,
+        token: null,
+        error: (err as Error).message,
+      };
+    }
   }
 
   async signOut(): Promise<void> {
@@ -92,9 +136,24 @@ class DatabaseClient {
 
     try {
       const res = await fetch(`${API_URL}${endpoint}`, { ...options, headers });
-      const data = await res.json();
-      if (!res.ok) return { data: null, error: data.error || "Request failed" };
-      return { data, error: null };
+      const text = await res.text();
+      let data: T | { error?: string };
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        return {
+          data: null,
+          error: res.ok
+            ? "Réponse invalide du serveur"
+            : `Erreur serveur (${res.status}). Vérifiez que le backend est démarré et accessible à ${API_URL}`,
+        };
+      }
+      if (!res.ok)
+        return {
+          data: null,
+          error: (data as { error?: string }).error || "Request failed",
+        };
+      return { data: data as T, error: null };
     } catch (err) {
       return { data: null, error: (err as Error).message };
     }

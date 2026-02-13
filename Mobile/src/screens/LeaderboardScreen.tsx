@@ -229,7 +229,7 @@ const LeaderboardScreen = () => {
           </Pressable>
         </View>
       </View>
-      <View style={[styles.content, { marginTop: headerHeight + 50 }]}>
+      <View style={[styles.content, { marginTop: 50 }]}>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -241,7 +241,7 @@ const LeaderboardScreen = () => {
               tintColor={Color.colorGray300}
               colors={[Color.colorGray300]}
               progressBackgroundColor={Color.colorGray300}
-              progressViewOffset={headerHeight}
+              progressViewOffset={0}
             />
           }
         >

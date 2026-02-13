@@ -15,7 +15,6 @@ import RaceStatusCard from "../components/RaceStatusCard";
 import LiveLeaderboard from "../components/LiveLeaderboard";
 import BottomNavigation from "../components/BottomNavigation";
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
-import { useHeaderHeight } from "../utils/responsive";
 import {
   currentRace,
   raceLeaderboard,
@@ -129,7 +128,6 @@ const RaceScreen = () => {
   const [testStatusIndex, setTestStatusIndex] = React.useState(0);
   const betting = useBetting(currentRace.id);
   const [placing, setPlacing] = React.useState<string | null>(null);
-  const headerHeight = useHeaderHeight();
 
   const getNextRace = React.useMemo(() => {
     const now = new Date();
@@ -220,7 +218,7 @@ const RaceScreen = () => {
         style={styles.homeScreen}
         contentContainerStyle={[
           styles.homeScreenScrollViewContent,
-          { paddingTop: headerHeight + 12 },
+          { paddingTop: 12 },
         ]}
         refreshControl={
           <RefreshControl
@@ -229,7 +227,7 @@ const RaceScreen = () => {
             tintColor={Color.colorGray100}
             colors={[Color.colorGray100]}
             progressBackgroundColor={Color.colorGray100}
-            progressViewOffset={headerHeight}
+            progressViewOffset={0}
           />
         }
       >

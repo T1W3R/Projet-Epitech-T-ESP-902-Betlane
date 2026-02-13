@@ -4,31 +4,25 @@
     "slug": "betlane",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "icon": "./assets/betlane-black-text.png",
+    "userInterfaceStyle": "dark",
     "scheme": "betlane",
     "splash": {
       "image": "./assets/betlane-black-text.png",
       "contentFit": "contain",
-      "backgroundColor": "#000000"
+      "backgroundColor": "#0b0c12"
     },
-    "updates": {
-      "fallbackToCacheTimeout": 0
-    },
+    "updates": { "fallbackToCacheTimeout": 0 },
     "assetBundlePatterns": ["**/*"],
-    "ios": {
-      "supportsTablet": true
-    },
+    "ios": { "supportsTablet": true },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/betlane-black-text.png",
-        "backgroundColor": "#000000"
+        "backgroundColor": "#0b0c12"
       },
       "softwareKeyboardLayoutMode": "resize"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
+    "web": { "favicon": "./assets/favicon.png" },
     "plugins": [
       "expo-font",
       [

@@ -188,7 +188,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   const [showSaveButton, setShowSaveButton] = React.useState<boolean>(false);
   const [marketTypeOverride, setMarketTypeOverride] = React.useState<
     "winner" | "podium" | "top10" | null
-  >(null);
+  >("winner");
   const [oddsByDriver, setOddsByDriver] = React.useState<
     Record<string, number>
   >({});

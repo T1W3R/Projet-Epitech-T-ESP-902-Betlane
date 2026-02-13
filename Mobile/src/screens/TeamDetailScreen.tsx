@@ -112,7 +112,7 @@ const TeamDetailScreen = () => {
         <TeamTabs activeTab={activeTab} onTabChange={setActiveTab} />
       </View>
       <KeyboardAvoidingView
-        style={[styles.content, { marginTop: headerHeight + 50 }]}
+        style={[styles.content, { marginTop: 50 }]}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={0}
       >

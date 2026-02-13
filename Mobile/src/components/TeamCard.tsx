@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, View, Text, Pressable } from "react-native";
 import { Image } from "expo-image";
-import Frame2 from "../../assets/Frame2.svg";
+import Arrow from "../../assets/right-arrow.svg";
 import { getTeamLogoSource } from "../utils/teamLogos";
 import {
   Padding,
@@ -91,11 +91,21 @@ const TeamCard = ({
             <View style={[styles.frameContainer, styles.nameLayout]}>
               <View style={[styles.nameWrapper, styles.nameLayout]}>
                 {onNamePress ? (
-                  <Pressable onPress={(e) => { e.stopPropagation(); onNamePress(); }} style={styles.namePressable}>
-                    <Text style={[styles.name, styles.namePosition]}>{name1}</Text>
+                  <Pressable
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      onNamePress();
+                    }}
+                    style={styles.namePressable}
+                  >
+                    <Text style={[styles.name, styles.namePosition]}>
+                      {name1}
+                    </Text>
                   </Pressable>
                 ) : (
-                  <Text style={[styles.name, styles.namePosition]}>{name1}</Text>
+                  <Text style={[styles.name, styles.namePosition]}>
+                    {name1}
+                  </Text>
                 )}
               </View>
               <View style={[styles.frameItem, styles.descLayout]} />
@@ -104,7 +114,7 @@ const TeamCard = ({
               <Text style={[styles.desc, styles.descLayout]}>{desc}</Text>
             </View>
           </View>
-          <Frame2
+          <Arrow
             style={styles.frameIcon}
             width={Width.width_24}
             height={Height.height_24}

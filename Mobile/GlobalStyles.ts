@@ -23,16 +23,23 @@ export const FontSize = {
 };
 /* Colors */
 export const Color = {
-  colorCrimson: "#d11c20",
-  colorGold: "#ffd000",
-  colorGray100: "#1b1a1f",
-  colorGray200: "#0e0e0e",
-  colorGray300: "#0b0c12",
-  colorGray400: "rgba(14, 14, 14, 0.8)",
-  colorGray500: "rgba(255, 255, 255, 0.3)",
-  colorMediumseagreen: "#1cb96a",
-  colorWhite: "#fff",
-  colorWhitesmoke: "#efefef",
+  // --- Accents (Ajustés pour le mode sombre) ---
+  colorCrimson: "#e53e3e", // Un rouge plus vif, moins "boueux" sur fond sombre
+  colorGold: "#ffcc00", // Un doré plus pur et lisible
+  colorMediumseagreen: "#38a169", // Un vert émeraude plus doux pour les yeux
+
+  // --- Neutres (La structure "Obsidienne") ---
+  colorGray100: "#121214", // Background principal
+  colorGray200: "#1c1c1f", // Surfaces (Cards, Modals)
+  colorGray300: "#252529", // Éléments UI (Inputs, Hover states)
+
+  // --- Overlays & Bordures ---
+  colorGray400: "rgba(37, 37, 41, 0.8)", // Basé sur ton Gray300 pour la cohérence
+  colorGray500: "rgba(255, 255, 255, 0.1)", // Plus subtil pour des bordures ou dividers
+
+  // --- Typographie ---
+  colorWhite: "#ffffff", // Texte pur ou titres importants
+  colorWhitesmoke: "#a1a1aa", // Texte secondaire (plus lisible que le gris pur)
 };
 /* Gaps */
 export const Gap = {
