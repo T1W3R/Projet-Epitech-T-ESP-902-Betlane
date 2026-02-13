@@ -1,39 +1,48 @@
 {
   "expo": {
-    "name":"betlane",
-    "slug":"betlane",
-    "version":"1.0.0",
-    "orientation":"portrait",
-    "icon":"./assets/icon.png",
-    "userInterfaceStyle":"light",
-    "scheme":"betlane",
-    "splash":{
+    "name": "betlane",
+    "slug": "betlane",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "betlane",
+    "splash": {
       "image": "./assets/betlane-black-text.png",
       "contentFit": "contain",
       "backgroundColor": "#000000"
     },
-    "updates":{
-      "fallbackToCacheTimeout":0
+    "updates": {
+      "fallbackToCacheTimeout": 0
     },
-    "assetBundlePatterns":["**/*"],
-    "ios":{
-      "supportsTablet":true
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true
     },
-    "android":{
-      "adaptiveIcon":{
+    "android": {
+      "adaptiveIcon": {
         "foregroundImage": "./assets/betlane-black-text.png",
         "backgroundColor": "#000000"
       },
-      "softwareKeyboardLayoutMode":"resize"
+      "softwareKeyboardLayoutMode": "resize"
     },
-    "web":{
-      "favicon":"./assets/favicon.png"
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
-    "plugins":["expo-font",["expo-camera",{"cameraPermission":"Betlane a besoin d'acceder a votre camera pour scanner les QR codes"}],
-               ["expo-av",{"microphonePermission":"Betlane a besoin d'acceder au micro pour les messages vocaux"}]],
-    "extra":{
-      "SUPABASE_URL":"https://aekkrlqoavugjdzdovwt.supabase.co",
-      "SUPABASE_ANON_KEY":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFla2tybHFvYXZ1Z2pkemRvdnd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE4MzU2ODEsImV4cCI6MjA3NzQxMTY4MX0.O54YtNxegonG5Mgl-YNd-xGNHctrp3awb6klEolt1Ps"
-    }
+    "plugins": [
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Betlane a besoin d'acceder a votre camera pour scanner les QR codes"
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Betlane a besoin d'acceder au micro pour les messages vocaux"
+        }
+      ]
+    ]
   }
 }

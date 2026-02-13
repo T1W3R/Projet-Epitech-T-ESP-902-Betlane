@@ -100,7 +100,7 @@ class DatabaseClient {
     }
   }
 
-  // Convenience methods matching Supabase-like API
+  // Convenience methods for backend REST API
   from(table: string) {
     return new QueryBuilder(this, table);
   }
