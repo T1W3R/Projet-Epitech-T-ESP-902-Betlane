@@ -1,5 +1,12 @@
 import * as React from "react";
-import { ScrollView, StyleSheet, View, Text, Pressable } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  Text,
+  Pressable,
+  RefreshControl,
+} from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { CompositeNavigationProp } from "@react-navigation/native";
@@ -9,7 +16,9 @@ import Header from "../components/Header";
 import TeamCard from "../components/TeamCard";
 import JoinGroupQRModal from "../components/JoinGroupQRModal";
 import BottomNavigation from "../components/BottomNavigation";
-import { Color, FontFamily, FontSize, Width } from "../../GlobalStyles";
+import CustomRefreshLoader from "../components/CustomRefreshLoader";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
+import { useHeaderHeight } from "../utils/responsive";
 import { Team } from "../../src/data/mockData";
 import { useUserTeams } from "../hooks/useUserTeams";
 import { Plus, QrCode } from "lucide-react-native";
@@ -22,7 +31,15 @@ type TeamsScreenNavigationProp = CompositeNavigationProp<
 const TeamsScreen = () => {
   const navigation = useNavigation<TeamsScreenNavigationProp>();
   const { teams, refresh } = useUserTeams();
+  const headerHeight = useHeaderHeight();
   const [qrModalTeam, setQrModalTeam] = React.useState<{ id: string; name?: string } | null>(null);
+  const [refreshing, setRefreshing] = React.useState(false);
+
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    await refresh();
+    setRefreshing(false);
+  }, [refresh]);
 
   // Rafraîchir la liste quand l'écran devient visible (ex. après création d'un groupe)
   useFocusEffect(
@@ -52,7 +69,23 @@ const TeamsScreen = () => {
       />
       <ScrollView
         style={styles.teamsScreen}
-        contentContainerStyle={styles.teamsScreenScrollViewContent}
+        contentContainerStyle={[
+          styles.teamsScreenScrollViewContent,
+          styles.scrollContentGrow,
+          { paddingTop: headerHeight + 12 },
+        ]}
+        showsVerticalScrollIndicator={false}
+        overScrollMode="always"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Color.colorGray100}
+            colors={[Color.colorGray100]}
+            progressBackgroundColor={Color.colorGray100}
+            progressViewOffset={headerHeight}
+          />
+        }
       >
         <View style={styles.teamsList}>
           {teams.map((team, index) => (
@@ -72,6 +105,7 @@ const TeamsScreen = () => {
           ))}
         </View>
       </ScrollView>
+      <CustomRefreshLoader refreshing={refreshing} />
       <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={1} />
       </View>
@@ -97,9 +131,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-start",
     gap: 14,
-    paddingTop: 125,
     paddingBottom: 100,
     paddingHorizontal: 14,
+  },
+  scrollContentGrow: {
+    flexGrow: 1,
   },
   teamsScreen: {
     flex: 1,
@@ -126,7 +162,7 @@ const styles = StyleSheet.create({
   },
   teamsList: {
     width: "100%",
-    maxWidth: Width.width_366,
+    maxWidth: "100%",
     paddingBottom: 20,
     gap: 14,
   },

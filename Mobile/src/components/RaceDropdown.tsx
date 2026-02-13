@@ -15,6 +15,7 @@ import {
   Padding,
   Border,
 } from "../../GlobalStyles";
+import { useHeaderHeight } from "../utils/responsive";
 import { Race, allRaces } from "../../src/data/mockData";
 import { ChevronDown } from "lucide-react-native";
 
@@ -29,6 +30,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
   selectedRace,
   onRaceSelect,
 }) => {
+  const headerHeight = useHeaderHeight();
   const [isVisible, setIsVisible] = React.useState(false);
   const [modalVisible, setModalVisible] = React.useState(false);
   const [opacity] = React.useState(new Animated.Value(0));
@@ -164,7 +166,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
         onRequestClose={() => setIsVisible(false)}
       >
         <Pressable
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { paddingTop: headerHeight }]}
           onPress={() => setIsVisible(false)}
         >
           <View style={styles.dropdownWrapper}>
@@ -226,7 +228,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "flex-start",
     alignItems: "center",
-    paddingTop: 113, // Hauteur du header (Height.height_113)
   },
   dropdownWrapper: {
     alignItems: "center",

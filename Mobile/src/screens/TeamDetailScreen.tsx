@@ -15,7 +15,8 @@ import TeamTabs from "../components/TeamTabs";
 import TeamRanking from "../components/TeamRanking";
 import TeamChat from "../components/TeamChat";
 import JoinGroupQRModal from "../components/JoinGroupQRModal";
-import { Color, FontFamily, FontSize, Width, Height } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
+import { useHeaderHeight } from "../utils/responsive";
 
 import {
   mockTeams,
@@ -36,6 +37,7 @@ const TeamDetailScreen = () => {
   const navigation = useNavigation<TeamDetailScreenNavigationProp>();
   const route = useRoute();
   const { teamId } = route.params as { teamId: string };
+  const headerHeight = useHeaderHeight();
 
   const [activeTab, setActiveTab] = React.useState<"ranking" | "conversation">(
     "ranking"
@@ -99,11 +101,11 @@ const TeamDetailScreen = () => {
           </Pressable>
         }
       />
-      <View style={styles.tabsWrapper}>
+      <View style={[styles.tabsWrapper, { top: headerHeight }]}>
         <TeamTabs activeTab={activeTab} onTabChange={setActiveTab} />
       </View>
       <KeyboardAvoidingView
-        style={styles.content}
+        style={[styles.content, { marginTop: headerHeight + 50 }]}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={0}
       >
@@ -141,7 +143,6 @@ const styles = StyleSheet.create({
   },
   tabsWrapper: {
     position: "absolute",
-    top: Height.height_113,
     left: 0,
     right: 0,
     zIndex: 998,
@@ -149,7 +150,6 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    marginTop: Height.height_113 + 50,
   },
 });
 

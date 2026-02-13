@@ -17,6 +17,7 @@ import StatsScreen from "./screens/StatsScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import { TabParamList, RootStackParamList } from "./types";
 import { View, StatusBar } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./store/auth/AuthContext";
 import LoginScreen from "./screens/LoginScreen";
 import SignupScreen from "./screens/SignupScreen";
@@ -100,9 +101,10 @@ const App = () => {
 
   return (
     <Provider store={store}>
-      <AuthProvider>
-        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-        <NavigationContainer
+      <SafeAreaProvider>
+        <AuthProvider>
+          <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+          <NavigationContainer
           linking={{
             prefixes: ["betlane://"],
             config: {
@@ -114,7 +116,8 @@ const App = () => {
         >
           <RootNavigator />
         </NavigationContainer>
-      </AuthProvider>
+        </AuthProvider>
+      </SafeAreaProvider>
     </Provider>
   );
 };

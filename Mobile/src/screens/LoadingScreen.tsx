@@ -1,7 +1,7 @@
 import * as React from "react";
 import { StyleSheet, Text, View, Animated } from "react-native";
 import { Image } from "expo-image";
-import StatusBarIPhone from "../components/StatusBarIPhone";
+import Spinner from "../components/Spinner";
 import { Color, Padding, FontFamily, FontSize } from "../../GlobalStyles";
 import { useAppDispatch } from "../store";
 import { setError, setLastUpdated, setLoading, setLastData } from "../features/race/raceCacheSlice";
@@ -13,19 +13,9 @@ type Props = { onLoaded?: () => void };
 const LoadingScreen = ({ onLoaded }: Props) => {
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
   const scaleAnim = React.useRef(new Animated.Value(0.8)).current;
-  const rotateAnim = React.useRef(new Animated.Value(0)).current;
   const dispatch = useAppDispatch();
 
   React.useEffect(() => {
-    // Start rotation animation in loop
-    Animated.loop(
-      Animated.timing(rotateAnim, {
-        toValue: 1,
-        duration: 2000,
-        useNativeDriver: true,
-      })
-    ).start();
-
     // Start fade and scale animations
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -40,7 +30,7 @@ const LoadingScreen = ({ onLoaded }: Props) => {
         useNativeDriver: true,
       }),
     ]).start();
-  }, [fadeAnim, scaleAnim, rotateAnim]);
+  }, [fadeAnim, scaleAnim]);
 
   React.useEffect(() => {
     let unsub: any;
@@ -64,11 +54,6 @@ const LoadingScreen = ({ onLoaded }: Props) => {
     return () => unsub?.();
   }, [dispatch, onLoaded]);
 
-  const rotate = rotateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0deg", "360deg"],
-  });
-
   return (
     <View style={styles.container}>
       <View style={styles.logoContainer}>
@@ -91,16 +76,7 @@ const LoadingScreen = ({ onLoaded }: Props) => {
         ]}
       >
         <View style={styles.helmetContainer}>
-          <Animated.Image
-            style={[
-              styles.helmetIcon,
-              {
-                transform: [{ rotate }],
-              },
-            ]}
-            resizeMode="cover"
-            source={require("../../assets/f1-helmet-svgrepo-com-1-1.png")}
-          />
+          <Spinner size={80} />
         </View>
       </Animated.View>
     </View>
@@ -155,6 +131,10 @@ const styles = StyleSheet.create({
   helmetIcon: {
     width: 60,
     height: 55,
+  },
+  loaderIcon: {
+    width: 120,
+    height: 120,
   },
   loadingContainer: {
     alignItems: "center",

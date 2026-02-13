@@ -146,13 +146,13 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Border.br_20,
     borderTopLeftRadius: Border.br_20,
     height: 55,
-    width: Width.width_366,
+    width: "100%",
   },
   flagLayout: {
     borderBottomLeftRadius: Border.br_20,
     borderBottomRightRadius: Border.br_20,
     height: 82,
-    width: Width.width_366,
+    width: "100%",
   },
   greenFlagFlexBox: {
     textAlign: "left",
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   flagContainerParent: {
     height: 137,
     zIndex: 1,
-    width: Width.width_366,
+    width: "100%",
   },
   flagContainer: {
     paddingLeft: Padding.padding_24,
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    width: Width.width_366,
+    width: "100%",
     height: 82,
     zIndex: 0,
     opacity: 0.3,

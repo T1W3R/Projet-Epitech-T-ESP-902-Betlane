@@ -1,6 +1,6 @@
 import * as React from "react";
 import { StyleSheet, View } from "react-native";
-import StatusBarIPhone from "./StatusBarIPhone";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Width,
   Height,
@@ -17,13 +17,18 @@ export type HeaderProps = {
   rightButton?: React.ReactElement | React.ReactNode;
 };
 
+const HEADER_CONTENT_HEIGHT = 57;
+
 const Header: React.FC<HeaderProps> = ({
   leftButton,
   centerContent,
   rightButton,
 }) => {
+  const insets = useSafeAreaInsets();
+  const headerHeight = insets.top + HEADER_CONTENT_HEIGHT;
+
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, { height: headerHeight, paddingTop: insets.top }]}>
       <View style={[styles.frameWrapper, styles.frameFlexBox]}>
         {leftButton}
       </View>
@@ -48,11 +53,9 @@ const styles = StyleSheet.create({
   },
   header: {
     width: "100%",
-    height: Height.height_113,
     backgroundColor: Color.colorGray200,
     fontFamily: FontFamily.ntfGrantBold,
     alignItems: "center",
-    paddingTop: 56,
     paddingBottom: Padding.padding_15,
     flexDirection: "row",
     justifyContent: "space-between",

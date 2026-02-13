@@ -47,6 +47,24 @@ export function parseAudioContent(content: string): { url?: string; data?: strin
   return null;
 }
 
+/** Resolves an audio URL (relative or absolute) to a full fetchable URL. */
+export function resolveAudioUrl(urlOrPath: string): string {
+  const base = ensureApiUrlWithPort(getApiUrl()).replace(/\/$/, "");
+  if (urlOrPath.startsWith("http://") || urlOrPath.startsWith("https://")) {
+    return urlOrPath;
+  }
+  const path = urlOrPath.startsWith("/") ? urlOrPath : `/${urlOrPath}`;
+  return `${base}${path}`;
+}
+
+function ensureApiUrlWithPort(base: string): string {
+  const u = base.replace(/\/$/, "");
+  if (!u.match(/:\d+$/)) {
+    return u + ":3001";
+  }
+  return u;
+}
+
 export async function uploadAudio(uri: string): Promise<string> {
   const token = db.getToken();
   if (!token) throw new Error("Not authenticated");
@@ -58,13 +76,30 @@ export async function uploadAudio(uri: string): Promise<string> {
     name: "recording.m4a",
   } as any);
 
-  const res = await fetch(`${getApiUrl()}/upload/audio`, {
+  const baseUrl = ensureApiUrlWithPort(getApiUrl());
+  const url = `${baseUrl}/upload/audio`;
+  const res = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
     body: formData,
   });
-  const data = await res.json();
+
+  const text = await res.text();
+  if (!text || text.trim().startsWith("<")) {
+    throw new Error(
+      res.ok
+        ? "Réponse invalide du serveur"
+        : `Erreur serveur (${res.status}). Vérifiez que le backend est démarré et accessible à ${url}`
+    );
+  }
+  let data: { url?: string; error?: string };
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(`Réponse invalide: ${text.slice(0, 100)}`);
+  }
   if (data.error) throw new Error(data.error);
+  if (!data.url) throw new Error("URL manquante dans la réponse");
   return data.url;
 }
 

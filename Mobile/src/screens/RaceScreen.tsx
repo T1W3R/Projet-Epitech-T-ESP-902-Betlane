@@ -1,5 +1,11 @@
 import * as React from "react";
-import { ScrollView, StyleSheet, View, Text } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  Text,
+  RefreshControl,
+} from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
 import { TabParamList } from "../types";
@@ -8,7 +14,8 @@ import RaceInfoCard from "../components/RaceInfoCard";
 import RaceStatusCard from "../components/RaceStatusCard";
 import LiveLeaderboard from "../components/LiveLeaderboard";
 import BottomNavigation from "../components/BottomNavigation";
-import { Color, FontFamily, FontSize, Width } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
+import { useHeaderHeight } from "../utils/responsive";
 import {
   currentRace,
   raceLeaderboard,
@@ -19,11 +26,13 @@ import RaceDropdown from "../components/RaceDropdown";
 import { useAppSelector } from "../store";
 import { useGetLiveRaceDataQuery } from "../services/f1Api";
 import { f1Api } from "../services/f1Api";
-import { ActivityIndicator, Pressable } from "react-native";
+import { Pressable } from "react-native";
 import { useBetting } from "../hooks/useBetting";
 import { placeBet } from "../services/bettingService";
 import { f1DataService, LiveRaceData } from "../services/f1DataService";
 import { Ionicons } from "@expo/vector-icons";
+import Spinner from "../components/Spinner";
+import CustomRefreshLoader from "../components/CustomRefreshLoader";
 
 const testStatuses: Array<{
   status: LiveRaceData["status"];
@@ -104,7 +113,7 @@ const RaceScreen = () => {
   const lastUpdatedMs = useAppSelector((s) => s.raceCache.lastUpdated);
   const lastUpdate = React.useMemo(
     () => (lastUpdatedMs ? new Date(lastUpdatedMs) : new Date()),
-    [lastUpdatedMs]
+    [lastUpdatedMs],
   );
   const errorMessage = React.useMemo(() => {
     if (!error) return null;
@@ -120,6 +129,7 @@ const RaceScreen = () => {
   const [testStatusIndex, setTestStatusIndex] = React.useState(0);
   const betting = useBetting(currentRace.id);
   const [placing, setPlacing] = React.useState<string | null>(null);
+  const headerHeight = useHeaderHeight();
 
   const getNextRace = React.useMemo(() => {
     const now = new Date();
@@ -133,7 +143,7 @@ const RaceScreen = () => {
     if (testMode && testStatuses[testStatusIndex]) {
       return f1DataService.getTestRaceData(
         testStatuses[testStatusIndex].status,
-        testStatuses[testStatusIndex].reason
+        testStatuses[testStatusIndex].reason,
       );
     }
     return null;
@@ -158,13 +168,15 @@ const RaceScreen = () => {
         setTestResult(
           result.success
             ? `✅ ${result.message}\nDonnées: ${JSON.stringify(
-                result.data
+                result.data,
               ).substring(0, 100)}...`
-            : `❌ ${result.message}`
+            : `❌ ${result.message}`,
         );
       } catch (err) {
         setTestResult(
-          `❌ Erreur: ${err instanceof Error ? err.message : "Erreur inconnue"}`
+          `❌ Erreur: ${
+            err instanceof Error ? err.message : "Erreur inconnue"
+          }`,
         );
       } finally {
         setTesting(false);
@@ -175,12 +187,19 @@ const RaceScreen = () => {
     }
   };
 
+  const [refreshing, setRefreshing] = React.useState(false);
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }, [refetch]);
+
   const handleToggleTestMode = () => {
     setTestMode(!testMode);
     if (!testMode) {
       setTestStatusIndex(0);
       setTestResult(
-        "Mode test activé - Cliquez sur le bouton pour changer de flag"
+        "Mode test activé - Cliquez sur le bouton pour changer de flag",
       );
     } else {
       setTestResult(null);
@@ -199,13 +218,26 @@ const RaceScreen = () => {
       />
       <ScrollView
         style={styles.homeScreen}
-        contentContainerStyle={styles.homeScreenScrollViewContent}
+        contentContainerStyle={[
+          styles.homeScreenScrollViewContent,
+          { paddingTop: headerHeight + 12 },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Color.colorGray100}
+            colors={[Color.colorGray100]}
+            progressBackgroundColor={Color.colorGray100}
+            progressViewOffset={headerHeight}
+          />
+        }
       >
         <View style={styles.raceDetails}>
           <View style={styles.raceInfo}>
             {loading && !displayData ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={Color.colorGold} />
+                <Spinner size={20} />
                 <Text style={styles.loadingText}>
                   Chargement des données en direct...
                 </Text>
@@ -251,87 +283,91 @@ const RaceScreen = () => {
               raceTime={!isLiveRace ? selectedRace.time : undefined}
             />
             <LiveLeaderboard
-              drivers={isLiveRace ? displayData?.leaderboard || raceLeaderboard : raceLeaderboard}
+              drivers={
+                isLiveRace
+                  ? displayData?.leaderboard || raceLeaderboard
+                  : raceLeaderboard
+              }
             />
 
             {isLiveRace && displayData && betting.markets.length > 0 && (
-                  <View style={{ gap: 10 }}>
+              <View style={{ gap: 10 }}>
+                <Text
+                  style={{
+                    color: Color.colorWhite,
+                    fontFamily: FontFamily.interSemiBold,
+                    fontSize: 14,
+                  }}
+                >
+                  Paris disponibles
+                </Text>
+                {betting.markets.map((m) => (
+                  <View
+                    key={m.id}
+                    style={{
+                      backgroundColor: Color.colorGray200,
+                      borderRadius: 8,
+                      padding: 12,
+                      gap: 8,
+                    }}
+                  >
                     <Text
                       style={{
-                        color: Color.colorWhite,
+                        color: Color.colorGold,
                         fontFamily: FontFamily.interSemiBold,
-                        fontSize: 14,
                       }}
                     >
-                      Paris disponibles
+                      {m.type === "winner"
+                        ? "Vainqueur"
+                        : m.type === "podium"
+                        ? "Podium"
+                        : "Top 10"}
                     </Text>
-                    {betting.markets.map((m) => (
-                      <View
-                        key={m.id}
-                        style={{
-                          backgroundColor: Color.colorGray200,
-                          borderRadius: 8,
-                          padding: 12,
-                          gap: 8,
-                        }}
-                      >
-                        <Text
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        flexWrap: "wrap",
+                        gap: 8,
+                      }}
+                    >
+                      {(betting.selectionsByMarket[m.id] || []).map((s) => (
+                        <Pressable
+                          key={s.id}
+                          disabled={placing === s.id || s.status !== "open"}
+                          onPress={async () => {
+                            try {
+                              setPlacing(s.id);
+                              await placeBet(m.id, s.id, 1);
+                            } finally {
+                              setPlacing(null);
+                            }
+                          }}
                           style={{
-                            color: Color.colorGold,
-                            fontFamily: FontFamily.interSemiBold,
+                            paddingHorizontal: 10,
+                            paddingVertical: 8,
+                            borderRadius: 6,
+                            backgroundColor:
+                              s.status === "open"
+                                ? "#3A3A3A"
+                                : Color.colorGray400,
+                            opacity: placing === s.id ? 0.6 : 1,
                           }}
                         >
-                          {m.type === "winner"
-                            ? "Vainqueur"
-                            : m.type === "podium"
-                            ? "Podium"
-                            : "Top 10"}
-                        </Text>
-                        <View
-                          style={{
-                            flexDirection: "row",
-                            flexWrap: "wrap",
-                            gap: 8,
-                          }}
-                        >
-                          {(betting.selectionsByMarket[m.id] || []).map((s) => (
-                            <Pressable
-                              key={s.id}
-                              disabled={placing === s.id || s.status !== "open"}
-                              onPress={async () => {
-                                try {
-                                  setPlacing(s.id);
-                                  await placeBet(m.id, s.id, 1);
-                                } finally {
-                                  setPlacing(null);
-                                }
-                              }}
-                              style={{
-                                paddingHorizontal: 10,
-                                paddingVertical: 8,
-                                borderRadius: 6,
-                                backgroundColor:
-                                  s.status === "open"
-                                    ? "#3A3A3A"
-                                    : Color.colorGray400,
-                                opacity: placing === s.id ? 0.6 : 1,
-                              }}
-                            >
-                              <Text
-                                style={{
-                                  color: Color.colorWhite,
-                                  fontFamily: FontFamily.interRegular,
-                                }}
-                              >
-                                {s.name} @ {s.odds_decimal.toFixed(2)}
-                              </Text>
-                            </Pressable>
-                          ))}
-                        </View>
-                      </View>
-                    ))}
+                          <Text
+                            style={{
+                              color: Color.colorWhite,
+                              fontFamily: FontFamily.interRegular,
+                            }}
+                          >
+                            {s.name} @ {s.odds_decimal.toFixed(2)}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
                   </View>
-                )}
+                ))}
+              </View>
+            )}
             {testResult && (
               <View style={styles.testResultContainer}>
                 <Text style={styles.testResultText}>{testResult}</Text>
@@ -361,6 +397,7 @@ const RaceScreen = () => {
           </View>
         </View>
       </ScrollView>
+      <CustomRefreshLoader refreshing={refreshing} />
       <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={0} />
       </View>
@@ -378,7 +415,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "flex-start",
     gap: 14,
-    paddingTop: 125,
     paddingBottom: 80,
   },
   homeScreen: {
@@ -391,13 +427,15 @@ const styles = StyleSheet.create({
     right: 0,
   },
   raceDetails: {
-    width: 380,
+    width: "100%",
+    maxWidth: 600,
     flexDirection: "row",
-    paddingLeft: 14,
+    paddingHorizontal: 14,
     paddingBottom: 28,
   },
   raceInfo: {
-    width: Width.width_366,
+    flex: 1,
+    maxWidth: "100%",
     gap: 14,
   },
   loadingContainer: {

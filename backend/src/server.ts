@@ -301,14 +301,62 @@ app.post("/rpc/:functionName", authMiddleware, async (req, res) => {
 });
 
 // ========== UPLOAD ROUTES ==========
+
+/**
+ * @swagger
+ * /upload/audio:
+ *   post:
+ *     summary: Upload an audio file for voice messages
+ *     tags: [Upload]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [audio]
+ *             properties:
+ *               audio:
+ *                 type: string
+ *                 format: binary
+ *                 description: Audio file (m4a, mp3, etc.)
+ *     responses:
+ *       200:
+ *         description: Upload successful, returns URL
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 url:
+ *                   type: string
+ *                   description: Public URL of the uploaded file
+ *       400:
+ *         description: No file or upload error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ */
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
-app.post("/upload/audio", authMiddleware, upload.single("audio"), (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: "No audio file" });
-  }
-  const baseUrl = process.env.API_BASE_URL || `${req.protocol}://${req.get("host")}`;
-  const url = `${baseUrl}/uploads/audio/${req.file.filename}`;
-  res.json({ url });
+app.post("/upload/audio", authMiddleware, (req, res, next) => {
+  upload.single("audio")(req, res, (err: any) => {
+    if (err) {
+      console.error("Upload error:", err);
+      return res.status(400).json({ error: err.message || "Erreur d'upload" });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: "Aucun fichier audio reçu" });
+    }
+    // Return relative path so the client resolves it with its known API URL.
+    // This ensures audio works for all devices (sender and receivers).
+    const url = `/uploads/audio/${req.file.filename}`;
+    res.json({ url });
+  });
 });
 
 // ========== DATA ROUTES ==========

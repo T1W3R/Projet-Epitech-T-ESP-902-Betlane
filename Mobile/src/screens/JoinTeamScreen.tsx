@@ -1,9 +1,10 @@
 import * as React from "react";
-import { StyleSheet, View, Text, ActivityIndicator, Alert } from "react-native";
+import { StyleSheet, View, Text, Alert } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
+import Spinner from "../components/Spinner";
 import { joinTeam } from "../services/teamService";
 import { useAuth } from "../store/auth/AuthContext";
 
@@ -51,7 +52,7 @@ const JoinTeamScreen = () => {
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={Color.colorWhite} />
+      <Spinner size={48} />
       <Text style={styles.text}>Rejoindre le groupe...</Text>
     </View>
   );

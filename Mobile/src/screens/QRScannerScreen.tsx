@@ -5,7 +5,6 @@ import {
   Text,
   Pressable,
   Alert,
-  ActivityIndicator,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useNavigation } from "@react-navigation/native";
@@ -13,6 +12,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
 import Header from "../components/Header";
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
+import Spinner from "../components/Spinner";
 import { ChevronLeft } from "lucide-react-native";
 import { joinTeam } from "../services/teamService";
 import { useAuth } from "../store/auth/AuthContext";
@@ -80,7 +80,7 @@ const QRScannerScreen = () => {
           centerContent={<Text style={styles.title}>Scanner QR</Text>}
         />
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={Color.colorWhite} />
+          <Spinner size={48} />
         </View>
       </View>
     );

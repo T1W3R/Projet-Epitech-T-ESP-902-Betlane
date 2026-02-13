@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Border.br_20,
     borderTopLeftRadius: Border.br_20,
     height: 56,
-    width: Width.width_366,
+    width: "100%",
   },
   gapFlexBox: {
     justifyContent: "center",
@@ -253,20 +253,20 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: Border.br_20,
     borderBottomRightRadius: Border.br_20,
     height: 201,
-    width: Width.width_366,
+    width: "100%",
   },
   leaderItemLayout: {
-    width: Width.width_318_66,
+    flex: 1,
     color: Color.colorWhite,
     fontFamily: FontFamily.driverBold,
   },
   leaderParentLayout: {
     zIndex: 1,
-    width: Width.width_319_5,
+    width: "100%",
   },
   rowDividerBorder: {
     opacity: 0.15,
-    width: 320,
+    width: "100%",
     borderTopWidth: 1,
     borderColor: Color.colorWhite,
     borderStyle: "solid",
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   },
   leaderContainerParent: {
     height: 257,
-    width: Width.width_366,
+    width: "100%",
   },
   leaderContainer: {
     paddingLeft: Padding.padding_24,
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   },
   leaderDetails: {
     gap: 4,
-    width: Width.width_319_5,
+    flex: 1,
   },
   leaderboardRowContainer: {
     height: 44,
@@ -461,13 +461,13 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   gapContainer: {
-    width: 319,
+    flex: 1,
     left: 0,
     height: Height.height_36,
   },
   gapContainerChild: {
     opacity: 0.15,
-    width: 320,
+    width: "100%",
     borderTopWidth: 1,
     borderColor: Color.colorWhite,
     borderStyle: "solid",

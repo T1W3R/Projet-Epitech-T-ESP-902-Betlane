@@ -10,7 +10,6 @@ import {
   Platform,
   Keyboard,
   Alert,
-  ActivityIndicator,
 } from "react-native";
 import { Audio } from "expo-av";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,11 +17,11 @@ import {
   Color,
   FontFamily,
   FontSize,
-  Width,
   Height,
   Padding,
   Border,
 } from "../../GlobalStyles";
+import Spinner from "./Spinner";
 import { ChatMessage } from "../../src/data/mockData";
 import {
   listTeamMessages,
@@ -30,6 +29,7 @@ import {
   subscribeTeamMessages,
   isAudioContent,
   parseAudioContent,
+  resolveAudioUrl,
   uploadAudio,
 } from "../services/chatService";
 import { useAuth } from "../store/auth/AuthContext";
@@ -72,9 +72,13 @@ const TeamChat: React.FC<TeamChatProps> = ({
   const [messages, setMessages] =
     React.useState<ChatMessage[]>(initialMessages);
   const scrollViewRef = React.useRef<ScrollView>(null);
-  const [recording, setRecording] = React.useState<Audio.Recording | null>(null);
+  const [recording, setRecording] = React.useState<Audio.Recording | null>(
+    null,
+  );
   const [recordingDuration, setRecordingDuration] = React.useState(0);
-  const recordingTimerRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordingTimerRef = React.useRef<ReturnType<typeof setInterval> | null>(
+    null,
+  );
   const [sendingAudio, setSendingAudio] = React.useState(false);
   const [playingId, setPlayingId] = React.useState<string | null>(null);
   const soundRef = React.useRef<Audio.Sound | null>(null);
@@ -151,7 +155,10 @@ const TeamChat: React.FC<TeamChatProps> = ({
     if (!permission?.granted) {
       const { granted } = await requestPermission();
       if (!granted) {
-        Alert.alert("Microphone", "L'accès au micro est nécessaire pour les messages vocaux.");
+        Alert.alert(
+          "Microphone",
+          "L'accès au micro est nécessaire pour les messages vocaux.",
+        );
         return;
       }
     }
@@ -164,7 +171,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
         playThroughEarpieceAndroid: false,
       });
       const { recording: rec } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
+        Audio.RecordingOptionsPresets.HIGH_QUALITY,
       );
       setRecording(rec);
       setRecordingDuration(0);
@@ -172,7 +179,10 @@ const TeamChat: React.FC<TeamChatProps> = ({
         setRecordingDuration((d) => d + 1);
       }, 1000);
     } catch (e) {
-      Alert.alert("Erreur", (e as Error)?.message || "Impossible de démarrer l'enregistrement");
+      Alert.alert(
+        "Erreur",
+        (e as Error)?.message || "Impossible de démarrer l'enregistrement",
+      );
     }
   };
 
@@ -213,9 +223,15 @@ const TeamChat: React.FC<TeamChatProps> = ({
           teamId: row.team_id,
         },
       ]);
-      setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 100);
+      setTimeout(
+        () => scrollViewRef.current?.scrollToEnd({ animated: true }),
+        100,
+      );
     } catch (e) {
-      Alert.alert("Erreur", (e as Error)?.message || "Impossible d'envoyer le message vocal");
+      Alert.alert(
+        "Erreur",
+        (e as Error)?.message || "Impossible d'envoyer le message vocal",
+      );
     } finally {
       setSendingAudio(false);
     }
@@ -230,7 +246,11 @@ const TeamChat: React.FC<TeamChatProps> = ({
   const handlePlayAudio = async (message: ChatMessage) => {
     const parsed = parseAudioContent(message.content);
     if (!parsed) return;
-    const uri = parsed.url || (parsed.data ? `data:audio/m4a;base64,${parsed.data}` : null);
+    const uri = parsed.url
+      ? resolveAudioUrl(parsed.url)
+      : parsed.data
+      ? `data:audio/m4a;base64,${parsed.data}`
+      : null;
     if (!uri) return;
 
     if (playingId === message.id) {
@@ -259,7 +279,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
             soundRef.current = null;
             sound.unloadAsync();
           }
-        }
+        },
       );
       soundRef.current = sound;
       setPlayingId(message.id);
@@ -318,10 +338,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
                 {[...Array(5)].map((_, i) => (
                   <View
                     key={i}
-                    style={[
-                      styles.waveformBar,
-                      { height: 8 + (i % 3) * 6 },
-                    ]}
+                    style={[styles.waveformBar, { height: 8 + (i % 3) * 6 }]}
                   />
                 ))}
               </View>
@@ -383,17 +400,14 @@ const TeamChat: React.FC<TeamChatProps> = ({
               disabled={sendingAudio}
             >
               {sendingAudio ? (
-                <ActivityIndicator size="small" color={Color.colorWhite} />
+                <Spinner size={24} />
               ) : (
                 <Ionicons name="send" size={20} color={Color.colorWhite} />
               )}
             </Pressable>
           </View>
         ) : (
-          <Pressable
-            style={styles.inputButton}
-            onPress={startRecording}
-          >
+          <Pressable style={styles.inputButton} onPress={startRecording}>
             <Ionicons name="mic" size={24} color={Color.colorWhite} />
           </Pressable>
         )}
@@ -410,7 +424,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           onFocus={() =>
             setTimeout(
               () => scrollViewRef.current?.scrollToEnd({ animated: true }),
-              50
+              50,
             )
           }
         />
@@ -440,7 +454,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    width: Width.width_393,
+    width: "100%",
     backgroundColor: Color.colorGray100,
   },
   messagesList: {
