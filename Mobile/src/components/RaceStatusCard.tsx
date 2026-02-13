@@ -40,10 +40,12 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
         year: "numeric",
       });
       // Utilise le time fourni ou calcule depuis la date
-      const displayTime = raceTime || date.toLocaleTimeString("fr-FR", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+      const displayTime =
+        raceTime ||
+        date.toLocaleTimeString("fr-FR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
       return {
         flagText: formattedDate.toUpperCase(),
         statusText: `${displayTime} UTC`,
@@ -100,7 +102,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
           <Image
             style={[styles.image17Icon]}
             contentFit="cover"
-            source={require("../../assets/image-171.png")}
+            source={require("../../assets/f1-logo.png")}
           />
         </View>
         <Text style={styles.race}>RACE</Text>
@@ -132,7 +134,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
           <Image
             style={[styles.image18Icon]}
             contentFit="cover"
-            source={require("../../assets/image-18.png")}
+            source={require("../../assets/flag.png")}
           />
         </View>
       </View>
@@ -166,7 +168,6 @@ const styles = StyleSheet.create({
   },
   flagContainer: {
     paddingLeft: Padding.padding_24,
-    paddingTop: Padding.padding_15,
     paddingRight: Padding.padding_18,
     paddingBottom: 5,
     gap: 10,

@@ -17,7 +17,7 @@ import TeamCard from "../components/TeamCard";
 import JoinGroupQRModal from "../components/JoinGroupQRModal";
 import BottomNavigation from "../components/BottomNavigation";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
-import { Color, FontFamily, FontSize } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize, Padding } from "../../GlobalStyles";
 import { Team } from "../../src/data/mockData";
 import { useUserTeams } from "../hooks/useUserTeams";
 import { useTeamUnreadBadges } from "../hooks/useTeamUnreadBadges";
@@ -101,8 +101,6 @@ const TeamsScreen = () => {
               showImage1Icon={!(team as any).logo_id && index % 2 === 0}
               name1={(team as any).name}
               desc={(team as any).description || ""}
-              frameViewBackgroundColor={"#3A3A3A"}
-              rectangleViewBackgroundColor={"#3A3A3A"}
               hasUnread={unreadMap[team.id]}
             />
           ))}
@@ -135,7 +133,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     gap: 14,
     paddingBottom: 100,
-    paddingHorizontal: 14,
+    paddingHorizontal: Padding.padding_16,
   },
   scrollContentGrow: {
     flexGrow: 1,
@@ -167,7 +165,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: "100%",
     paddingBottom: 20,
-    gap: 14,
+    gap: Padding.padding_12,
   },
 });
 

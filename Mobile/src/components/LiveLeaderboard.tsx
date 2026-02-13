@@ -192,7 +192,7 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
           <Image
             style={styles.image17Icon}
             contentFit="cover"
-            source={require("../../assets/image-171.png")}
+            source={require("../../assets/f1-logo.png")}
           />
         </View>
         <Text style={[styles.race, styles.gapFlexBox]}>RACE</Text>
@@ -313,7 +313,6 @@ const styles = StyleSheet.create({
   },
   leaderContainer: {
     paddingLeft: Padding.padding_24,
-    paddingTop: Padding.padding_15,
     paddingRight: Padding.padding_19,
     gap: 10,
     paddingBottom: 5,

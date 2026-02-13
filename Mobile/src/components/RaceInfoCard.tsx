@@ -96,7 +96,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
           <Image
             style={styles.image17Icon}
             contentFit="cover"
-            source={require("../../assets/image-171.png")}
+            source={require("../../assets/f1-logo.png")}
           />
         </View>
         <Text style={[styles.race, styles.raceFlexBox]}>RACE</Text>
@@ -167,6 +167,7 @@ const styles = StyleSheet.create({
   },
   frameChildLayout: {
     backgroundColor: Color.colorGray200,
+    alignItems: "center",
     borderTopRightRadius: Border.br_20,
     borderTopLeftRadius: Border.br_20,
     height: 55,
@@ -217,7 +218,6 @@ const styles = StyleSheet.create({
   },
   rectangleParent: {
     paddingLeft: Padding.padding_24,
-    paddingTop: Padding.padding_15,
     paddingRight: Padding.padding_18,
     paddingBottom: 5,
     gap: 10,
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     height: 150,
     width: 200,
     right: -170,
-    bottom: -50,
+    top: -45,
     position: "absolute",
     zIndex: 2,
     color: Color.colorWhite,

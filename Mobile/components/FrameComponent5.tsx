@@ -82,7 +82,7 @@ const FrameComponent5 = () => {
           <Image
             style={styles.image17Icon}
             contentFit="cover"
-            source={require("../assets/image-171.png")}
+            source={require("../assets/f1-logo.png")}
           />
         </View>
         <Text style={[styles.race, styles.gapFlexBox]}>RACE</Text>
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   gapFlexBox: {
     justifyContent: "center",
     textAlign: "center",
-    alignItems: "center", 
+    alignItems: "center",
     color: Color.colorWhite,
     fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_17,
@@ -214,7 +214,6 @@ const styles = StyleSheet.create({
   },
   leaderContainer: {
     paddingLeft: Padding.padding_24,
-    paddingTop: Padding.padding_15,
     paddingRight: Padding.padding_19,
     gap: 10,
     paddingBottom: 5,

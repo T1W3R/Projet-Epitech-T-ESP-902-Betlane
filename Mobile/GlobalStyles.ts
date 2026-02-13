@@ -35,7 +35,7 @@ export const Color = {
 
   // --- Overlays & Bordures ---
   colorGray400: "rgba(37, 37, 41, 0.8)", // Basé sur ton Gray300 pour la cohérence
-  colorGray500: "rgba(255, 255, 255, 0.1)", // Plus subtil pour des bordures ou dividers
+  colorGray500: "rgba(255, 255, 255, 0.5)", // Plus subtil pour des bordures ou dividers
 
   // --- Typographie ---
   colorWhite: "#ffffff", // Texte pur ou titres importants
