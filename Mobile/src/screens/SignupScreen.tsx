@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, Pressable, SafeAreaView, ImageBackground, Alert, ActivityIndicator } from "react-native";
+import { View, Text, TextInput, Pressable, SafeAreaView, ImageBackground, Alert } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
 import { useAuth } from "../store/auth/AuthContext";
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
+import Spinner from "../components/Spinner";
 
 export default function SignupScreen() {
   const { signUpWithEmail } = useAuth();
@@ -78,7 +79,7 @@ export default function SignupScreen() {
           style={{ backgroundColor: loading ? Color.colorGray400 : Color.colorGold, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 16 }}
         >
           {loading ? (
-            <ActivityIndicator color={Color.colorGray100} />
+            <Spinner size={28} />
           ) : (
             <Text style={{ color: Color.colorGray100, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>Créer mon compte</Text>
           )}

@@ -1,6 +1,7 @@
 import * as React from "react";
-import { View, Text, FlatList, ActivityIndicator, TouchableOpacity } from "react-native";
+import { View, Text, FlatList, TouchableOpacity } from "react-native";
 import { useGetLiveRaceDataQuery } from "../services/f1Api";
+import Spinner from "./Spinner";
 
 const LiveListExample = () => {
   const { data, isLoading, error, refetch, isFetching } = useGetLiveRaceDataQuery(
@@ -11,7 +12,7 @@ const LiveListExample = () => {
   if (isLoading) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator />
+        <Spinner size={48} />
       </View>
     );
   }

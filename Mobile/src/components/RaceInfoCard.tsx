@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Border.br_20,
     borderTopLeftRadius: Border.br_20,
     height: 55,
-    width: Width.width_366,
+    width: "100%",
   },
   raceFlexBox: {
     textAlign: "left",
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: Border.br_20,
     borderBottomRightRadius: Border.br_20,
     height: 150,
-    width: Width.width_366,
+    width: "100%",
   },
   lapsFlexBox: {
     textAlign: "left",
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     height: 204,
     paddingBottom: 4,
     gap: 0,
-    width: Width.width_366,
+    width: "100%",
   },
   rectangleParent: {
     paddingLeft: Padding.padding_24,

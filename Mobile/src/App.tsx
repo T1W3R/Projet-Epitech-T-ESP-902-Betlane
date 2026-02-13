@@ -11,10 +11,13 @@ import RaceScreen from "./screens/RaceScreen";
 import TeamDetailScreen from "./screens/TeamDetailScreen";
 import CreateTeamScreen from "./screens/CreateTeamScreen";
 import LeaderboardScreen from "./screens/LeaderboardScreen";
+import QRScannerScreen from "./screens/QRScannerScreen";
+import JoinTeamScreen from "./screens/JoinTeamScreen";
 import StatsScreen from "./screens/StatsScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import { TabParamList, RootStackParamList } from "./types";
 import { View, StatusBar } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./store/auth/AuthContext";
 import LoginScreen from "./screens/LoginScreen";
 import SignupScreen from "./screens/SignupScreen";
@@ -31,7 +34,7 @@ const App = () => {
     "Inter-Bold": require("../assets/fonts/Inter-Bold.ttf"),
     "Driver-Bold": require("../assets/fonts/Driver-Bold.ttf"),
     "Ntf-Grant": require("../assets/fonts/Ntf-Grant.otf"),
-    "Ntf-Grand-Bold": require("../assets/fonts/Ntf-Grand-Bold.otf"),
+    "Ntf-Grand-Bold": require("../assets/fonts/ntf-grand-bold.otf"),
   });
 
   React.useEffect(() => {
@@ -75,6 +78,8 @@ const App = () => {
         <Stack.Screen name="TeamDetail" component={TeamDetailScreen} />
         <Stack.Screen name="Leaderboard" component={LeaderboardScreen} />
         <Stack.Screen name="CreateTeam" component={CreateTeamScreen} />
+        <Stack.Screen name="QRScanner" component={QRScannerScreen} />
+        <Stack.Screen name="JoinTeam" component={JoinTeamScreen} />
       </Stack.Navigator>
     );
   }
@@ -96,12 +101,23 @@ const App = () => {
 
   return (
     <Provider store={store}>
-      <AuthProvider>
-        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-        <NavigationContainer>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+          <NavigationContainer
+          linking={{
+            prefixes: ["betlane://"],
+            config: {
+              screens: {
+                JoinTeam: "join/team/:teamId",
+              },
+            },
+          }}
+        >
           <RootNavigator />
         </NavigationContainer>
-      </AuthProvider>
+        </AuthProvider>
+      </SafeAreaProvider>
     </Provider>
   );
 };

@@ -7,20 +7,22 @@ import {
   Pressable,
   TextInput,
   Button,
+  RefreshControl,
 } from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
 import { TabParamList } from "../types";
 import Header from "../components/Header";
+import CustomRefreshLoader from "../components/CustomRefreshLoader";
 import BottomNavigation from "../components/BottomNavigation";
 import {
   Color,
   FontFamily,
   FontSize,
-  Width,
   Padding,
   Border,
 } from "../../GlobalStyles";
+import { useHeaderHeight } from "../utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../store/auth/AuthContext";
 import { db } from "../services/dbClient";
@@ -33,28 +35,44 @@ type ProfileScreenNavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
+const loadProfileData = async (
+  userId: string,
+  setDisplayName: (v: string) => void,
+  setFavoriteTeam: (v: string) => void,
+  setAvatarUrl: (v: string) => void
+) => {
+  const { data } = await db.query<{
+    display_name?: string;
+    favorite_team?: string;
+    avatar_url?: string;
+  }>(
+    `/data/profiles?id=eq.${userId}&select=display_name,favorite_team,avatar_url&single=true`,
+  );
+  setDisplayName(data?.display_name || "");
+  setFavoriteTeam(data?.favorite_team || "");
+  setAvatarUrl(data?.avatar_url || "");
+};
+
 const ProfileScreen = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
   const { user, signOut } = useAuth();
+  const headerHeight = useHeaderHeight();
   const [displayName, setDisplayName] = React.useState("");
   const [favoriteTeam, setFavoriteTeam] = React.useState("");
   const [avatarUrl, setAvatarUrl] = React.useState("");
+  const [refreshing, setRefreshing] = React.useState(false);
 
   React.useEffect(() => {
-    let active = true;
     if (user?.id) {
-      db.query<{ display_name?: string; favorite_team?: string; avatar_url?: string }>(
-        `/data/profiles?id=eq.${user.id}&select=display_name,favorite_team,avatar_url&single=true`
-      ).then(({ data }) => {
-        if (!active) return;
-        setDisplayName(data?.display_name || "");
-        setFavoriteTeam(data?.favorite_team || "");
-        setAvatarUrl(data?.avatar_url || "");
-      });
+      loadProfileData(user.id, setDisplayName, setFavoriteTeam, setAvatarUrl);
     }
-    return () => {
-      active = false;
-    };
+  }, [user?.id]);
+
+  const onRefresh = React.useCallback(async () => {
+    if (!user?.id) return;
+    setRefreshing(true);
+    await loadProfileData(user.id, setDisplayName, setFavoriteTeam, setAvatarUrl);
+    setRefreshing(false);
   }, [user?.id]);
 
   const onSave = React.useCallback(async () => {
@@ -84,8 +102,21 @@ const ProfileScreen = () => {
       />
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: headerHeight + 12 },
+        ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Color.colorGray100}
+            colors={[Color.colorGray100]}
+            progressBackgroundColor={Color.colorGray100}
+            progressViewOffset={headerHeight}
+          />
+        }
       >
         <View style={styles.content}>
           <View style={styles.profileHeader}>
@@ -266,6 +297,7 @@ const ProfileScreen = () => {
           </Pressable>
         </View>
       </ScrollView>
+      <CustomRefreshLoader refreshing={refreshing} />
       <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={3} />
       </View>
@@ -282,7 +314,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: 125,
     paddingBottom: 100,
     paddingHorizontal: Padding.padding_16,
   },
@@ -290,7 +321,7 @@ const styles = StyleSheet.create({
     gap: Padding.padding_24,
   },
   title: {
-    fontSize: FontSize.fs_16,
+    fontSize: FontSize.fs_26,
     fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",

@@ -681,7 +681,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    width: Width.width_393,
+    width: "100%",
     backgroundColor: Color.colorGray100,
   },
   header: {

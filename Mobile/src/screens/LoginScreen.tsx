@@ -1,16 +1,33 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, Pressable, SafeAreaView, ImageBackground } from "react-native";
+import { View, Text, TextInput, Pressable, SafeAreaView, ImageBackground, Alert } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
 import { useAuth } from "../store/auth/AuthContext";
 import { Color, FontFamily, FontSize, Padding, Border } from "../../GlobalStyles";
+import Spinner from "../components/Spinner";
 
 export default function LoginScreen() {
-  const { signInWithEmail, signInWithGoogle } = useAuth();
+  const { signInWithEmail } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  const handleSignIn = async () => {
+    if (!email?.trim() || !password) {
+      Alert.alert("Erreur", "Veuillez remplir l'email et le mot de passe");
+      return;
+    }
+    setLoading(true);
+    try {
+      await signInWithEmail(email.trim(), password);
+    } catch (error: any) {
+      Alert.alert("Erreur de connexion", error?.message || "Identifiants incorrects ou serveur inaccessible");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Color.colorGray100 }}>
@@ -46,14 +63,19 @@ export default function LoginScreen() {
         </View>
 
         <Pressable
-          onPress={() => signInWithEmail(email, password)}
+          onPress={handleSignIn}
+          disabled={loading}
           style={{ backgroundColor: Color.colorGold, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 16 }}
         >
-          <Text style={{ color: Color.colorGray100, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>Se connecter</Text>
+          {loading ? (
+            <Spinner size={28} />
+          ) : (
+            <Text style={{ color: Color.colorGray100, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>Se connecter</Text>
+          )}
         </Pressable>
 
         <Pressable
-          onPress={signInWithGoogle}
+          onPress={() => Alert.alert("Info", "Connexion Google coming soon")}
           style={{ backgroundColor: Color.colorGray200, borderWidth: 1, borderColor: Color.colorGray400, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 12 }}
         >
           <Text style={{ color: Color.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>Continuer avec Google</Text>

@@ -15,6 +15,7 @@ import {
   Padding,
   Border,
 } from "../../GlobalStyles";
+import { useHeaderHeight } from "../utils/responsive";
 import { Race, allRaces } from "../../src/data/mockData";
 import { ChevronDown } from "lucide-react-native";
 
@@ -29,6 +30,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
   selectedRace,
   onRaceSelect,
 }) => {
+  const headerHeight = useHeaderHeight();
   const [isVisible, setIsVisible] = React.useState(false);
   const [modalVisible, setModalVisible] = React.useState(false);
   const [opacity] = React.useState(new Animated.Value(0));
@@ -41,12 +43,12 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
     if (isVisible) {
       // Ouvrir le Modal d'abord
       setModalVisible(true);
-      
+
       // Réinitialiser les valeurs pour l'ouverture (part du haut)
       opacity.setValue(0);
       scaleY.setValue(0);
       translateY.setValue(-MAX_HEIGHT / 2);
-      
+
       // Puis démarrer l'animation d'ouverture (du haut vers le bas)
       Animated.parallel([
         Animated.timing(opacity, {
@@ -164,7 +166,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
         onRequestClose={() => setIsVisible(false)}
       >
         <Pressable
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { paddingTop: headerHeight }]}
           onPress={() => setIsVisible(false)}
         >
           <View style={styles.dropdownWrapper}>
@@ -175,10 +177,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
                 {
                   opacity: opacity,
                   overflow: "hidden",
-                  transform: [
-                    { scaleY: scaleY },
-                    { translateY: translateY },
-                  ],
+                  transform: [{ scaleY: scaleY }, { translateY: translateY }],
                 },
               ]}
             >
@@ -214,10 +213,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dropdownText: {
-    fontSize: 26,
+    fontSize: FontSize.fs_26,
     fontFamily: FontFamily.ntfGrantBold,
     color: Color.colorWhite,
-    
     fontWeight: "600",
   },
   dropdownArrow: {
@@ -230,7 +228,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "flex-start",
     alignItems: "center",
-    paddingTop: 113, // Hauteur du header (Height.height_113)
   },
   dropdownWrapper: {
     alignItems: "center",
