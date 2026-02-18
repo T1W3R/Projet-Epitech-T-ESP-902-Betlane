@@ -252,10 +252,10 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   const teams = teamsProp ?? hookTeams ?? [];
 
   const currentCategory = betCategories.find(
-    (cat) => cat.id === selectedCategory
+    (cat) => cat.id === selectedCategory,
   );
   const currentBet = currentCategory?.bets.find(
-    (bet) => bet.id === selectedBet
+    (bet) => bet.id === selectedBet,
   );
 
   const typeForCurrent = React.useMemo(() => {
@@ -422,7 +422,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         if (type) {
           const selectionIds = [selectedDriver.id];
           savePrediction(teamId, nextRace.id, type, selectionIds).catch(
-            () => {}
+            () => {},
           );
         }
       }
@@ -473,7 +473,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   )}
                 </View>
                 <Text style={styles.flagEmoji}>
-                  {getCountryFlag(item.country)}
+                  {getCountryFlag(item.countryCode)}
                 </Text>
               </>
             )}
@@ -487,7 +487,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               {!currentBet?.showTeams &&
                 oddsByDriver[item.id] !== undefined && (
                   <Text style={styles.oddsText}>{`@ ${Number(
-                    oddsByDriver[item.id]
+                    oddsByDriver[item.id],
                   ).toFixed(2)}`}</Text>
                 )}
             </View>
@@ -507,9 +507,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   return (
     <GestureHandlerRootView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>
-          Classement : {nextRace.name}
-        </Text>
+        <Text style={styles.title}>Classement : {nextRace.name}</Text>
         <Text style={styles.subtitle}>
           {currentBet?.label || "Choisis un type de pari"}
         </Text>
@@ -525,7 +523,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               ]}
               onPress={() =>
                 setMarketTypeOverride(
-                  marketTypeOverride === "winner" ? null : "winner"
+                  marketTypeOverride === "winner" ? null : "winner",
                 )
               }
             >
@@ -546,7 +544,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               ]}
               onPress={() =>
                 setMarketTypeOverride(
-                  marketTypeOverride === "podium" ? null : "podium"
+                  marketTypeOverride === "podium" ? null : "podium",
                 )
               }
             >
@@ -567,7 +565,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               ]}
               onPress={() =>
                 setMarketTypeOverride(
-                  marketTypeOverride === "top10" ? null : "top10"
+                  marketTypeOverride === "top10" ? null : "top10",
                 )
               }
             >
@@ -586,7 +584,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               <Text style={styles.counterText}>
                 {`Sélectionnés: ${Math.min(
                   rankedDrivers.length,
-                  currentBet.maxItems
+                  currentBet.maxItems,
                 )} / ${currentBet.maxItems}`}
               </Text>
             </View>
@@ -681,12 +679,9 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                 const selectionIds = (
                   currentBet?.showTeams ? rankedDrivers : rankedDrivers
                 ).map((d) => d.id);
-                savePrediction(
-                  teamId,
-                  nextRace.id,
-                  type,
-                  selectionIds
-                ).catch(() => {});
+                savePrediction(teamId, nextRace.id, type, selectionIds).catch(
+                  () => {},
+                );
               }
             }}
             keyExtractor={(item) => item.id}

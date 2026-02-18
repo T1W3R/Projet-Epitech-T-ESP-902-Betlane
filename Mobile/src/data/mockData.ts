@@ -56,13 +56,55 @@ export interface ChatMessage {
 
 /** Écuries F1 - complétées par l'API (useF1SeasonData). Fallback minimal hors ligne. */
 export const mockTeams: Team[] = [
-  { id: "red_bull", name: "Red Bull Racing", description: "", color: "#D11C20", members: 0 },
-  { id: "mercedes", name: "Mercedes AMG", description: "", color: "#00D2BE", members: 0 },
-  { id: "ferrari", name: "Ferrari", description: "", color: "#DC0000", members: 0 },
-  { id: "mclaren", name: "McLaren", description: "", color: "#FF8700", members: 0 },
-  { id: "aston_martin", name: "Aston Martin", description: "", color: "#006F62", members: 0 },
-  { id: "audi", name: "Audi F1 Team", description: "", color: "#BB0A30", members: 0 },
-  { id: "cadillac", name: "Cadillac F1 Team", description: "", color: "#0066B1", members: 0 },
+  {
+    id: "red_bull",
+    name: "Red Bull Racing",
+    description: "",
+    color: "#D11C20",
+    members: 0,
+  },
+  {
+    id: "mercedes",
+    name: "Mercedes AMG",
+    description: "",
+    color: "#00D2BE",
+    members: 0,
+  },
+  {
+    id: "ferrari",
+    name: "Ferrari",
+    description: "",
+    color: "#DC0000",
+    members: 0,
+  },
+  {
+    id: "mclaren",
+    name: "McLaren",
+    description: "",
+    color: "#FF8700",
+    members: 0,
+  },
+  {
+    id: "aston_martin",
+    name: "Aston Martin",
+    description: "",
+    color: "#006F62",
+    members: 0,
+  },
+  {
+    id: "audi",
+    name: "Audi F1 Team",
+    description: "",
+    color: "#BB0A30",
+    members: 0,
+  },
+  {
+    id: "cadillac",
+    name: "Cadillac F1 Team",
+    description: "",
+    color: "#0066B1",
+    members: 0,
+  },
 ];
 
 export const currentRace: Race = {
@@ -124,6 +166,10 @@ export const allRaces: Race[] = [];
 
 const countryFlags: Record<string, string> = {
   UK: "🇬🇧",
+  GB: "🇬🇧",
+  "Great Britain": "🇬🇧",
+  "New Zealand": "🇳🇿",
+  NZ: "🇳🇿",
   Japan: "🇯🇵",
   France: "🇫🇷",
   Australia: "🇦🇺",
@@ -141,14 +187,13 @@ const countryFlags: Record<string, string> = {
   Qatar: "🇶🇦",
   Brazil: "🇧🇷",
   Argentina: "🇦🇷",
-  NZ: "🇳🇿",
 };
 
 /** Pilotes F1 - chargés dynamiquement via l'API (useF1SeasonData). */
 export const qualifyingDrivers: QualifyingDriver[] = [];
 
-export const getCountryFlag = (country: string): string => {
-  return countryFlags[country] || "🏁";
+export const getCountryFlag = (countryOrCode: string): string => {
+  return countryFlags[countryOrCode?.trim() ?? ""] ?? "🏁";
 };
 
 export interface TeamMember {
