@@ -26,7 +26,7 @@ const TeamTabs: React.FC<TeamTabsProps> = ({ activeTab, onTabChange }) => {
             activeTab === "ranking" && styles.activeTabText,
           ]}
         >
-          Classement
+          Paris
         </Text>
       </Pressable>
       <Pressable

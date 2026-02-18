@@ -35,7 +35,7 @@ const StatsScreen = () => {
   }, []);
 
   const currentUserId = "user1";
-  const currentUserTeamId = "1";
+  const currentUserTeamId = "red_bull";
   const userData = teamMembers[currentUserTeamId]?.find(
     (m) => m.id === currentUserId,
   ) || {

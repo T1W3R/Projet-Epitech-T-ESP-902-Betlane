@@ -7,6 +7,7 @@ import {
   Pressable,
   Alert,
 } from "react-native";
+import { Image } from "expo-image";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import DraggableFlatList, {
   ScaleDecorator,
@@ -25,11 +26,12 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   QualifyingDriver,
   getCountryFlag,
-  mockTeams,
-  currentRace,
+  Team,
 } from "../../src/data/mockData";
+import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import { savePrediction, getPrediction } from "../services/predictionService";
 import { getTeamRanking, saveTeamRanking } from "../services/rankingService";
+import { getTeamLogoByTeamName } from "../utils/teamLogos";
 
 export type BetCategory = {
   id: string;
@@ -169,12 +171,15 @@ export type TeamRankingProps = {
   drivers: QualifyingDriver[];
   allDrivers?: QualifyingDriver[];
   teamId: string;
+  /** Écuries F1 pour l'affichage (couleurs, etc.). Par défaut depuis useF1SeasonData. */
+  teams?: Team[];
 };
 
 const TeamRanking: React.FC<TeamRankingProps> = ({
   drivers,
   allDrivers,
   teamId,
+  teams: teamsProp,
 }) => {
   const [selectedCategory, setSelectedCategory] =
     React.useState<string>("race");
@@ -242,6 +247,10 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     }
   }, [rankedDrivers, selectedCategory, selectedBet, savedRankings]);
 
+  const { getNextRace, teams: hookTeams } = useF1SeasonData();
+  const nextRace = React.useMemo(() => getNextRace(), [getNextRace]);
+  const teams = teamsProp ?? hookTeams ?? [];
+
   const currentCategory = betCategories.find(
     (cat) => cat.id === selectedCategory
   );
@@ -271,7 +280,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         : rankedDrivers;
     const selectionIds = toPick.map((d) => d.id);
     try {
-      await savePrediction(teamId, currentRace.id, type, selectionIds);
+      await savePrediction(teamId, nextRace.id, type, selectionIds);
       Alert.alert("Paris", "Prédiction enregistrée.");
     } catch (e: any) {
       Alert.alert("Paris", e?.message || "Erreur lors de l'enregistrement");
@@ -290,7 +299,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         : rankedDrivers;
     const selectionIds = toPick.map((d) => d.id);
     try {
-      await savePrediction(teamId, currentRace.id, type, selectionIds);
+      await savePrediction(teamId, nextRace.id, type, selectionIds);
       Alert.alert("Paris", "Prédiction enregistrée.");
     } catch (e: any) {
       Alert.alert("Paris", e?.message || "Erreur lors de l'enregistrement");
@@ -322,7 +331,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     const type = typeForCurrent;
     if (!type) return;
     (async () => {
-      const pred = await getPrediction(teamId, currentRace.id, type);
+      const pred = await getPrediction(teamId, nextRace.id, type);
       if (!active || !pred) return;
       const pool = allDrivers || drivers;
       const mapped = pred.selections
@@ -335,7 +344,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     return () => {
       active = false;
     };
-  }, [typeForCurrent]);
+  }, [typeForCurrent, nextRace.id, teamId]);
 
   const isSingleSelection =
     currentBet?.maxItems === 1 && !currentBet?.showTeams;
@@ -361,7 +370,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
       >();
       drivers.forEach((driver) => {
         if (!uniqueTeams.has(driver.teamId)) {
-          const team = mockTeams.find((t) => t.id === driver.teamId);
+          const team = teams.find((t) => t.id === driver.teamId);
           uniqueTeams.set(driver.teamId, {
             id: driver.teamId,
             name: driver.teamName,
@@ -412,7 +421,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         const type = typeForCurrent;
         if (type) {
           const selectionIds = [selectedDriver.id];
-          savePrediction(teamId, currentRace.id, type, selectionIds).catch(
+          savePrediction(teamId, nextRace.id, type, selectionIds).catch(
             () => {}
           );
         }
@@ -427,6 +436,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     getIndex,
   }: RenderItemParams<QualifyingDriver>) => {
     const index = getIndex?.() ?? 0;
+    const teamLogoSource = getTeamLogoByTeamName(item.teamName);
     return (
       <ScaleDecorator>
         <Pressable
@@ -452,7 +462,15 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             ) : (
               <>
                 <View style={styles.sessionBadge}>
-                  <Text style={styles.sessionText}>{item.session}</Text>
+                  {teamLogoSource ? (
+                    <Image
+                      style={styles.teamLogo}
+                      contentFit="contain"
+                      source={teamLogoSource}
+                    />
+                  ) : (
+                    <Text style={styles.sessionText}>{item.teamName}</Text>
+                  )}
                 </View>
                 <Text style={styles.flagEmoji}>
                   {getCountryFlag(item.country)}
@@ -489,7 +507,9 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   return (
     <GestureHandlerRootView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Classement</Text>
+        <Text style={styles.title}>
+          Classement : {nextRace.name}
+        </Text>
         <Text style={styles.subtitle}>
           {currentBet?.label || "Choisis un type de pari"}
         </Text>
@@ -537,7 +557,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                     styles.marketChipTextActive,
                 ]}
               >
-                Podium
+                Top 3
               </Text>
             </Pressable>
             <Pressable
@@ -582,6 +602,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
           >
             {displayItems.map((item, index) => {
               const isSelected = selectedDriverId === item.id;
+              const teamLogoSource = getTeamLogoByTeamName(item.teamName);
               return (
                 <Pressable
                   key={item.id}
@@ -596,7 +617,15 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                       <Text style={styles.positionText}>{index + 1}</Text>
                     </View>
                     <View style={styles.sessionBadge}>
-                      <Text style={styles.sessionText}>{item.session}</Text>
+                      {teamLogoSource ? (
+                        <Image
+                          style={styles.teamLogo}
+                          contentFit="contain"
+                          source={teamLogoSource}
+                        />
+                      ) : (
+                        <Text style={styles.sessionText}>{item.teamName}</Text>
+                      )}
                     </View>
                     <Text style={styles.flagEmoji}>
                       {getCountryFlag(item.country)}
@@ -654,7 +683,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                 ).map((d) => d.id);
                 savePrediction(
                   teamId,
-                  currentRace.id,
+                  nextRace.id,
                   type,
                   selectionIds
                 ).catch(() => {});
@@ -944,9 +973,10 @@ const styles = StyleSheet.create({
   sessionBadge: {
     backgroundColor: Color.colorGray400,
     borderRadius: Border.br_6,
-    paddingHorizontal: Padding.padding_8,
+    paddingHorizontal: Padding.padding_6,
     paddingVertical: Padding.padding_4,
-    minWidth: Width.width_32,
+    minWidth: 36,
+    minHeight: 36,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -955,6 +985,10 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interSemiBold,
     fontWeight: "600",
     color: Color.colorWhite,
+  },
+  teamLogo: {
+    width: 28,
+    height: 28,
   },
   flagEmoji: {
     fontSize: FontSize.fs_20,

@@ -14,32 +14,51 @@ import {
 } from "../../GlobalStyles";
 import { Race } from "../../src/data/mockData";
 
-// Mapping des pays vers leurs émojis de drapeau
+// Mapping des pays vers leurs émojis de drapeau (FR + EN pour API f1api.dev)
 const countryFlags: Record<string, string> = {
   Bahreïn: "🇧🇭",
+  Bahrain: "🇧🇭",
   "Arabie Saoudite": "🇸🇦",
   "Arabie saoudite": "🇸🇦",
+  "Saudi Arabia": "🇸🇦",
   Australie: "🇦🇺",
+  Australia: "🇦🇺",
   Japon: "🇯🇵",
+  Japan: "🇯🇵",
   Chine: "🇨🇳",
+  China: "🇨🇳",
   "États-Unis": "🇺🇸",
+  "United States": "🇺🇸",
   Italie: "🇮🇹",
+  Italy: "🇮🇹",
   Monaco: "🇲🇨",
   Canada: "🇨🇦",
   Espagne: "🇪🇸",
+  Spain: "🇪🇸",
   Autriche: "🇦🇹",
+  Austria: "🇦🇹",
   "Grande-Bretagne": "🇬🇧",
   "Royaume-Uni": "🇬🇧",
+  "Great Britain": "🇬🇧",
   Hongrie: "🇭🇺",
+  Hungary: "🇭🇺",
   Belgique: "🇧🇪",
+  Belgium: "🇧🇪",
   "Pays-Bas": "🇳🇱",
+  Netherlands: "🇳🇱",
   Azerbaïdjan: "🇦🇿",
+  Azerbaijan: "🇦🇿",
   Singapour: "🇸🇬",
+  Singapore: "🇸🇬",
   Mexique: "🇲🇽",
+  Mexico: "🇲🇽",
   Brésil: "🇧🇷",
+  Brazil: "🇧🇷",
   Qatar: "🇶🇦",
   "Émirats Arabes Unis": "🇦🇪",
   "Émirats arabes unis": "🇦🇪",
+  "United Arab Emirates": "🇦🇪",
+  Switzerland: "🇨🇭",
 };
 
 interface RaceInfoCardProps {
@@ -99,7 +118,14 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
             source={require("../../assets/f1-logo.png")}
           />
         </View>
-        <Text style={[styles.race, styles.raceFlexBox]}>RACE</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={[styles.race, styles.raceFlexBox]}>RACE</Text>
+          {race.isSprintWeekend && (
+            <Text style={[styles.race, styles.raceFlexBox, { fontSize: 10, opacity: 0.9 }]}>
+              SPRINT
+            </Text>
+          )}
+        </View>
       </View>
       <View style={[styles.courseDetails, styles.courseLayout]}>
         <View style={[styles.courseDetailsChild, styles.courseLayout]} />
