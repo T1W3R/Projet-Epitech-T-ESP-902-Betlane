@@ -335,6 +335,9 @@ app.post("/rpc/:functionName", authMiddleware, async (req, res) => {
           return `${k} => ${val}`;
         } else if (typeof val === "number") {
           return `${k} => ${val}`;
+        } else if (Array.isArray(val) || (typeof val === "object" && val !== null)) {
+          const escaped = JSON.stringify(val).replace(/'/g, "''");
+          return `${k} => '${escaped}'::jsonb`;
         } else {
           const escaped = String(val).replace(/'/g, "''");
           return `${k} => '${escaped}'`;
@@ -745,6 +748,46 @@ app.delete("/data/:table", authMiddleware, async (req, res) => {
     res.status(400).json({ error: err.message });
   } finally {
     client.release();
+  }
+});
+
+// ========== RACE RESULTS & SETTLEMENT ==========
+
+/**
+ * POST /race-results - Enregistrer les résultats réels d'une course
+ * Body: { race_id, winner_id, top10_ids: ["id1","id2",...] }
+ */
+app.post("/race-results", authMiddleware, async (req, res) => {
+  const { race_id, winner_id, top10_ids } = req.body;
+  if (!race_id || !top10_ids || !Array.isArray(top10_ids)) {
+    return res.status(400).json({ error: "race_id and top10_ids (array) required" });
+  }
+  try {
+    await pool.query(
+      `INSERT INTO public.race_results (race_id, winner_id, top10_ids, updated_at)
+       VALUES ($1, $2, $3, now())
+       ON CONFLICT (race_id) DO UPDATE SET
+         winner_id = EXCLUDED.winner_id,
+         top10_ids = EXCLUDED.top10_ids,
+         updated_at = now()`,
+      [race_id, winner_id || null, JSON.stringify(top10_ids)]
+    );
+    res.json({ ok: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * POST /race-results/:raceId/settle - Comparer les prédictions aux résultats et attribuer les points
+ */
+app.post("/race-results/:raceId/settle", authMiddleware, async (_req, res) => {
+  const raceId = _req.params.raceId;
+  try {
+    await pool.query(`SELECT public.settle_team_predictions($1)`, [raceId]);
+    res.json({ ok: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
   }
 });
 

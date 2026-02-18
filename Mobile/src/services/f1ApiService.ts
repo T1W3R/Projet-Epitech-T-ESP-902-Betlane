@@ -98,7 +98,7 @@ const COUNTRY_TO_FLAG: Record<string, string> = {
   Bahrain: "🇧🇭",
   "United Arab Emirates": "🇦🇪",
   Qatar: "🇶🇦",
-  "Azerbaijan": "🇦🇿",
+  Azerbaijan: "🇦🇿",
   Singapore: "🇸🇬",
   Switzerland: "🇨🇭",
 };
@@ -151,11 +151,15 @@ export async function getSeasonRaces(year: number): Promise<Race[]> {
     if (date < now) status = "finished";
     else if (date.toDateString() === now.toDateString()) status = "live";
 
-    const timeStr = raceTime ? raceTime.split("T")[1]?.slice(0, 5) || "" : undefined;
+    const timeStr = raceTime
+      ? raceTime.split("T")[1]?.slice(0, 5) || ""
+      : undefined;
     const rawLen = r.circuit?.circuitLength;
     let circuitLengthKm = 0;
     if (rawLen) {
-      const num = parseFloat(String(rawLen).replace("km", "").replace(",", "."));
+      const num = parseFloat(
+        String(rawLen).replace("km", "").replace(",", "."),
+      );
       circuitLengthKm = num > 100 ? num / 1000 : num;
     }
 
@@ -170,8 +174,9 @@ export async function getSeasonRaces(year: number): Promise<Race[]> {
       status,
       time: timeStr,
       circuitImage: getCircuitImage(r.circuit?.circuitId),
-      isSprintWeekend:
-        !!(r.schedule?.sprintQualy?.date && r.schedule?.sprintRace?.date),
+      isSprintWeekend: !!(
+        r.schedule?.sprintQualy?.date && r.schedule?.sprintRace?.date
+      ),
     } as Race;
   });
 }
@@ -192,7 +197,7 @@ const TEAM_ID_TO_NAME: Record<string, string> = {
 };
 
 const TEAM_COLORS: Record<string, string> = {
-  red_bull: "#D11C20",
+  red_bull: "#002D5C",
   mercedes: "#00D2BE",
   ferrari: "#DC0000",
   mclaren: "#FF8700",
@@ -203,22 +208,36 @@ const TEAM_COLORS: Record<string, string> = {
   williams: "#005AFF",
   sauber: "#006F62",
   audi: "#BB0A30",
-  cadillac: "#0066B1",
+  cadillac: "#2D2D2D",
+};
+
+/** Numéros F1 permanents - override quand l'API renvoie des valeurs incorrectes (ex: champion = 1) */
+const DRIVER_NUMBER_OVERRIDE: Record<string, number> = {
+  max_verstappen: 1,
+  verstappen: 1,
 };
 
 /** Récupère les pilotes pour une saison donnée (ex: 2026) */
-export async function getSeasonDrivers(year: number): Promise<QualifyingDriver[]> {
-  const data = await fetchJson<F1ApiDriversResponse>(`${BASE_URL}/${year}/drivers`);
+export async function getSeasonDrivers(
+  year: number,
+): Promise<QualifyingDriver[]> {
+  const data = await fetchJson<F1ApiDriversResponse>(
+    `${BASE_URL}/${year}/drivers`,
+  );
   const drivers = data.drivers || [];
 
-  return drivers.map((d: F1ApiDriver) => ({
-    id: d.driverId,
-    fullName: `${d.name} ${d.surname.toUpperCase()}`,
-    country: d.nationality,
-    countryCode: getCountryCode(d.nationality),
-    teamId: d.teamId,
-    teamName: TEAM_ID_TO_NAME[d.teamId] || d.teamId.replace(/_/g, " "),
-  }));
+  return drivers.map((d: F1ApiDriver) => {
+    const override = DRIVER_NUMBER_OVERRIDE[d.driverId];
+    return {
+      id: d.driverId,
+      fullName: `${d.name} ${d.surname.toUpperCase()}`,
+      country: d.nationality,
+      countryCode: getCountryCode(d.nationality),
+      teamId: d.teamId,
+      teamName: TEAM_ID_TO_NAME[d.teamId] || d.teamId.replace(/_/g, " "),
+      number: override ?? d.number,
+    };
+  });
 }
 
 /** Récupère les équipes pour une saison donnée (ex: 2026) */
@@ -238,18 +257,24 @@ export async function getSeasonTeams(year: number): Promise<Team[]> {
 /** Récupère la prochaine course */
 export async function getNextRaceFromApi(): Promise<Race | null> {
   try {
-    const data = await fetchJson<{ race: F1ApiRace[] }>(`${BASE_URL}/current/next`);
+    const data = await fetchJson<{ race: F1ApiRace[] }>(
+      `${BASE_URL}/current/next`,
+    );
     const races = data.race || (data as any).races || [];
     const r = Array.isArray(races) ? races[0] : races;
     if (!r) return null;
 
     const raceDate = r.schedule?.race?.date || "";
     const raceTime = r.schedule?.race?.time || "";
-    const timeStr = raceTime ? raceTime.split("T")[1]?.slice(0, 5) || "" : undefined;
+    const timeStr = raceTime
+      ? raceTime.split("T")[1]?.slice(0, 5) || ""
+      : undefined;
     const rawLen = r.circuit?.circuitLength;
     let circuitLengthKm = 0;
     if (rawLen) {
-      const num = parseFloat(String(rawLen).replace("km", "").replace(",", "."));
+      const num = parseFloat(
+        String(rawLen).replace("km", "").replace(",", "."),
+      );
       circuitLengthKm = num > 100 ? num / 1000 : num;
     }
 
@@ -264,8 +289,9 @@ export async function getNextRaceFromApi(): Promise<Race | null> {
       status: "upcoming" as const,
       time: timeStr,
       circuitImage: getCircuitImage(r.circuit?.circuitId),
-      isSprintWeekend:
-        !!(r.schedule?.sprintQualy?.date && r.schedule?.sprintRace?.date),
+      isSprintWeekend: !!(
+        r.schedule?.sprintQualy?.date && r.schedule?.sprintRace?.date
+      ),
     } as Race;
   } catch {
     return null;

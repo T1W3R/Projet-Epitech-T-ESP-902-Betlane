@@ -95,9 +95,21 @@ CREATE TABLE IF NOT EXISTS public.team_members (
   team_id UUID NOT NULL REFERENCES public.teams(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   role TEXT NOT NULL DEFAULT 'member',
+  points INTEGER NOT NULL DEFAULT 0,
   joined_at TIMESTAMPTZ DEFAULT now(),
   PRIMARY KEY(team_id, user_id)
 );
+
+-- Add points column if table already exists without it
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'team_members' AND column_name = 'points'
+  ) THEN
+    ALTER TABLE public.team_members ADD COLUMN points INTEGER NOT NULL DEFAULT 0;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS public.team_rankings (
   team_id UUID NOT NULL REFERENCES public.teams(id) ON DELETE CASCADE,
@@ -245,6 +257,74 @@ BEGIN
 END $$;
 
 -- ============================================
+-- TEAM PREDICTIONS (prédictions par groupe pour comparer aux résultats)
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS public.team_predictions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  team_id UUID NOT NULL REFERENCES public.teams(id) ON DELETE CASCADE,
+  race_id TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('winner','top10')),
+  selections JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(team_id, race_id, type)
+);
+
+CREATE INDEX IF NOT EXISTS idx_team_predictions_team_race ON public.team_predictions(team_id, race_id);
+
+-- Save team prediction (groupe)
+CREATE OR REPLACE FUNCTION public.save_team_prediction(
+  p_team_id UUID,
+  p_race_id TEXT,
+  p_type TEXT,
+  p_selections JSONB
+)
+RETURNS public.team_predictions
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+  v_row public.team_predictions;
+  v_user_id UUID;
+BEGIN
+  v_user_id := auth.uid();
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'not authenticated';
+  END IF;
+
+  -- Vérifier que l'utilisateur est membre du groupe
+  IF NOT EXISTS (SELECT 1 FROM public.team_members WHERE team_id = p_team_id AND user_id = v_user_id) THEN
+    RAISE EXCEPTION 'not a member of this team';
+  END IF;
+
+  IF p_type NOT IN ('winner','top10') THEN
+    RAISE EXCEPTION 'invalid type (winner or top10 only)';
+  END IF;
+
+  IF jsonb_typeof(p_selections) <> 'array' THEN
+    RAISE EXCEPTION 'selections must be array';
+  END IF;
+
+  INSERT INTO public.team_predictions(team_id, race_id, type, selections, updated_at)
+  VALUES (p_team_id, p_race_id, p_type, p_selections, now())
+  ON CONFLICT (team_id, race_id, type)
+  DO UPDATE SET selections = EXCLUDED.selections, updated_at = now()
+  RETURNING * INTO v_row;
+
+  RETURN v_row;
+END $$;
+
+-- ============================================
+-- RACE RESULTS (résultats réels pour comparaison)
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS public.race_results (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  race_id TEXT NOT NULL UNIQUE,
+  winner_id TEXT,
+  top10_ids JSONB NOT NULL DEFAULT '[]',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ============================================
 -- USER PREDICTIONS TABLE
 -- ============================================
 
@@ -298,6 +378,55 @@ BEGIN
   RETURNING * INTO v_row;
   
   RETURN v_row;
+END $$;
+
+-- Settle team predictions: compare aux résultats réels et attribue les points
+CREATE OR REPLACE FUNCTION public.settle_team_predictions(p_race_id TEXT)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+  v_result RECORD;
+  v_pred RECORD;
+  v_points INTEGER;
+  v_i INT;
+  v_pred_driver TEXT;
+  v_actual_driver TEXT;
+  v_pos_points INT[] := ARRAY[25,18,15,12,10,8,6,4,2,1];
+BEGIN
+  SELECT winner_id, top10_ids INTO v_result
+  FROM public.race_results WHERE race_id = p_race_id;
+
+  IF v_result IS NULL THEN
+    RAISE EXCEPTION 'no race results for race %', p_race_id;
+  END IF;
+
+  FOR v_pred IN
+    SELECT tp.team_id, tp.type, tp.selections
+    FROM public.team_predictions tp
+    WHERE tp.race_id = p_race_id
+  LOOP
+    v_points := 0;
+
+    IF v_pred.type = 'winner' THEN
+      IF (v_pred.selections->>0) = v_result.winner_id THEN
+        v_points := 25;
+      END IF;
+    ELSIF v_pred.type = 'top10' THEN
+      FOR v_i IN 0..LEAST(jsonb_array_length(v_pred.selections), jsonb_array_length(v_result.top10_ids)) - 1 LOOP
+        v_pred_driver := v_pred.selections->>v_i;
+        v_actual_driver := v_result.top10_ids->>v_i;
+        IF v_pred_driver = v_actual_driver AND v_i < 10 THEN
+          v_points := v_points + v_pos_points[v_i + 1];
+        END IF;
+      END LOOP;
+    END IF;
+
+    IF v_points > 0 THEN
+      UPDATE public.team_members
+      SET points = points + v_points
+      WHERE team_id = v_pred.team_id;
+    END IF;
+  END LOOP;
 END $$;
 
 -- ============================================

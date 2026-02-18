@@ -6,6 +6,7 @@ import {
   ScrollView,
   Pressable,
   Alert,
+  Modal,
 } from "react-native";
 import { Image } from "expo-image";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -29,9 +30,15 @@ import {
   Team,
 } from "../../src/data/mockData";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
-import { savePrediction, getPrediction } from "../services/predictionService";
+import {
+  savePrediction,
+  getPrediction,
+  saveTeamPrediction,
+  getTeamPrediction,
+} from "../services/predictionService";
 import { getTeamRanking, saveTeamRanking } from "../services/rankingService";
 import { getTeamLogoByTeamName } from "../utils/teamLogos";
+import { DriverNumberBadge } from "../utils/driverNumberBadge";
 
 export type BetCategory = {
   id: string;
@@ -197,6 +204,11 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   const [oddsByDriver, setOddsByDriver] = React.useState<
     Record<string, number>
   >({});
+  const [selectionModalVisible, setSelectionModalVisible] =
+    React.useState(false);
+  const [modalSelectionIds, setModalSelectionIds] = React.useState<Set<string>>(
+    new Set(),
+  );
 
   const getCurrentBetKey = () => {
     return `${selectedCategory}-${selectedBet}`;
@@ -215,10 +227,25 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     else if (marketTypeOverride === "top10") setSelectedBet("top-10");
   }, [marketTypeOverride]);
 
+  /** Pour podium, top-6, top-10, etc., on a besoin de tous les pilotes (allDrivers).
+   * Pour vainqueur ou paris d'équipe, drivers (pilotes de l'équipe) suffit. */
+  const driverPoolForBet = React.useMemo(() => {
+    const bet = betCategories
+      .flatMap((c) => c.bets)
+      .find((b) => b.id === selectedBet);
+    const needsAllDrivers =
+      bet?.maxItems !== undefined &&
+      bet.maxItems > 2 &&
+      !bet?.showTeams &&
+      (allDrivers?.length ?? 0) > (drivers?.length ?? 0);
+    return needsAllDrivers ? allDrivers || drivers : drivers || allDrivers;
+  }, [selectedBet, drivers, allDrivers]);
+
   React.useEffect(() => {
     const betKey = getCurrentBetKey();
     const category = betCategories.find((cat) => cat.id === selectedCategory);
     const bet = category?.bets.find((b) => b.id === selectedBet);
+    const pool = driverPoolForBet;
 
     if (savedRankings[betKey]) {
       let saved = [...savedRankings[betKey]];
@@ -227,13 +254,13 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
       }
       setRankedDrivers(saved);
     } else {
-      let initial = [...drivers];
+      let initial = [...pool];
       if (bet?.maxItems && bet.maxItems > 0) {
         initial = initial.slice(0, bet.maxItems);
       }
       setRankedDrivers(initial);
     }
-  }, [selectedCategory, selectedBet]);
+  }, [selectedCategory, selectedBet, driverPoolForBet]);
 
   React.useEffect(() => {
     const betKey = getCurrentBetKey();
@@ -281,6 +308,9 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     const selectionIds = toPick.map((d) => d.id);
     try {
       await savePrediction(teamId, nextRace.id, type, selectionIds);
+      if (type === "winner" || type === "top10") {
+        await saveTeamPrediction(teamId, nextRace.id, type, selectionIds);
+      }
       Alert.alert("Paris", "Prédiction enregistrée.");
     } catch (e: any) {
       Alert.alert("Paris", e?.message || "Erreur lors de l'enregistrement");
@@ -300,6 +330,9 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     const selectionIds = toPick.map((d) => d.id);
     try {
       await savePrediction(teamId, nextRace.id, type, selectionIds);
+      if (type === "winner" || type === "top10") {
+        await saveTeamPrediction(teamId, nextRace.id, type, selectionIds);
+      }
       Alert.alert("Paris", "Prédiction enregistrée.");
     } catch (e: any) {
       Alert.alert("Paris", e?.message || "Erreur lors de l'enregistrement");
@@ -331,7 +364,10 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     const type = typeForCurrent;
     if (!type) return;
     (async () => {
-      const pred = await getPrediction(teamId, nextRace.id, type);
+      const pred =
+        type === "winner" || type === "top10"
+          ? await getTeamPrediction(teamId, nextRace.id, type)
+          : await getPrediction(teamId, nextRace.id, type);
       if (!active || !pred) return;
       const pool = allDrivers || drivers;
       const mapped = pred.selections
@@ -405,12 +441,57 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
       return allDrivers || drivers;
     }
 
-    if (currentBet.maxItems !== undefined && currentBet.maxItems > 0) {
-      return rankedDrivers.slice(0, currentBet.maxItems);
-    }
-
     return rankedDrivers;
   }, [currentBet, rankedDrivers, drivers, isSingleSelection, allDrivers]);
+
+  const selectedDrivers = React.useMemo(() => {
+    if (!isMultipleSelection || !currentBet?.maxItems) return [];
+    return rankedDrivers.slice(0, currentBet.maxItems);
+  }, [isMultipleSelection, currentBet?.maxItems, rankedDrivers]);
+
+  const allDriversPool = React.useMemo(
+    () => driverPoolForBet || allDrivers || drivers,
+    [driverPoolForBet, allDrivers, drivers],
+  );
+
+  const openSelectionModal = React.useCallback(() => {
+    setModalSelectionIds(new Set(selectedDrivers.map((d) => d.id)));
+    setSelectionModalVisible(true);
+  }, [selectedDrivers]);
+
+  const confirmSelectionModal = React.useCallback(() => {
+    const maxItems = currentBet?.maxItems ?? 0;
+    const pool = allDriversPool;
+    const ordered = selectedDrivers.filter((d) => modalSelectionIds.has(d.id));
+    const toAdd = pool.filter(
+      (d) => modalSelectionIds.has(d.id) && !ordered.some((o) => o.id === d.id),
+    );
+    const next = [...ordered, ...toAdd].slice(0, maxItems);
+    const unselected = pool.filter((d) => !next.some((o) => o.id === d.id));
+    setRankedDrivers([...next, ...unselected]);
+    setSelectionModalVisible(false);
+  }, [
+    modalSelectionIds,
+    selectedDrivers,
+    allDriversPool,
+    currentBet?.maxItems,
+  ]);
+
+  const toggleModalSelection = React.useCallback(
+    (driverId: string) => {
+      const maxItems = currentBet?.maxItems ?? 0;
+      setModalSelectionIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(driverId)) {
+          next.delete(driverId);
+        } else if (next.size < maxItems) {
+          next.add(driverId);
+        }
+        return next;
+      });
+    },
+    [currentBet?.maxItems],
+  );
 
   const handleDriverSelect = (driverId: string) => {
     if (isSingleSelection) {
@@ -424,9 +505,78 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
           savePrediction(teamId, nextRace.id, type, selectionIds).catch(
             () => {},
           );
+          if (type === "winner") {
+            saveTeamPrediction(
+              teamId,
+              nextRace.id,
+              "winner",
+              selectionIds,
+            ).catch(() => {});
+          }
         }
       }
+      return;
     }
+  };
+
+  const renderSelectedDriverRow = ({
+    item,
+    drag,
+    isActive,
+    getIndex,
+  }: RenderItemParams<QualifyingDriver>) => {
+    const index = getIndex?.() ?? 0;
+    const teamLogoSource = getTeamLogoByTeamName(item.teamName);
+    return (
+      <ScaleDecorator>
+        <Pressable
+          style={[
+            styles.driverRow,
+            styles.driverRowSelected,
+            isActive && styles.driverRowDragging,
+          ]}
+          onLongPress={drag}
+          delayLongPress={100}
+          disabled={isActive}
+        >
+          <View style={styles.driverContent}>
+            <View style={styles.positionContainer}>
+              <Text style={styles.positionText}>
+                {index < 3 ? ["🥇", "🥈", "🥉"][index] : index + 1}
+              </Text>
+            </View>
+            <View style={styles.sessionBadge}>
+              {teamLogoSource ? (
+                <Image
+                  style={styles.teamLogo}
+                  contentFit="contain"
+                  source={teamLogoSource}
+                />
+              ) : (
+                <Text style={styles.sessionText}>{item.teamName}</Text>
+              )}
+            </View>
+            <Text style={styles.flagEmoji}>{getCountryFlag(item.country)}</Text>
+            <View style={styles.driverInfo}>
+              <Text style={styles.driverName}>{item.fullName}</Text>
+              <Text style={styles.teamName}>{item.teamName}</Text>
+              {oddsByDriver[item.id] !== undefined && (
+                <Text style={styles.oddsText}>{`@ ${Number(
+                  oddsByDriver[item.id],
+                ).toFixed(2)}`}</Text>
+              )}
+            </View>
+          </View>
+          <View style={styles.dragHandle}>
+            <Ionicons
+              name="reorder-three-outline"
+              size={24}
+              color={Color.colorGray500}
+            />
+          </View>
+        </Pressable>
+      </ScaleDecorator>
+    );
   };
 
   const renderDriverRow = ({
@@ -447,7 +597,9 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         >
           <View style={styles.driverContent}>
             <View style={styles.positionContainer}>
-              <Text style={styles.positionText}>{index + 1}</Text>
+              <Text style={styles.positionText}>
+                {index < 3 ? ["🥇", "🥈", "🥉"][index] : index + 1}
+              </Text>
             </View>
             {currentBet?.showTeams ? (
               <View
@@ -473,7 +625,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   )}
                 </View>
                 <Text style={styles.flagEmoji}>
-                  {getCountryFlag(item.countryCode)}
+                  {getCountryFlag(item.country)}
                 </Text>
               </>
             )}
@@ -540,27 +692,6 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             <Pressable
               style={[
                 styles.marketChip,
-                marketTypeOverride === "podium" && styles.marketChipActive,
-              ]}
-              onPress={() =>
-                setMarketTypeOverride(
-                  marketTypeOverride === "podium" ? null : "podium",
-                )
-              }
-            >
-              <Text
-                style={[
-                  styles.marketChipText,
-                  marketTypeOverride === "podium" &&
-                    styles.marketChipTextActive,
-                ]}
-              >
-                Top 3
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.marketChip,
                 marketTypeOverride === "top10" && styles.marketChipActive,
               ]}
               onPress={() =>
@@ -587,11 +718,18 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   currentBet.maxItems,
                 )} / ${currentBet.maxItems}`}
               </Text>
+              {isMultipleSelection && (
+                <Text
+                  style={[styles.counterText, { fontSize: 11, opacity: 0.8 }]}
+                >
+                  Glisse pour classer
+                </Text>
+              )}
             </View>
           ) : null}
         </View>
       )}
-      {displayItems.length > 0 ? (
+      {displayItems.length > 0 || isMultipleSelection ? (
         isSingleSelection ? (
           <ScrollView
             style={styles.selectionScrollView}
@@ -601,6 +739,13 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             {displayItems.map((item, index) => {
               const isSelected = selectedDriverId === item.id;
               const teamLogoSource = getTeamLogoByTeamName(item.teamName);
+              const teamColor = teams.find(
+                (t: Team) => t.id === item.teamId,
+              )?.color;
+              const driverNum =
+                "number" in item && item.number != null
+                  ? item.number
+                  : index + 1;
               return (
                 <Pressable
                   key={item.id}
@@ -611,9 +756,10 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   onPress={() => handleDriverSelect(item.id)}
                 >
                   <View style={styles.driverContent}>
-                    <View style={styles.positionContainer}>
-                      <Text style={styles.positionText}>{index + 1}</Text>
-                    </View>
+                    <DriverNumberBadge
+                      number={driverNum}
+                      teamColor={teamColor}
+                    />
                     <View style={styles.sessionBadge}>
                       {teamLogoSource ? (
                         <Image
@@ -646,6 +792,183 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               );
             })}
           </ScrollView>
+        ) : isMultipleSelection ? (
+          <View style={styles.multiSelectContainer}>
+            <Pressable style={styles.selectButton} onPress={openSelectionModal}>
+              <Ionicons
+                name="people-outline"
+                size={20}
+                color={Color.colorGray100}
+              />
+              <Text style={styles.selectButtonText}>
+                {selectedDrivers.length > 0
+                  ? `Modifier la sélection (${selectedDrivers.length} / ${currentBet?.maxItems})`
+                  : `Sélectionner ${currentBet?.maxItems} pilotes`}
+              </Text>
+            </Pressable>
+            {selectedDrivers.length > 0 ? (
+              <DraggableFlatList
+                data={selectedDrivers}
+                onDragEnd={({ data }) => {
+                  const unselected = rankedDrivers.slice(
+                    currentBet?.maxItems ?? 0,
+                  );
+                  setRankedDrivers([...data, ...unselected]);
+                  const type = typeForCurrent;
+                  if (type) {
+                    const selectionIds = data.map((d) => d.id);
+                    savePrediction(
+                      teamId,
+                      nextRace.id,
+                      type,
+                      selectionIds,
+                    ).catch(() => {});
+                    if (type === "top10") {
+                      saveTeamPrediction(
+                        teamId,
+                        nextRace.id,
+                        "top10",
+                        selectionIds,
+                      ).catch(() => {});
+                    }
+                  }
+                }}
+                keyExtractor={(item) => item.id}
+                renderItem={renderSelectedDriverRow}
+                contentContainerStyle={styles.driversScrollContent}
+                showsVerticalScrollIndicator={false}
+                activationDistance={10}
+              />
+            ) : (
+              <View style={styles.emptySelectionHint}>
+                <Text style={styles.emptySelectionText}>
+                  Appuie sur le bouton pour choisir tes {currentBet?.maxItems}{" "}
+                  pilotes
+                </Text>
+              </View>
+            )}
+            <Modal
+              visible={selectionModalVisible}
+              animationType="slide"
+              transparent
+              onRequestClose={() => setSelectionModalVisible(false)}
+            >
+              <View style={styles.modalOverlay}>
+                <View style={styles.modalContent}>
+                  <View style={styles.modalHeader}>
+                    <Text style={styles.modalTitle}>
+                      Sélectionne {currentBet?.maxItems} pilotes
+                    </Text>
+                    <Text style={styles.modalCount}>
+                      {modalSelectionIds.size} / {currentBet?.maxItems}
+                    </Text>
+                    <Pressable
+                      onPress={() => setSelectionModalVisible(false)}
+                      style={styles.modalCloseButton}
+                    >
+                      <Ionicons
+                        name="close"
+                        size={24}
+                        color={Color.colorWhite}
+                      />
+                    </Pressable>
+                  </View>
+                  <ScrollView
+                    style={styles.modalScroll}
+                    contentContainerStyle={styles.modalScrollContent}
+                    showsVerticalScrollIndicator={false}
+                  >
+                    {allDriversPool.map((item) => {
+                      const isSelected = modalSelectionIds.has(item.id);
+                      const teamLogoSource = getTeamLogoByTeamName(
+                        item.teamName,
+                      );
+                      const teamColor = teams.find(
+                        (t: Team) => t.id === item.teamId,
+                      )?.color;
+                      const driverNum =
+                        "number" in item && item.number != null
+                          ? item.number
+                          : null;
+                      const canSelect =
+                        isSelected ||
+                        modalSelectionIds.size < (currentBet?.maxItems ?? 0);
+                      return (
+                        <Pressable
+                          key={item.id}
+                          style={[
+                            styles.driverRow,
+                            isSelected && styles.driverRowSelected,
+                            !canSelect && styles.driverRowDisabled,
+                          ]}
+                          onPress={() =>
+                            canSelect && toggleModalSelection(item.id)
+                          }
+                          disabled={!canSelect}
+                        >
+                          <View style={styles.driverContent}>
+                            {driverNum != null ? (
+                              <DriverNumberBadge
+                                number={driverNum}
+                                teamColor={teamColor}
+                              />
+                            ) : (
+                              <View style={styles.sessionBadge}>
+                                {teamLogoSource ? (
+                                  <Image
+                                    style={styles.teamLogo}
+                                    contentFit="contain"
+                                    source={teamLogoSource}
+                                  />
+                                ) : (
+                                  <Text style={styles.sessionText}>
+                                    {item.teamName}
+                                  </Text>
+                                )}
+                              </View>
+                            )}
+                            <Text style={styles.flagEmoji}>
+                              {getCountryFlag(item.country)}
+                            </Text>
+                            <View style={styles.driverInfo}>
+                              <Text style={styles.driverName}>
+                                {item.fullName}
+                              </Text>
+                              <Text style={styles.teamName}>
+                                {item.teamName}
+                              </Text>
+                            </View>
+                          </View>
+                          <View style={styles.selectIndicator}>
+                            {isSelected && (
+                              <Ionicons
+                                name="checkmark-circle"
+                                size={24}
+                                color={Color.colorGold}
+                              />
+                            )}
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                  <Pressable
+                    style={[
+                      styles.confirmButton,
+                      modalSelectionIds.size !== (currentBet?.maxItems ?? 0) &&
+                        styles.confirmButtonDisabled,
+                    ]}
+                    onPress={confirmSelectionModal}
+                    disabled={
+                      modalSelectionIds.size !== (currentBet?.maxItems ?? 0)
+                    }
+                  >
+                    <Text style={styles.confirmButtonText}>Valider</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </Modal>
+          </View>
         ) : (
           <DraggableFlatList
             data={displayItems}
@@ -927,8 +1250,6 @@ const styles = StyleSheet.create({
   driverRowDragging: {
     opacity: 0.7,
     backgroundColor: Color.colorGray300,
-    borderColor: Color.colorGold,
-    borderWidth: 2,
     transform: [{ scale: 1.05 }],
   },
   driverRowSelected: {
@@ -1032,6 +1353,110 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interRegular,
     color: Color.colorGray500,
     textAlign: "center",
+  },
+  sectionHeader: {
+    paddingVertical: Padding.padding_8,
+    paddingHorizontal: Padding.padding_16,
+    marginTop: Padding.padding_8,
+  },
+  sectionTitle: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interSemiBold,
+    color: Color.colorWhite,
+  },
+  sectionHint: {
+    fontSize: FontSize.fs_11,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+    marginTop: 2,
+  },
+  driverRowDisabled: {
+    opacity: 0.6,
+  },
+  multiSelectContainer: {
+    flex: 1,
+  },
+  selectButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Padding.padding_8,
+    backgroundColor: Color.colorGold,
+    paddingHorizontal: Padding.padding_16,
+    paddingVertical: Padding.padding_12,
+    borderRadius: Border.br_20,
+    marginHorizontal: Padding.padding_16,
+    marginBottom: Padding.padding_12,
+  },
+  selectButtonText: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interSemiBold,
+    color: Color.colorGray100,
+  },
+  emptySelectionHint: {
+    padding: Padding.padding_24,
+    alignItems: "center",
+  },
+  emptySelectionText: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+    textAlign: "center",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "flex-end",
+  },
+  modalContent: {
+    backgroundColor: Color.colorGray300,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: "80%",
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: Padding.padding_16,
+    borderBottomWidth: 1,
+    borderBottomColor: Color.colorGray400,
+  },
+  modalTitle: {
+    fontSize: FontSize.fs_17,
+    fontFamily: FontFamily.interBold,
+    color: Color.colorWhite,
+  },
+  modalCount: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interSemiBold,
+    color: Color.colorGold,
+  },
+  modalCloseButton: {
+    padding: Padding.padding_4,
+  },
+  modalScroll: {
+    maxHeight: 400,
+  },
+  modalScrollContent: {
+    padding: Padding.padding_16,
+    paddingBottom: Padding.padding_24,
+  },
+  confirmButton: {
+    backgroundColor: Color.colorGold,
+    margin: Padding.padding_16,
+    paddingVertical: Padding.padding_12,
+    borderRadius: Border.br_20,
+    alignItems: "center",
+  },
+  confirmButtonDisabled: {
+    backgroundColor: Color.colorGray400,
+    opacity: 0.7,
+  },
+  confirmButtonText: {
+    fontSize: FontSize.fs_16,
+    fontFamily: FontFamily.interSemiBold,
+    color: Color.colorGray100,
   },
 });
 

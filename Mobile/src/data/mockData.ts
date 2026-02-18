@@ -41,6 +41,8 @@ export interface QualifyingDriver {
   countryCode: string;
   teamId: string;
   teamName: string;
+  /** Numéro permanent du pilote (ex: 1, 44, 16) */
+  number?: number;
 }
 
 export interface ChatMessage {
@@ -60,7 +62,7 @@ export const mockTeams: Team[] = [
     id: "red_bull",
     name: "Red Bull Racing",
     description: "",
-    color: "#D11C20",
+    color: "#002D5C",
     members: 0,
   },
   {
@@ -102,7 +104,7 @@ export const mockTeams: Team[] = [
     id: "cadillac",
     name: "Cadillac F1 Team",
     description: "",
-    color: "#0066B1",
+    color: "#2D2D2D",
     members: 0,
   },
 ];
