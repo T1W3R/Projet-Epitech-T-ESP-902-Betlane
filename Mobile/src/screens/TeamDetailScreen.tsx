@@ -18,11 +18,8 @@ import JoinGroupQRModal from "../components/JoinGroupQRModal";
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import { useHeaderHeight } from "../utils/responsive";
 
-import {
-  mockTeams,
-  getQualifyingDriversByTeam,
-  qualifyingDrivers,
-} from "../../src/data/mockData";
+import { mockTeams } from "../../src/data/mockData";
+import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import { ChevronLeft, Trophy } from "lucide-react-native";
 import { getTeamById } from "../services/teamService";
 import { Image } from "expo-image";
@@ -39,6 +36,7 @@ const TeamDetailScreen = () => {
   const route = useRoute();
   const { teamId } = route.params as { teamId: string };
   const headerHeight = useHeaderHeight();
+  const { getQualifyingDriversByTeam, qualifyingDrivers } = useF1SeasonData();
 
   const [activeTab, setActiveTab] = React.useState<"ranking" | "conversation">(
     "ranking"
@@ -68,7 +66,10 @@ const TeamDetailScreen = () => {
     };
   }, [teamId]);
 
-  const drivers = getQualifyingDriversByTeam(teamId);
+  const drivers = React.useMemo(
+    () => getQualifyingDriversByTeam(teamId, (team as any)?.logo_id),
+    [getQualifyingDriversByTeam, teamId, team]
+  );
   const teamLogoSource = team ? getTeamLogoSource((team as any).logo_id) : null;
 
   if (!team) return <View style={styles.container} />;
@@ -112,7 +113,7 @@ const TeamDetailScreen = () => {
         <TeamTabs activeTab={activeTab} onTabChange={setActiveTab} />
       </View>
       <KeyboardAvoidingView
-        style={[styles.content, { marginTop: headerHeight + 50 }]}
+        style={[styles.content, { marginTop: 50 }]}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={0}
       >

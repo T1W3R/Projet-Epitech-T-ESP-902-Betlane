@@ -1,6 +1,6 @@
 -- ============================================
 -- F1 Mates Database Initialization Script
--- Migrated from Supabase to local PostgreSQL
+-- F1 Mates Database - Local PostgreSQL
 -- ============================================
 
 -- Enable required extensions
@@ -8,10 +8,10 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- ============================================
--- AUTH STUB: Simulate Supabase Auth
+-- AUTH: User authentication
 -- ============================================
 
--- Create auth schema to mimic Supabase structure
+-- Auth schema
 CREATE SCHEMA IF NOT EXISTS auth;
 
 -- Stub users table
@@ -310,5 +310,5 @@ END $$;
 -- Then auth.uid() will return that UUID for all subsequent queries.
 --
 -- RLS policies are NOT enabled to simplify local development.
--- In production with Supabase, RLS would handle access control.
+-- RLS policies can be enabled for production access control.
 -- ============================================

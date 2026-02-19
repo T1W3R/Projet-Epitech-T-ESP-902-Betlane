@@ -17,8 +17,7 @@ import TeamCard from "../components/TeamCard";
 import JoinGroupQRModal from "../components/JoinGroupQRModal";
 import BottomNavigation from "../components/BottomNavigation";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
-import { Color, FontFamily, FontSize } from "../../GlobalStyles";
-import { useHeaderHeight } from "../utils/responsive";
+import { Color, FontFamily, FontSize, Padding } from "../../GlobalStyles";
 import { Team } from "../../src/data/mockData";
 import { useUserTeams } from "../hooks/useUserTeams";
 import { useTeamUnreadBadges } from "../hooks/useTeamUnreadBadges";
@@ -33,7 +32,6 @@ const TeamsScreen = () => {
   const navigation = useNavigation<TeamsScreenNavigationProp>();
   const { teams, refresh } = useUserTeams();
   const { unreadMap, refreshUnread } = useTeamUnreadBadges(teams.map((t) => t.id));
-  const headerHeight = useHeaderHeight();
   const [qrModalTeam, setQrModalTeam] = React.useState<{ id: string; name?: string } | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
 
@@ -76,7 +74,7 @@ const TeamsScreen = () => {
         contentContainerStyle={[
           styles.teamsScreenScrollViewContent,
           styles.scrollContentGrow,
-          { paddingTop: headerHeight + 12 },
+          { paddingTop: 12 },
         ]}
         showsVerticalScrollIndicator={false}
         overScrollMode="always"
@@ -84,10 +82,10 @@ const TeamsScreen = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={Color.colorGray100}
-            colors={[Color.colorGray100]}
-            progressBackgroundColor={Color.colorGray100}
-            progressViewOffset={headerHeight}
+            tintColor="transparent"
+            colors={["transparent"]}
+            progressBackgroundColor="transparent"
+            progressViewOffset={0}
           />
         }
       >
@@ -103,8 +101,6 @@ const TeamsScreen = () => {
               showImage1Icon={!(team as any).logo_id && index % 2 === 0}
               name1={(team as any).name}
               desc={(team as any).description || ""}
-              frameViewBackgroundColor={"#3A3A3A"}
-              rectangleViewBackgroundColor={"#3A3A3A"}
               hasUnread={unreadMap[team.id]}
             />
           ))}
@@ -137,7 +133,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     gap: 14,
     paddingBottom: 100,
-    paddingHorizontal: 14,
+    paddingHorizontal: Padding.padding_16,
   },
   scrollContentGrow: {
     flexGrow: 1,
@@ -169,7 +165,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: "100%",
     paddingBottom: 20,
-    gap: 14,
+    gap: Padding.padding_12,
   },
 });
 

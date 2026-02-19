@@ -32,6 +32,8 @@ import {
   sendTeamMessage,
   subscribeTeamMessages,
   getProfilesByIds,
+  updateTeamMessage,
+  deleteTeamMessage,
   isAudioContent,
   isImageContent,
   parseAudioContent,
@@ -104,6 +106,9 @@ const TeamChat: React.FC<TeamChatProps> = ({
   const [fullScreenImageUri, setFullScreenImageUri] = React.useState<
     string | null
   >(null);
+  const [editingMessage, setEditingMessage] =
+    React.useState<ChatMessage | null>(null);
+  const [editText, setEditText] = React.useState("");
 
   const senderIdsKey = React.useMemo(
     () =>
@@ -429,6 +434,73 @@ const TeamChat: React.FC<TeamChatProps> = ({
     return senderNames[msg.senderId] || msg.senderName || "?";
   };
 
+  const handleLongPressMessage = (message: ChatMessage) => {
+    if (message.senderId !== selfId) return;
+    const isText = message.type === "text";
+    const options: Array<{
+      text: string;
+      onPress?: () => void;
+      style?: "cancel" | "destructive";
+    }> = [
+      {
+        text: "Supprimer",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await deleteTeamMessage(message.id);
+            setMessages((prev) => prev.filter((m) => m.id !== message.id));
+          } catch (e) {
+            Alert.alert(
+              "Erreur",
+              (e as Error)?.message || "Impossible de supprimer",
+            );
+          }
+        },
+      },
+      { text: "Annuler", style: "cancel" },
+    ];
+    if (isText) {
+      options.unshift({
+        text: "Modifier",
+        onPress: () => {
+          setEditText(message.content);
+          setEditingMessage(message);
+        },
+      });
+    }
+    Alert.alert("Message", "Que voulez-vous faire ?", options);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingMessage || !editText.trim()) {
+      setEditingMessage(null);
+      setEditText("");
+      return;
+    }
+    try {
+      const row = await updateTeamMessage(editingMessage.id, editText.trim());
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === editingMessage.id
+            ? {
+                ...m,
+                content: row.content,
+                timestamp: new Date(row.created_at).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
+              }
+            : m,
+        ),
+      );
+    } catch (e) {
+      Alert.alert("Erreur", (e as Error)?.message || "Impossible de modifier");
+    } finally {
+      setEditingMessage(null);
+      setEditText("");
+    }
+  };
+
   const renderMessage = (message: ChatMessage, index: number) => {
     const isCurrentUser = message.senderId === selfId;
     const previousMessage = index > 0 ? messages[index - 1] : null;
@@ -476,13 +548,15 @@ const TeamChat: React.FC<TeamChatProps> = ({
               {displayName}
             </Text>
           )}
-          <View
+          <Pressable
             style={[
               styles.messageBubble,
               isCurrentUser
                 ? styles.messageBubbleRight
                 : styles.messageBubbleLeft,
             ]}
+            onLongPress={() => handleLongPressMessage(message)}
+            delayLongPress={400}
           >
             {isAudio ? (
               <Pressable
@@ -508,6 +582,8 @@ const TeamChat: React.FC<TeamChatProps> = ({
                 onPress={() =>
                   setFullScreenImageUri(resolveImageUrl(imageData.url))
                 }
+                onLongPress={() => handleLongPressMessage(message)}
+                delayLongPress={400}
               >
                 <Image
                   source={{ uri: resolveImageUrl(imageData.url) }}
@@ -521,7 +597,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
             ) : (
               <Text style={styles.messageText}>{message.content}</Text>
             )}
-          </View>
+          </Pressable>
         </View>
         {isCurrentUser && showAvatar ? (
           <View style={styles.avatarContainer}>
@@ -584,6 +660,60 @@ const TeamChat: React.FC<TeamChatProps> = ({
               <Ionicons name="close" size={28} color={Color.colorWhite} />
             </Pressable>
           </View>
+        </Pressable>
+      </Modal>
+      <Modal
+        visible={!!editingMessage}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          setEditingMessage(null);
+          setEditText("");
+        }}
+      >
+        <Pressable
+          style={styles.fullScreenOverlay}
+          onPress={() => {
+            setEditingMessage(null);
+            setEditText("");
+          }}
+        >
+          <Pressable
+            style={styles.editModalContent}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text style={styles.editModalTitle}>Modifier le message</Text>
+            <TextInput
+              style={styles.editModalInput}
+              value={editText}
+              onChangeText={setEditText}
+              placeholder="Message..."
+              placeholderTextColor={Color.colorGray500}
+              multiline
+              autoFocus
+            />
+            <View style={styles.editModalButtons}>
+              <Pressable
+                style={styles.editModalButtonCancel}
+                onPress={() => {
+                  setEditingMessage(null);
+                  setEditText("");
+                }}
+              >
+                <Text style={styles.editModalButtonCancelText}>Annuler</Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.editModalButtonSave,
+                  !editText.trim() && styles.editModalButtonDisabled,
+                ]}
+                onPress={handleSaveEdit}
+                disabled={!editText.trim()}
+              >
+                <Text style={styles.editModalButtonSaveText}>Enregistrer</Text>
+              </Pressable>
+            </View>
+          </Pressable>
         </Pressable>
       </Modal>
       <View style={styles.inputContainer}>
@@ -852,6 +982,57 @@ const styles = StyleSheet.create({
     padding: 8,
     backgroundColor: "rgba(0,0,0,0.5)",
     borderRadius: 24,
+  },
+  editModalContent: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: Border.br_20,
+    padding: Padding.padding_24,
+    margin: 24,
+    minWidth: 280,
+  },
+  editModalTitle: {
+    fontSize: FontSize.fs_16,
+    fontFamily: FontFamily.interSemiBold,
+    color: Color.colorWhite,
+    marginBottom: Padding.padding_12,
+  },
+  editModalInput: {
+    backgroundColor: Color.colorGray400,
+    borderRadius: Border.br_20,
+    padding: Padding.padding_12,
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorWhite,
+    minHeight: 80,
+    marginBottom: Padding.padding_16,
+  },
+  editModalButtons: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: Padding.padding_8,
+  },
+  editModalButtonCancel: {
+    padding: Padding.padding_10,
+    paddingHorizontal: Padding.padding_16,
+  },
+  editModalButtonCancelText: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+  },
+  editModalButtonSave: {
+    padding: Padding.padding_10,
+    paddingHorizontal: Padding.padding_16,
+    backgroundColor: Color.colorCrimson,
+    borderRadius: Border.br_20,
+  },
+  editModalButtonDisabled: {
+    opacity: 0.5,
+  },
+  editModalButtonSaveText: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interSemiBold,
+    color: Color.colorWhite,
   },
 });
 

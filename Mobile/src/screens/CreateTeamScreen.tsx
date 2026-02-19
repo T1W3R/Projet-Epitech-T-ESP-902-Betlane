@@ -22,6 +22,9 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
 import { useAuth } from "../store/auth/AuthContext";
 import { createTeam } from "../services/teamService";
+import { useF1SeasonData } from "../hooks/useF1SeasonData";
+import { getTeamLogoSource } from "../utils/teamLogos";
+import type { Team } from "../../src/data/mockData";
 
 type LogoOption = {
   id: string;
@@ -29,61 +32,34 @@ type LogoOption = {
   source: any;
 };
 
-const logos: LogoOption[] = [
-  {
-    id: "alpine",
-    label: "Alpine",
-    source: require("../../assets/logo/alpine.png"),
-  },
-  {
-    id: "aston_martin",
-    label: "Aston Martin",
-    source: require("../../assets/logo/aston_martin.png"),
-  },
-  {
-    id: "ferrari",
-    label: "Ferrari",
-    source: require("../../assets/logo/ferrari.png"),
-  },
+const FALLBACK_LOGOS: LogoOption[] = [
+  { id: "alpine", label: "Alpine", source: require("../../assets/logo/alpine.png") },
+  { id: "aston_martin", label: "Aston Martin", source: require("../../assets/logo/aston_martin.png") },
+  { id: "ferrari", label: "Ferrari", source: require("../../assets/logo/ferrari.png") },
   { id: "haas", label: "Haas", source: require("../../assets/logo/haas.png") },
-  {
-    id: "mclaren",
-    label: "McLaren",
-    source: require("../../assets/logo/mclaren.png"),
-  },
-  {
-    id: "mercedes",
-    label: "Mercedes",
-    source: require("../../assets/logo/mercedes.png"),
-  },
-  {
-    id: "racing_bulls",
-    label: "Racing Bulls",
-    source: require("../../assets/logo/racing_bulls.png"),
-  },
-  {
-    id: "redbull",
-    label: "Red Bull",
-    source: require("../../assets/logo/redbull.png"),
-  },
-  {
-    id: "cadillac",
-    label: "Cadillac",
-    source: require("../../assets/logo/cadillac.png"),
-  },
-  {
-    id: "audi",
-    label: "Audi",
-    source: require("../../assets/logo/audi.png"),
-  },
-  {
-    id: "williams",
-    label: "Williams",
-    source: require("../../assets/logo/williams.png"),
-  },
+  { id: "mclaren", label: "McLaren", source: require("../../assets/logo/mclaren.png") },
+  { id: "mercedes", label: "Mercedes", source: require("../../assets/logo/mercedes.png") },
+  { id: "rb", label: "Racing Bulls", source: require("../../assets/logo/racing_bulls.png") },
+  { id: "red_bull", label: "Red Bull", source: require("../../assets/logo/redbull.png") },
+  { id: "sauber", label: "Sauber", source: require("../../assets/logo/cadillac.png") },
+  { id: "williams", label: "Williams", source: require("../../assets/logo/williams.png") },
 ];
 
 const CreateTeamScreen = () => {
+  const { teams } = useF1SeasonData();
+  const logos: LogoOption[] = React.useMemo(() => {
+    if (teams && teams.length > 0) {
+      return teams
+        .map((t: Team) => ({
+          id: t.id,
+          label: t.name,
+          source: getTeamLogoSource(t.id),
+        }))
+        .filter((l: LogoOption) => l.source != null) as LogoOption[];
+    }
+    return FALLBACK_LOGOS;
+  }, [teams]);
+
   const [name, setName] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [isOpenGroup, setIsOpenGroup] = React.useState(true);
@@ -220,7 +196,7 @@ const styles = StyleSheet.create({
   },
   container: {
     paddingHorizontal: 16,
-    paddingTop: 125,
+    paddingTop: 0,
     paddingBottom: 40,
   },
   title: {

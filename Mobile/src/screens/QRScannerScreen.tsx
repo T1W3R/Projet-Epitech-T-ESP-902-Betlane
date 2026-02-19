@@ -1,11 +1,5 @@
 import * as React from "react";
-import {
-  StyleSheet,
-  View,
-  Text,
-  Pressable,
-  Alert,
-} from "react-native";
+import { StyleSheet, View, Text, Pressable, Alert } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -42,7 +36,10 @@ const QRScannerScreen = () => {
       }
 
       if (!user?.id) {
-        Alert.alert("Erreur", "Vous devez être connecté pour rejoindre un groupe.");
+        Alert.alert(
+          "Erreur",
+          "Vous devez être connecté pour rejoindre un groupe.",
+        );
         setScanned(false);
         return;
       }
@@ -60,12 +57,12 @@ const QRScannerScreen = () => {
       } catch (e) {
         Alert.alert(
           "Erreur",
-          (e as Error)?.message || "Impossible de rejoindre le groupe."
+          (e as Error)?.message || "Impossible de rejoindre le groupe.",
         );
         setScanned(false);
       }
     },
-    [scanned, user?.id, navigation]
+    [scanned, user?.id, navigation],
   );
 
   if (!permission) {
@@ -145,7 +142,7 @@ const styles = StyleSheet.create({
     backgroundColor: Color.colorGray100,
   },
   title: {
-    fontSize: FontSize.fs_20,
+    fontSize: FontSize.fs_26,
     fontFamily: FontFamily.ntfGrantBold,
     color: Color.colorWhite,
   },

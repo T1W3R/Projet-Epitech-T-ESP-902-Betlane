@@ -16,7 +16,8 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { useHeaderHeight } from "../utils/responsive";
-import { Race, allRaces } from "../../src/data/mockData";
+import { Race } from "../../src/data/mockData";
+import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import { ChevronDown } from "lucide-react-native";
 
 interface RaceDropdownProps {
@@ -30,6 +31,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
   selectedRace,
   onRaceSelect,
 }) => {
+  const { allRaces } = useF1SeasonData();
   const headerHeight = useHeaderHeight();
   const [isVisible, setIsVisible] = React.useState(false);
   const [modalVisible, setModalVisible] = React.useState(false);
@@ -213,7 +215,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dropdownText: {
-    fontSize: FontSize.fs_26,
+    fontSize: FontSize.fs_20,
     fontFamily: FontFamily.ntfGrantBold,
     color: Color.colorWhite,
     fontWeight: "600",
@@ -261,9 +263,11 @@ const styles = StyleSheet.create({
     backgroundColor: Color.colorGray200,
   },
   raceItemText: {
-    fontSize: FontSize.fs_24,
+    fontSize: FontSize.fs_17,
     color: Color.colorWhite,
     fontFamily: FontFamily.ntfGrantBold,
+    alignSelf: "center",
+    textAlign: "center",
   },
   selectedRaceItemText: {
     color: Color.colorGold,

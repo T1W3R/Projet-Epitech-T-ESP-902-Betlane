@@ -15,13 +15,12 @@ import RaceStatusCard from "../components/RaceStatusCard";
 import LiveLeaderboard from "../components/LiveLeaderboard";
 import BottomNavigation from "../components/BottomNavigation";
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
-import { useHeaderHeight } from "../utils/responsive";
 import {
   currentRace,
   raceLeaderboard,
-  allRaces,
   Race,
 } from "../../src/data/mockData";
+import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import RaceDropdown from "../components/RaceDropdown";
 import { useAppSelector } from "../store";
 import { useGetLiveRaceDataQuery } from "../services/f1Api";
@@ -46,18 +45,8 @@ const testStatuses: Array<{
   { status: "checkered", reason: "Course terminée" },
 ];
 
-// Fonction helper pour trouver la prochaine course à venir
-const findNextRace = (): Race => {
-  const now = new Date();
-  const nextRace = allRaces.find((race) => {
-    const raceDate = new Date(race.date);
-    return raceDate > now;
-  });
-  // Si aucune course à venir, retourne la dernière course
-  return nextRace || allRaces[allRaces.length - 1] || currentRace;
-};
-
 const RaceScreen = () => {
+  const { allRaces, getNextRace } = useF1SeasonData();
   const localMockRef = React.useRef<LiveRaceData>({
     race: {
       id: "local-mock",
@@ -122,22 +111,19 @@ const RaceScreen = () => {
     if (anyErr?.error) return String(anyErr.error);
     return "Erreur";
   }, [error]);
-  const [selectedRace, setSelectedRace] = React.useState(() => findNextRace());
+  const [selectedRace, setSelectedRace] = React.useState<Race>(currentRace);
+  React.useEffect(() => {
+    if (allRaces.length > 0) {
+      setSelectedRace(getNextRace());
+    }
+  }, [allRaces.length, getNextRace]);
   const [testResult, setTestResult] = React.useState<string | null>(null);
   const [testing, setTesting] = React.useState(false);
   const [testMode, setTestMode] = React.useState(false);
   const [testStatusIndex, setTestStatusIndex] = React.useState(0);
   const betting = useBetting(currentRace.id);
   const [placing, setPlacing] = React.useState<string | null>(null);
-  const headerHeight = useHeaderHeight();
 
-  const getNextRace = React.useMemo(() => {
-    const now = new Date();
-    return allRaces.find((race) => {
-      const raceDate = new Date(race.date);
-      return raceDate > now;
-    });
-  }, []);
 
   const testRaceData = React.useMemo(() => {
     if (testMode && testStatuses[testStatusIndex]) {
@@ -220,16 +206,16 @@ const RaceScreen = () => {
         style={styles.homeScreen}
         contentContainerStyle={[
           styles.homeScreenScrollViewContent,
-          { paddingTop: headerHeight + 12 },
+          { paddingTop: 12 },
         ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={Color.colorGray100}
-            colors={[Color.colorGray100]}
-            progressBackgroundColor={Color.colorGray100}
-            progressViewOffset={headerHeight}
+            tintColor="transparent"
+            colors={["transparent"]}
+            progressBackgroundColor="transparent"
+            progressViewOffset={0}
           />
         }
       >
@@ -251,15 +237,17 @@ const RaceScreen = () => {
               </View>
             ) : null}
 
-            {!displayData && getNextRace && !testMode && !loading && (
+            {!displayData && !testMode && !loading && (() => {
+              const next = getNextRace();
+              return next ? (
               <View style={styles.nextRaceCard}>
                 <Text style={styles.nextRaceTitle}>📅 Prochaine course</Text>
-                <Text style={styles.nextRaceName}>{getNextRace.name}</Text>
+                <Text style={styles.nextRaceName}>{next.name}</Text>
                 <Text style={styles.nextRaceDetails}>
-                  {getNextRace.circuit} • {getNextRace.country}
+                  {next.circuit} • {next.country}
                 </Text>
                 <Text style={styles.nextRaceDate}>
-                  {new Date(getNextRace.date).toLocaleDateString("fr-FR", {
+                  {new Date(next.date).toLocaleDateString("fr-FR", {
                     weekday: "long",
                     year: "numeric",
                     month: "long",
@@ -267,7 +255,8 @@ const RaceScreen = () => {
                   })}
                 </Text>
               </View>
-            )}
+            ) : null;
+            })()}
             <RaceInfoCard
               race={selectedRace}
               currentLap={isLiveRace ? displayData?.currentLap : undefined}

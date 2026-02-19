@@ -14,32 +14,51 @@ import {
 } from "../../GlobalStyles";
 import { Race } from "../../src/data/mockData";
 
-// Mapping des pays vers leurs émojis de drapeau
+// Mapping des pays vers leurs émojis de drapeau (FR + EN pour API f1api.dev)
 const countryFlags: Record<string, string> = {
-  "Bahreïn": "🇧🇭",
+  Bahreïn: "🇧🇭",
+  Bahrain: "🇧🇭",
   "Arabie Saoudite": "🇸🇦",
   "Arabie saoudite": "🇸🇦",
-  "Australie": "🇦🇺",
-  "Japon": "🇯🇵",
-  "Chine": "🇨🇳",
+  "Saudi Arabia": "🇸🇦",
+  Australie: "🇦🇺",
+  Australia: "🇦🇺",
+  Japon: "🇯🇵",
+  Japan: "🇯🇵",
+  Chine: "🇨🇳",
+  China: "🇨🇳",
   "États-Unis": "🇺🇸",
-  "Italie": "🇮🇹",
-  "Monaco": "🇲🇨",
-  "Canada": "🇨🇦",
-  "Espagne": "🇪🇸",
-  "Autriche": "🇦🇹",
+  "United States": "🇺🇸",
+  Italie: "🇮🇹",
+  Italy: "🇮🇹",
+  Monaco: "🇲🇨",
+  Canada: "🇨🇦",
+  Espagne: "🇪🇸",
+  Spain: "🇪🇸",
+  Autriche: "🇦🇹",
+  Austria: "🇦🇹",
   "Grande-Bretagne": "🇬🇧",
   "Royaume-Uni": "🇬🇧",
-  "Hongrie": "🇭🇺",
-  "Belgique": "🇧🇪",
+  "Great Britain": "🇬🇧",
+  Hongrie: "🇭🇺",
+  Hungary: "🇭🇺",
+  Belgique: "🇧🇪",
+  Belgium: "🇧🇪",
   "Pays-Bas": "🇳🇱",
-  "Azerbaïdjan": "🇦🇿",
-  "Singapour": "🇸🇬",
-  "Mexique": "🇲🇽",
-  "Brésil": "🇧🇷",
-  "Qatar": "🇶🇦",
+  Netherlands: "🇳🇱",
+  Azerbaïdjan: "🇦🇿",
+  Azerbaijan: "🇦🇿",
+  Singapour: "🇸🇬",
+  Singapore: "🇸🇬",
+  Mexique: "🇲🇽",
+  Mexico: "🇲🇽",
+  Brésil: "🇧🇷",
+  Brazil: "🇧🇷",
+  Qatar: "🇶🇦",
   "Émirats Arabes Unis": "🇦🇪",
   "Émirats arabes unis": "🇦🇪",
+  "United Arab Emirates": "🇦🇪",
+  Switzerland: "🇨🇭",
 };
 
 interface RaceInfoCardProps {
@@ -74,18 +93,18 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
     circuitInfo?.circuitName || circuitInfo?.location || race.circuit;
   const displayCountry = race.country;
   const countryFlag = countryFlags[race.country] || "🏁";
-  
+
   // Utilise totalLaps si disponible (pour les courses en direct), sinon utilise race.laps
   const displayLaps = totalLaps || race.laps;
   const displayDistance = race.distance > 0 ? race.distance : 305.9;
   const lapDistance = displayLaps > 0 ? displayDistance / displayLaps : 4.308;
-  
+
   // Utilise l'image du circuit ou une image par défaut
-  const defaultCircuitImage = require("../../assets/path4169.svg");
-  const circuitImageSource = race.circuitImage 
-    ? (typeof race.circuitImage === 'string' 
-        ? { uri: race.circuitImage } 
-        : race.circuitImage)
+  const defaultCircuitImage = require("../../assets/circuit/monza.png");
+  const circuitImageSource = race.circuitImage
+    ? typeof race.circuitImage === "string"
+      ? { uri: race.circuitImage }
+      : race.circuitImage
     : defaultCircuitImage;
 
   return (
@@ -96,10 +115,17 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
           <Image
             style={styles.image17Icon}
             contentFit="cover"
-            source={require("../../assets/image-171.png")}
+            source={require("../../assets/f1-logo.png")}
           />
         </View>
-        <Text style={[styles.race, styles.raceFlexBox]}>RACE</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={[styles.race, styles.raceFlexBox]}>RACE</Text>
+          {race.isSprintWeekend && (
+            <Text style={[styles.race, styles.raceFlexBox, { fontSize: 10, opacity: 0.9 }]}>
+              SPRINT
+            </Text>
+          )}
+        </View>
       </View>
       <View style={[styles.courseDetails, styles.courseLayout]}>
         <View style={[styles.courseDetailsChild, styles.courseLayout]} />
@@ -110,7 +136,13 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
           <View style={styles.nooflaps}>
             <View style={styles.nooflaps2}>
               <View style={[styles.lapsContainer, styles.containerSpaceBlock]}>
-                <Text style={[styles.noOfLaps, styles.noOfLapsTypo, styles.boldText]}>
+                <Text
+                  style={[
+                    styles.noOfLaps,
+                    styles.noOfLapsTypo,
+                    styles.boldText,
+                  ]}
+                >
                   No. of laps
                 </Text>
               </View>
@@ -123,7 +155,9 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
             <View
               style={[styles.distanceContainer, styles.containerSpaceBlock]}
             >
-              <Text style={[styles.raceDistance, styles.km2Layout, styles.boldText]}>
+              <Text
+                style={[styles.raceDistance, styles.km2Layout, styles.boldText]}
+              >
                 Race distance
               </Text>
             </View>
@@ -159,6 +193,7 @@ const styles = StyleSheet.create({
   },
   frameChildLayout: {
     backgroundColor: Color.colorGray200,
+    alignItems: "center",
     borderTopRightRadius: Border.br_20,
     borderTopLeftRadius: Border.br_20,
     height: 55,
@@ -209,7 +244,6 @@ const styles = StyleSheet.create({
   },
   rectangleParent: {
     paddingLeft: Padding.padding_24,
-    paddingTop: Padding.padding_15,
     paddingRight: Padding.padding_18,
     paddingBottom: 5,
     gap: 10,
@@ -318,7 +352,7 @@ const styles = StyleSheet.create({
     height: 150,
     width: 200,
     right: -170,
-    bottom: -50,
+    top: -45,
     position: "absolute",
     zIndex: 2,
     color: Color.colorWhite,
@@ -345,7 +379,7 @@ const styles = StyleSheet.create({
   },
   flagEmoji: {
     fontSize: 27,
-    zIndex: 99, 
+    zIndex: 99,
     height: 35,
   },
   circuitName: {

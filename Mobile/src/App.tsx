@@ -16,7 +16,7 @@ import JoinTeamScreen from "./screens/JoinTeamScreen";
 import StatsScreen from "./screens/StatsScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import { TabParamList, RootStackParamList } from "./types";
-import { View, StatusBar } from "react-native";
+import { View, StatusBar, StyleSheet, ActivityIndicator } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./store/auth/AuthContext";
 import LoginScreen from "./screens/LoginScreen";
@@ -24,6 +24,15 @@ import SignupScreen from "./screens/SignupScreen";
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const loadingStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#0b0c12",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+});
 
 const App = () => {
   const [isLoading, setIsLoading] = React.useState(true);
@@ -44,7 +53,11 @@ const App = () => {
   }, [error]);
 
   if (!fontsLoaded && !error) {
-    return null;
+    return (
+      <View style={loadingStyles.container}>
+        <ActivityIndicator size="large" color="#ffd000" />
+      </View>
+    );
   }
 
   if (isLoading) {
@@ -95,7 +108,12 @@ const App = () => {
 
   function RootNavigator() {
     const { user, loading: authLoading } = useAuth();
-    if (authLoading) return <View style={{ flex: 1 }} />;
+    if (authLoading)
+      return (
+        <View style={loadingStyles.container}>
+          <ActivityIndicator size="large" color="#ffd000" />
+        </View>
+      );
     return user ? <AuthedApp /> : <UnauthedApp />;
   }
 

@@ -651,6 +651,103 @@ app.put("/data/:table", authMiddleware, async (req, res) => {
   }
 });
 
+app.patch("/data/:table", authMiddleware, async (req, res) => {
+  const { table } = req.params;
+  const { data, filters } = req.body || {};
+  const userId = (req as any).userId;
+  
+  if (!data || !filters?.length) {
+    return res.status(400).json({ error: "data and filters required" });
+  }
+  
+  const client = await pool.connect();
+  
+  try {
+    await client.query(`SET app.current_user_id = '${userId}'`);
+    
+    const keys = Object.keys(data).filter((k) => k !== "id" && k !== "user_id" && k !== "team_id" && k !== "created_at");
+    if (keys.length === 0) {
+      return res.status(400).json({ error: "No updatable fields" });
+    }
+    
+    const setClause = keys.map((k, i) => `${k} = $${i + 1}`).join(", ");
+    const values: unknown[] = keys.map((k) => data[k]);
+    const whereParts: string[] = [];
+    let idx = values.length + 1;
+    for (const f of filters) {
+      if (f.operator === "eq") {
+        whereParts.push(`${f.column} = $${idx++}`);
+        values.push(f.value);
+      }
+    }
+    if (whereParts.length === 0) {
+      return res.status(400).json({ error: "Invalid filters" });
+    }
+    
+    if (table === "team_messages") {
+      whereParts.push(`user_id = $${idx++}`);
+      values.push(userId);
+    }
+    
+    const result = await client.query(
+      `UPDATE public.${table} SET ${setClause} WHERE ${whereParts.join(" AND ")} RETURNING *`,
+      values
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Not found or forbidden" });
+    }
+    res.json(result.rows[0]);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.delete("/data/:table", authMiddleware, async (req, res) => {
+  const { table } = req.params;
+  const { filters } = req.body || {};
+  const userId = (req as any).userId;
+  
+  if (!filters?.length) {
+    return res.status(400).json({ error: "filters required" });
+  }
+  
+  const client = await pool.connect();
+  
+  try {
+    await client.query(`SET app.current_user_id = '${userId}'`);
+    
+    const whereParts: string[] = [];
+    const values: unknown[] = [];
+    let idx = 1;
+    for (const f of filters) {
+      if (f.operator === "eq") {
+        whereParts.push(`${f.column} = $${idx++}`);
+        values.push(f.value);
+      }
+    }
+    if (whereParts.length === 0) {
+      return res.status(400).json({ error: "Invalid filters" });
+    }
+    
+    if (table === "team_messages") {
+      whereParts.push(`user_id = $${idx++}`);
+      values.push(userId);
+    }
+    
+    const result = await client.query(
+      `DELETE FROM public.${table} WHERE ${whereParts.join(" AND ")} RETURNING *`,
+      values
+    );
+    res.json({ deleted: result.rowCount || 0 });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log(`API server running on http://localhost:${PORT}`);
