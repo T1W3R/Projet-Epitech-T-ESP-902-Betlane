@@ -7,6 +7,18 @@ export interface Team {
   members: number;
 }
 
+/** Étapes du weekend F1 sur lesquelles on peut parier */
+export type RaceStage =
+  | "sprint_qualifying"
+  | "sprint"
+  | "qualifying"
+  | "race";
+
+export interface RaceStageSchedule {
+  date: string;
+  time?: string;
+}
+
 export interface Race {
   id: string;
   name: string;
@@ -21,6 +33,13 @@ export interface Race {
   circuitImage?: string | number;
   /** Indique si le weekend inclut un Sprint (SQ + Sprint) */
   isSprintWeekend?: boolean;
+  /** Dates des étapes pour déterminer la prochaine et les paris */
+  schedule?: {
+    sprintQualifying?: RaceStageSchedule;
+    sprint?: RaceStageSchedule;
+    qualifying?: RaceStageSchedule;
+    race: RaceStageSchedule;
+  };
 }
 
 export interface Driver {

@@ -7,6 +7,7 @@ import {
   Pressable,
   Alert,
   Modal,
+  ActivityIndicator,
 } from "react-native";
 import { Image } from "expo-image";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -198,8 +199,9 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     Record<string, QualifyingDriver[]>
   >({});
   const [showSaveButton, setShowSaveButton] = React.useState<boolean>(false);
+  /** Type de pari choisi : un seul à la fois (Vainqueur, Top 3, ou Top 10) */
   const [marketTypeOverride, setMarketTypeOverride] = React.useState<
-    "winner" | "podium" | "top10" | null
+    "winner" | "podium" | "top10"
   >("winner");
   const [oddsByDriver, setOddsByDriver] = React.useState<
     Record<string, number>
@@ -209,9 +211,10 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   const [modalSelectionIds, setModalSelectionIds] = React.useState<Set<string>>(
     new Set(),
   );
+  const [rankingLoading, setRankingLoading] = React.useState(true);
 
   const getCurrentBetKey = () => {
-    return `${selectedCategory}-${selectedBet}`;
+    return `${selectedCategory}-${selectedBet}-${nextStage ?? "race"}`;
   };
 
   React.useEffect(() => {
@@ -274,9 +277,31 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     }
   }, [rankedDrivers, selectedCategory, selectedBet, savedRankings]);
 
-  const { getNextRace, teams: hookTeams } = useF1SeasonData();
+  const { getNextRace, getNextStage, STAGE_LABELS, teams: hookTeams } =
+    useF1SeasonData();
   const nextRace = React.useMemo(() => getNextRace(), [getNextRace]);
+  const nextStage = React.useMemo(
+    () => getNextStage(nextRace),
+    [getNextRace, getNextStage]
+  );
+  const canBet = nextStage !== null;
   const teams = teamsProp ?? hookTeams ?? [];
+
+  /** Au chargement : si l'utilisateur a déjà un pari sur cette étape, sélectionner le bon type (Vainqueur/Top 3/Top 10) */
+  React.useEffect(() => {
+    if (!teamId || !nextStage || selectedCategory !== "race") return;
+    let active = true;
+    getPrediction(teamId, nextRace.id, nextStage).then((pred) => {
+      if (!active || !pred) return;
+      const t = pred.type as "winner" | "podium" | "top10";
+      if (t === "winner" || t === "podium" || t === "top10") {
+        setMarketTypeOverride(t);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [teamId, nextRace.id, nextStage, selectedCategory]);
 
   const currentCategory = betCategories.find(
     (cat) => cat.id === selectedCategory,
@@ -285,7 +310,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     (bet) => bet.id === selectedBet,
   );
 
-  const typeForCurrent = React.useMemo(() => {
+  const typeForCurrent = React.useMemo((): "winner" | "podium" | "top10" | null => {
     if (marketTypeOverride) return marketTypeOverride;
     if (selectedBet === "gp-winner") return "winner" as const;
     if (selectedBet === "podium") return "podium" as const;
@@ -306,10 +331,17 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         ? rankedDrivers.slice(0, currentBet.maxItems)
         : rankedDrivers;
     const selectionIds = toPick.map((d) => d.id);
+    if (!nextStage) return;
     try {
-      await savePrediction(teamId, nextRace.id, type, selectionIds);
-      if (type === "winner" || type === "top10") {
-        await saveTeamPrediction(teamId, nextRace.id, type, selectionIds);
+      await savePrediction(teamId, nextRace.id, nextStage, type, selectionIds);
+      if (type === "winner" || type === "podium" || type === "top10") {
+        await saveTeamPrediction(
+          teamId,
+          nextRace.id,
+          nextStage,
+          type,
+          selectionIds
+        );
       }
       Alert.alert("Paris", "Prédiction enregistrée.");
     } catch (e: any) {
@@ -328,10 +360,17 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         ? rankedDrivers.slice(0, currentBet.maxItems)
         : rankedDrivers;
     const selectionIds = toPick.map((d) => d.id);
+    if (!nextStage) return;
     try {
-      await savePrediction(teamId, nextRace.id, type, selectionIds);
-      if (type === "winner" || type === "top10") {
-        await saveTeamPrediction(teamId, nextRace.id, type, selectionIds);
+      await savePrediction(teamId, nextRace.id, nextStage, type, selectionIds);
+      if (type === "winner" || type === "podium" || type === "top10") {
+        await saveTeamPrediction(
+          teamId,
+          nextRace.id,
+          nextStage,
+          type,
+          selectionIds
+        );
       }
       Alert.alert("Paris", "Prédiction enregistrée.");
     } catch (e: any) {
@@ -341,46 +380,74 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
 
   React.useEffect(() => {
     const betKey = getCurrentBetKey();
+    const type = typeForCurrent;
     let active = true;
-    if (!teamId) return;
+    if (!teamId) {
+      setRankingLoading(false);
+      return;
+    }
+    if (type !== "winner" && type !== "podium" && type !== "top10") {
+      setRankingLoading(true);
+    }
     getTeamRanking(teamId, betKey).then((ids) => {
-      if (!active || !ids) return;
+      if (!active) return;
+      if (type !== "winner" && type !== "podium" && type !== "top10") {
+        setRankingLoading(false);
+      }
+      if (!ids) return;
       const pool = allDrivers || drivers;
       const mapped = ids
         .map((id) => pool.find((d) => d.id === id))
         .filter(Boolean) as QualifyingDriver[];
       if (mapped.length > 0) {
         setSavedRankings((prev) => ({ ...prev, [betKey]: mapped }));
-        setRankedDrivers(mapped);
+        if (type !== "winner" && type !== "podium" && type !== "top10") {
+          setRankedDrivers(mapped);
+        }
       }
     });
     return () => {
       active = false;
     };
-  }, [teamId, selectedCategory, selectedBet]);
+  }, [teamId, selectedCategory, selectedBet, nextStage, typeForCurrent, allDrivers, drivers]);
 
   React.useEffect(() => {
     let active = true;
     const type = typeForCurrent;
-    if (!type) return;
+    if (!type || !teamId) {
+      setRankingLoading(false);
+      return;
+    }
+    const pool = allDrivers || drivers;
+    if (!pool || pool.length === 0) {
+      setRankingLoading(false);
+      return;
+    }
+    setRankingLoading(true);
     (async () => {
-      const pred =
-        type === "winner" || type === "top10"
-          ? await getTeamPrediction(teamId, nextRace.id, type)
-          : await getPrediction(teamId, nextRace.id, type);
-      if (!active || !pred) return;
-      const pool = allDrivers || drivers;
-      const mapped = pred.selections
-        .map((id) => pool.find((d) => d.id === id))
-        .filter(Boolean) as QualifyingDriver[];
-      if (mapped.length > 0) setRankedDrivers(mapped);
-      const odds = (pred as any).odds || {};
-      setOddsByDriver(odds as Record<string, number>);
+      try {
+        const stage = nextStage ?? "race";
+        const pred =
+          type === "winner" || type === "podium" || type === "top10"
+            ? await getTeamPrediction(teamId, nextRace.id, stage)
+            : await getPrediction(teamId, nextRace.id, stage);
+        if (!active) return;
+        if (pred) {
+          const mapped = pred.selections
+            .map((id) => pool.find((d) => d.id === id))
+            .filter(Boolean) as QualifyingDriver[];
+          if (mapped.length > 0) setRankedDrivers(mapped);
+          const odds = (pred as any).odds || {};
+          setOddsByDriver(odds as Record<string, number>);
+        }
+      } finally {
+        if (active) setRankingLoading(false);
+      }
     })();
     return () => {
       active = false;
     };
-  }, [typeForCurrent, nextRace.id, teamId]);
+  }, [typeForCurrent, nextRace.id, nextStage, teamId, allDrivers, drivers]);
 
   const isSingleSelection =
     currentBet?.maxItems === 1 && !currentBet?.showTeams;
@@ -470,11 +537,37 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     const unselected = pool.filter((d) => !next.some((o) => o.id === d.id));
     setRankedDrivers([...next, ...unselected]);
     setSelectionModalVisible(false);
+    const type = typeForCurrent;
+    const betKey = getCurrentBetKey();
+    if (next.length > 0) {
+      const selectionIds = next.map((d) => d.id);
+      const onErr = (e: unknown) =>
+        Alert.alert(
+          "Erreur",
+          "Impossible d'enregistrer : " +
+            (e instanceof Error ? e.message : "erreur inconnue"),
+        );
+      if (teamId) {
+        saveTeamRanking(teamId, betKey, selectionIds).catch(onErr);
+      }
+        if (type && nextStage) {
+          savePrediction(teamId, nextRace.id, nextStage, type, selectionIds).catch(onErr);
+          if (type === "winner" || type === "podium" || type === "top10") {
+            saveTeamPrediction(teamId, nextRace.id, nextStage, type, selectionIds).catch(
+              onErr,
+            );
+          }
+        }
+    }
   }, [
     modalSelectionIds,
     selectedDrivers,
     allDriversPool,
     currentBet?.maxItems,
+    typeForCurrent,
+    teamId,
+    nextRace.id,
+    nextStage,
   ]);
 
   const toggleModalSelection = React.useCallback(
@@ -502,14 +595,17 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         const type = typeForCurrent;
         if (type) {
           const selectionIds = [selectedDriver.id];
-          savePrediction(teamId, nextRace.id, type, selectionIds).catch(
-            () => {},
-          );
-          if (type === "winner") {
+          if (nextStage) {
+            savePrediction(teamId, nextRace.id, nextStage, type, selectionIds).catch(
+              () => {},
+            );
+          }
+          if (type && nextStage && (type === "winner" || type === "podium" || type === "top10")) {
             saveTeamPrediction(
               teamId,
               nextRace.id,
-              "winner",
+              nextStage,
+              type,
               selectionIds,
             ).catch(() => {});
           }
@@ -661,11 +757,13 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
       <View style={styles.header}>
         <Text style={styles.title}>Classement : {nextRace.name}</Text>
         <Text style={styles.subtitle}>
-          {currentBet?.label || "Choisis un type de pari"}
+          {nextStage
+            ? `Pari sur la prochaine étape : ${STAGE_LABELS[nextStage]}`
+            : "Plus de paris disponibles pour ce weekend"}
         </Text>
       </View>
 
-      {currentCategory && (
+      {currentCategory?.id === "race" && canBet && (
         <View>
           <View style={styles.marketChipsRow}>
             <Pressable
@@ -673,11 +771,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                 styles.marketChip,
                 marketTypeOverride === "winner" && styles.marketChipActive,
               ]}
-              onPress={() =>
-                setMarketTypeOverride(
-                  marketTypeOverride === "winner" ? null : "winner",
-                )
-              }
+              onPress={() => setMarketTypeOverride("winner")}
             >
               <Text
                 style={[
@@ -692,13 +786,26 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             <Pressable
               style={[
                 styles.marketChip,
+                marketTypeOverride === "podium" && styles.marketChipActive,
+              ]}
+              onPress={() => setMarketTypeOverride("podium")}
+            >
+              <Text
+                style={[
+                  styles.marketChipText,
+                  marketTypeOverride === "podium" &&
+                    styles.marketChipTextActive,
+                ]}
+              >
+                Top 3
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.marketChip,
                 marketTypeOverride === "top10" && styles.marketChipActive,
               ]}
-              onPress={() =>
-                setMarketTypeOverride(
-                  marketTypeOverride === "top10" ? null : "top10",
-                )
-              }
+              onPress={() => setMarketTypeOverride("top10")}
             >
               <Text
                 style={[
@@ -729,7 +836,22 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
           ) : null}
         </View>
       )}
-      {displayItems.length > 0 || isMultipleSelection ? (
+      {!canBet && currentCategory?.id === "race" ? (
+        <View style={styles.closedBetsFull}>
+          <Ionicons name="lock-closed" size={48} color={Color.colorGray500} />
+          <Text style={styles.closedBetsFullText}>
+            Les paris sont fermés pour ce weekend
+          </Text>
+          <Text style={styles.closedBetsFullSubtext}>
+            Reviens pour parier sur le prochain Grand Prix
+          </Text>
+        </View>
+      ) : rankingLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={Color.colorGold} />
+          <Text style={styles.loadingText}>Chargement du classement...</Text>
+        </View>
+      ) : displayItems.length > 0 || isMultipleSelection ? (
         isSingleSelection ? (
           <ScrollView
             style={styles.selectionScrollView}
@@ -815,21 +937,36 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   );
                   setRankedDrivers([...data, ...unselected]);
                   const type = typeForCurrent;
-                  if (type) {
-                    const selectionIds = data.map((d) => d.id);
+                  const betKey = getCurrentBetKey();
+                  const selectionIds = data.map((d) => d.id);
+                  const onSaveErr = (e: unknown) => {
+                    Alert.alert(
+                      "Erreur",
+                      "Impossible d'enregistrer : " +
+                        (e instanceof Error ? e.message : "erreur inconnue"),
+                    );
+                  };
+                  if (teamId) {
+                    saveTeamRanking(teamId, betKey, selectionIds).catch(
+                      onSaveErr,
+                    );
+                  }
+                  if (type && nextStage) {
                     savePrediction(
                       teamId,
                       nextRace.id,
+                      nextStage,
                       type,
                       selectionIds,
-                    ).catch(() => {});
-                    if (type === "top10") {
+                    ).catch(onSaveErr);
+                    if (type === "winner" || type === "podium" || type === "top10") {
                       saveTeamPrediction(
                         teamId,
                         nextRace.id,
-                        "top10",
+                        nextStage,
+                        type,
                         selectionIds,
-                      ).catch(() => {});
+                      ).catch(onSaveErr);
                     }
                   }
                 }}
@@ -1002,9 +1139,11 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                 const selectionIds = (
                   currentBet?.showTeams ? rankedDrivers : rankedDrivers
                 ).map((d) => d.id);
-                savePrediction(teamId, nextRace.id, type, selectionIds).catch(
-                  () => {},
-                );
+                if (nextStage && type) {
+                  savePrediction(teamId, nextRace.id, nextStage, type, selectionIds).catch(
+                    () => {},
+                  );
+                }
               }
             }}
             keyExtractor={(item) => item.id}
@@ -1340,6 +1479,38 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: Border.br_6,
     marginRight: Padding.padding_8,
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Padding.padding_24,
+    gap: Padding.padding_16,
+  },
+  loadingText: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+  },
+  closedBetsFull: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: Padding.padding_24,
+    gap: Padding.padding_12,
+  },
+  closedBetsFullText: {
+    fontSize: FontSize.fs_16,
+    fontFamily: FontFamily.interSemiBold,
+    color: Color.colorGray500,
+    textAlign: "center",
+  },
+  closedBetsFullSubtext: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+    textAlign: "center",
+    opacity: 0.8,
   },
   emptyState: {
     flex: 1,

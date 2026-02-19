@@ -23,11 +23,13 @@ export async function saveTeamRanking(
   betKey: string,
   items: string[],
 ) {
-  const { error } = await db.from("team_rankings").upsert({
-    team_id: teamId,
-    bet_key: betKey,
-    items,
-    updated_at: new Date().toISOString(),
+  const { error } = await db.query<RankingRow>("/api/team-rankings", {
+    method: "POST",
+    body: JSON.stringify({
+      team_id: teamId,
+      bet_key: betKey,
+      items,
+    }),
   });
   if (error) throw new Error(error);
 }

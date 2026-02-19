@@ -1,10 +1,12 @@
 import { db } from "./dbClient";
+import type { RaceStage } from "../data/mockData";
 
 export type TeamPrediction = {
   id: string;
   team_id: string;
   race_id: string;
-  type: "winner" | "top10";
+  stage: RaceStage;
+  type: "winner" | "podium" | "top10";
   selections: string[];
   updated_at: string;
 };
@@ -14,6 +16,7 @@ export type UserPrediction = {
   user_id: string;
   team_id: string;
   race_id: string;
+  stage: RaceStage;
   type: "winner" | "podium" | "top10";
   selections: string[];
   odds?: Record<string, number> | null;
@@ -25,16 +28,21 @@ export type UserPrediction = {
 export async function savePrediction(
   teamId: string,
   raceId: string,
+  stage: RaceStage,
   type: UserPrediction["type"],
   selections: string[],
   odds?: Record<string, number>
 ): Promise<UserPrediction> {
-  const { data, error } = await db.rpc<UserPrediction>("save_prediction", {
-    p_team_id: teamId,
-    p_race_id: raceId,
-    p_type: type,
-    p_selections: selections,
-    p_odds: odds || null,
+  const { data, error } = await db.query<UserPrediction>("/api/user-predictions", {
+    method: "POST",
+    body: JSON.stringify({
+      team_id: teamId,
+      race_id: raceId,
+      stage,
+      type,
+      selections,
+      odds: odds || null,
+    }),
   });
   if (error) throw new Error(error);
   const row = data as any;
@@ -48,10 +56,10 @@ export async function savePrediction(
 export async function getPrediction(
   teamId: string,
   raceId: string,
-  type: UserPrediction["type"]
+  stage: RaceStage
 ): Promise<UserPrediction | null> {
   const { data, error } = await db.query<UserPrediction[]>(
-    `/data/user_predictions?team_id=eq.${teamId}&race_id=eq.${raceId}&type=eq.${type}&order=updated_at.desc&limit=1`
+    `/data/user_predictions?team_id=eq.${teamId}&race_id=eq.${raceId}&stage=eq.${stage}&order=updated_at.desc&limit=1`
   );
   if (error && !error.includes("not found")) throw new Error(error);
   if (!data || data.length === 0) return null;
@@ -62,18 +70,23 @@ export async function getPrediction(
   } as UserPrediction;
 }
 
-/** Sauvegarde la prédiction du groupe (winner ou top10) pour comparaison aux résultats. */
+/** Sauvegarde la prédiction du groupe (winner, podium ou top10) pour une étape. */
 export async function saveTeamPrediction(
   teamId: string,
   raceId: string,
-  type: "winner" | "top10",
+  stage: RaceStage,
+  type: "winner" | "podium" | "top10",
   selections: string[]
 ): Promise<TeamPrediction> {
-  const { data, error } = await db.rpc<TeamPrediction>("save_team_prediction", {
-    p_team_id: teamId,
-    p_race_id: raceId,
-    p_type: type,
-    p_selections: selections,
+  const { data, error } = await db.query<TeamPrediction>("/api/team-predictions", {
+    method: "POST",
+    body: JSON.stringify({
+      team_id: teamId,
+      race_id: raceId,
+      stage,
+      type,
+      selections,
+    }),
   });
   if (error) throw new Error(error);
   const row = data as any;
@@ -83,14 +96,14 @@ export async function saveTeamPrediction(
   } as TeamPrediction;
 }
 
-/** Récupère la prédiction du groupe pour une course. */
+/** Récupère la prédiction du groupe pour une étape. */
 export async function getTeamPrediction(
   teamId: string,
   raceId: string,
-  type: "winner" | "top10"
+  stage: RaceStage
 ): Promise<TeamPrediction | null> {
   const { data, error } = await db.query<TeamPrediction[]>(
-    `/data/team_predictions?team_id=eq.${teamId}&race_id=eq.${raceId}&type=eq.${type}&limit=1`
+    `/data/team_predictions?team_id=eq.${teamId}&race_id=eq.${raceId}&stage=eq.${stage}&order=updated_at.desc&limit=1`
   );
   if (error && !error.includes("not found")) throw new Error(error);
   if (!data || data.length === 0) return null;
