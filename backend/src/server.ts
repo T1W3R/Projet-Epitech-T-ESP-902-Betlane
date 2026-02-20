@@ -295,7 +295,12 @@ app.post("/auth/signin", async (req, res) => {
  *         required: true
  *         schema:
  *           type: string
- *         description: Name of the stored procedure (create_team, save_prediction, place_bet, settle_market)
+ *         description: |
+ *           Nom de la procédure stockée. Paris/prédictions :
+ *           - save_prediction (prédiction utilisateur : winner, podium, top10)
+ *           - save_team_prediction (prédiction groupe : winner, top10)
+ *           - save_team_ranking (classement sauvegardé par bet_key)
+ *           Autres : create_team, place_bet, settle_market
  *     requestBody:
  *       required: true
  *       content:
@@ -308,43 +313,43 @@ app.post("/auth/signin", async (req, res) => {
  *       401:
  *         description: Unauthorized
  */
+// Paramètre order pour les RPC connus (évite les problèmes de typage avec paramètres nommés)
+const RPC_PARAM_ORDER: Record<string, string[]> = {
+  save_team_prediction: ["p_team_id", "p_race_id", "p_type", "p_selections"],
+  save_prediction: ["p_team_id", "p_race_id", "p_type", "p_selections", "p_odds"],
+  save_team_ranking: ["p_team_id", "p_bet_key", "p_items"],
+};
+
 app.post("/rpc/:functionName", authMiddleware, async (req, res) => {
   const { functionName } = req.params;
   const userId = (req as any).userId;
   
-  // Use a dedicated client so SET persists for the function call
   const client = await pool.connect();
   
   try {
-    // Set user context for auth.uid()
     await client.query(`SET app.current_user_id = '${userId}'`);
     
-    const params = req.body;
+    const params = req.body || {};
     const paramKeys = Object.keys(params);
     
-    let query: string;
+    let result;
     if (paramKeys.length === 0) {
-      query = `SELECT * FROM public.${functionName}()`;
+      result = await client.query(`SELECT * FROM public.${functionName}()`);
     } else {
-      // Build function call with named parameters and inline escaped values
-      const callParams = paramKeys.map((k) => {
+      const order = RPC_PARAM_ORDER[functionName];
+      const keys = order && order.every((k) => k in params) ? order : paramKeys;
+      const values: unknown[] = [];
+      const placeholders = keys.map((_, i) => `$${i + 1}`).join(", ");
+      
+      for (const k of keys) {
         const val = params[k];
-        if (val === null || val === undefined) {
-          return `${k} => NULL`;
-        } else if (typeof val === "boolean") {
-          return `${k} => ${val}`;
-        } else if (typeof val === "number") {
-          return `${k} => ${val}`;
-        } else {
-          const escaped = String(val).replace(/'/g, "''");
-          return `${k} => '${escaped}'`;
-        }
-      }).join(", ");
-      query = `SELECT * FROM public.${functionName}(${callParams})`;
+        values.push(val === null || val === undefined ? null : val);
+      }
+      
+      const query = `SELECT * FROM public.${functionName}(${placeholders})`;
+      console.log("RPC Query:", query, "Values:", values.length);
+      result = await client.query(query, values);
     }
-    
-    console.log("RPC Query:", query);
-    const result = await client.query(query);
     
     res.json(result.rows[0] || result.rows);
   } catch (err: any) {
@@ -477,7 +482,9 @@ app.post("/upload/image", authMiddleware, (req, res, next) => {
  *         required: true
  *         schema:
  *           type: string
- *         description: Table name (profiles, teams, team_members, betting_markets, etc.)
+ *         description: |
+ *           Nom de la table. Paris : user_predictions, team_predictions, team_rankings.
+ *           Autres : profiles, teams, team_members, betting_markets, etc.
  *       - in: query
  *         name: select
  *         schema:
@@ -745,6 +752,154 @@ app.delete("/data/:table", authMiddleware, async (req, res) => {
     res.status(400).json({ error: err.message });
   } finally {
     client.release();
+  }
+});
+
+// ========== PARIS / PRÉDICTIONS (routes dédiées, contournent le RPC générique) ==========
+
+/**
+ * POST /api/user-predictions - Sauvegarder la prédiction utilisateur (winner, podium, top10)
+ * Body: { team_id, race_id, stage?, type, selections, odds? }
+ * stage: sprint_qualifying | sprint | qualifying | race (défaut: race)
+ */
+app.post("/api/user-predictions", authMiddleware, async (req, res) => {
+  const userId = (req as any).userId;
+  const { team_id, race_id, stage = "race", type, selections, odds } = req.body;
+  if (!team_id || !race_id || !type || !Array.isArray(selections)) {
+    return res.status(400).json({ error: "team_id, race_id, type, selections (array) required" });
+  }
+  if (!["sprint_qualifying", "sprint", "qualifying", "race"].includes(stage)) {
+    return res.status(400).json({ error: "stage must be sprint_qualifying, sprint, qualifying or race" });
+  }
+  if (!["winner", "podium", "top10"].includes(type)) {
+    return res.status(400).json({ error: "type must be winner, podium or top10" });
+  }
+  const selectionsJson = JSON.stringify(selections);
+  const oddsJson = odds != null ? JSON.stringify(odds) : null;
+  const client = await pool.connect();
+  try {
+    await client.query(`SET app.current_user_id = '${userId}'`);
+    const result = await client.query(
+      `SELECT * FROM public.save_prediction($1::uuid, $2::text, $3::text, $4::text, $5::jsonb, $6::jsonb)`,
+      [team_id, race_id, stage, type, selectionsJson, oddsJson]
+    );
+    res.json(result.rows[0]);
+  } catch (err: any) {
+    console.error("save_prediction error:", err.message);
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+/**
+ * POST /api/team-predictions - Sauvegarder la prédiction du groupe (winner, podium ou top10)
+ * Body: { team_id, race_id, stage?, type, selections }
+ * stage: sprint_qualifying | sprint | qualifying | race (défaut: race)
+ */
+app.post("/api/team-predictions", authMiddleware, async (req, res) => {
+  const userId = (req as any).userId;
+  const { team_id, race_id, stage = "race", type, selections } = req.body;
+  if (!team_id || !race_id || !type || !Array.isArray(selections)) {
+    return res.status(400).json({ error: "team_id, race_id, type, selections (array) required" });
+  }
+  if (!["sprint_qualifying", "sprint", "qualifying", "race"].includes(stage)) {
+    return res.status(400).json({ error: "stage must be sprint_qualifying, sprint, qualifying or race" });
+  }
+  if (type !== "winner" && type !== "podium" && type !== "top10") {
+    return res.status(400).json({ error: "type must be winner, podium or top10" });
+  }
+  const selectionsJson = Array.isArray(selections)
+    ? JSON.stringify(selections)
+    : typeof selections === "string"
+      ? selections
+      : JSON.stringify([]);
+  const client = await pool.connect();
+  try {
+    await client.query(`SET app.current_user_id = '${userId}'`);
+    const result = await client.query(
+      `SELECT * FROM public.save_team_prediction($1::uuid, $2::text, $3::text, $4::text, $5::jsonb)`,
+      [team_id, race_id, stage, type, selectionsJson]
+    );
+    res.json(result.rows[0]);
+  } catch (err: any) {
+    console.error("save_team_prediction error:", err.message);
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+/**
+ * POST /api/team-rankings - Sauvegarder le classement du groupe
+ * Body: { team_id, bet_key, items: ["id1","id2",...] }
+ */
+app.post("/api/team-rankings", authMiddleware, async (req, res) => {
+  const userId = (req as any).userId;
+  const { team_id, bet_key, items } = req.body;
+  if (!team_id || !bet_key || !Array.isArray(items)) {
+    return res.status(400).json({ error: "team_id, bet_key, items (array) required" });
+  }
+  const itemsJson = JSON.stringify(items);
+  const client = await pool.connect();
+  try {
+    await client.query(`SET app.current_user_id = '${userId}'`);
+    const result = await client.query(
+      `SELECT * FROM public.save_team_ranking($1::uuid, $2::text, $3::jsonb)`,
+      [team_id, bet_key, itemsJson]
+    );
+    res.json(result.rows[0]);
+  } catch (err: any) {
+    console.error("save_team_ranking error:", err.message);
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// ========== RACE RESULTS & SETTLEMENT ==========
+
+/**
+ * POST /race-results - Enregistrer les résultats réels d'une étape
+ * Body: { race_id, stage?, winner_id, top10_ids }
+ * stage: sprint_qualifying | sprint | qualifying | race (défaut: race)
+ */
+app.post("/race-results", authMiddleware, async (req, res) => {
+  const { race_id, stage = "race", winner_id, top10_ids } = req.body;
+  if (!race_id || !top10_ids || !Array.isArray(top10_ids)) {
+    return res.status(400).json({ error: "race_id and top10_ids (array) required" });
+  }
+  if (!["sprint_qualifying", "sprint", "qualifying", "race"].includes(stage)) {
+    return res.status(400).json({ error: "stage must be sprint_qualifying, sprint, qualifying or race" });
+  }
+  try {
+    await pool.query(
+      `INSERT INTO public.race_results (race_id, stage, winner_id, top10_ids, updated_at)
+       VALUES ($1, $2, $3, $4, now())
+       ON CONFLICT (race_id, stage) DO UPDATE SET
+         winner_id = EXCLUDED.winner_id,
+         top10_ids = EXCLUDED.top10_ids,
+         updated_at = now()`,
+      [race_id, stage, winner_id || null, JSON.stringify(top10_ids)]
+    );
+    res.json({ ok: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * POST /race-results/:raceId/settle - Comparer les prédictions aux résultats
+ * Query: ?stage=race (défaut: race)
+ */
+app.post("/race-results/:raceId/settle", authMiddleware, async (_req, res) => {
+  const raceId = _req.params.raceId;
+  const stage = _req.query.stage as string || "race";
+  try {
+    await pool.query(`SELECT public.settle_team_predictions($1, $2)`, [raceId, stage]);
+    res.json({ ok: true });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
   }
 });
 

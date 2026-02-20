@@ -7,6 +7,18 @@ export interface Team {
   members: number;
 }
 
+/** Étapes du weekend F1 sur lesquelles on peut parier */
+export type RaceStage =
+  | "sprint_qualifying"
+  | "sprint"
+  | "qualifying"
+  | "race";
+
+export interface RaceStageSchedule {
+  date: string;
+  time?: string;
+}
+
 export interface Race {
   id: string;
   name: string;
@@ -21,6 +33,13 @@ export interface Race {
   circuitImage?: string | number;
   /** Indique si le weekend inclut un Sprint (SQ + Sprint) */
   isSprintWeekend?: boolean;
+  /** Dates des étapes pour déterminer la prochaine et les paris */
+  schedule?: {
+    sprintQualifying?: RaceStageSchedule;
+    sprint?: RaceStageSchedule;
+    qualifying?: RaceStageSchedule;
+    race: RaceStageSchedule;
+  };
 }
 
 export interface Driver {
@@ -41,6 +60,8 @@ export interface QualifyingDriver {
   countryCode: string;
   teamId: string;
   teamName: string;
+  /** Numéro permanent du pilote (ex: 1, 44, 16) */
+  number?: number;
 }
 
 export interface ChatMessage {
@@ -60,7 +81,7 @@ export const mockTeams: Team[] = [
     id: "red_bull",
     name: "Red Bull Racing",
     description: "",
-    color: "#D11C20",
+    color: "#002D5C",
     members: 0,
   },
   {
@@ -102,7 +123,7 @@ export const mockTeams: Team[] = [
     id: "cadillac",
     name: "Cadillac F1 Team",
     description: "",
-    color: "#0066B1",
+    color: "#2D2D2D",
     members: 0,
   },
 ];

@@ -6,6 +6,7 @@ import {
 } from "../services/f1Api";
 import {
   Race,
+  RaceStage,
   QualifyingDriver,
   allRaces as fallbackRaces,
   qualifyingDrivers as fallbackDrivers,
@@ -13,6 +14,55 @@ import {
 
 /** Saison F1 cible : la prochaine à venir (2026). */
 const TARGET_SEASON = 2026;
+
+/** Ordre des étapes pour un weekend sprint (Sprint Quali → Sprint → Course) */
+const SPRINT_STAGES: RaceStage[] = ["sprint_qualifying", "sprint", "race"];
+/** Ordre pour un weekend classique (Quali → Course) */
+const CLASSIC_STAGES: RaceStage[] = ["qualifying", "race"];
+
+/** Retourne la date/heure d'une étape pour comparaison */
+function getStageDateTime(race: Race, stage: RaceStage): Date | null {
+  const s = race.schedule;
+  if (!s) return null;
+  const item =
+    stage === "sprint_qualifying"
+      ? s.sprintQualifying
+      : stage === "sprint"
+        ? s.sprint
+        : stage === "qualifying"
+          ? s.qualifying
+          : s.race;
+  if (!item?.date) return null;
+  const dateStr = item.date;
+  const timeStr = item.time || "12:00";
+  return new Date(`${dateStr}T${timeStr}:00`);
+}
+
+/** Prochaine étape sur laquelle on peut encore parier (pas encore démarrée) */
+export function getNextStage(race: Race): RaceStage | null {
+  if (!race.schedule) return "race";
+  const stages = race.isSprintWeekend ? SPRINT_STAGES : CLASSIC_STAGES;
+  const now = new Date();
+  for (const stage of stages) {
+    const dt = getStageDateTime(race, stage);
+    if (dt && dt > now) return stage;
+  }
+  return null;
+}
+
+/** Vrai si on peut encore parier sur cette étape (elle n'a pas démarré) */
+export function canBetOnStage(race: Race, stage: RaceStage): boolean {
+  const dt = getStageDateTime(race, stage);
+  return dt !== null && dt > new Date();
+}
+
+/** Libellé français pour une étape */
+export const STAGE_LABELS: Record<RaceStage, string> = {
+  sprint_qualifying: "Qualif Sprint",
+  sprint: "Sprint",
+  qualifying: "Qualifi",
+  race: "Course",
+};
 
 export function useF1SeasonData() {
   const year = TARGET_SEASON;
@@ -78,5 +128,8 @@ export function useF1SeasonData() {
     getQualifyingDriversByTeam,
     isLoading,
     fromApi: !racesError && !driversError && !!apiRaces?.length,
+    getNextStage,
+    canBetOnStage,
+    STAGE_LABELS,
   };
 }

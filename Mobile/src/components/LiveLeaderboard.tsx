@@ -70,7 +70,7 @@ const getTeamLogo = (teamName: string): any | null => {
 const getTeamColor = (teamName: string): string => {
   const teamLower = teamName.toLowerCase();
 
-  if (teamLower.includes("red bull")) return "#1E41FF";
+  if (teamLower.includes("red bull")) return "#002D5C";
   if (teamLower.includes("mercedes")) return "#00D2BE";
   if (teamLower.includes("ferrari")) return "#DC143C";
   if (teamLower.includes("mclaren")) return "#FF8700";
@@ -82,6 +82,7 @@ const getTeamColor = (teamName: string): string => {
   if (teamLower.includes("williams")) return "#005AFF";
   if (teamLower.includes("sauber") || teamLower.includes("kick"))
     return "#52C41A";
+  if (teamLower.includes("cadillac")) return "#2D2D2D";
 
   return Color.colorGray400;
 };
