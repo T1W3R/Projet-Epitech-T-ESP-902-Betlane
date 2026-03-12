@@ -99,12 +99,21 @@ const RaceScreen = () => {
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const cachedEntry = useAppSelector(f1Api.endpoints.getLiveRaceData.select());
   const savedData = useAppSelector((s) => s.raceCache.lastData);
-  // Polling dynamique : 5s pendant une course live, 30s sinon (pour détecter le début)
-  const effectiveDataForPolling = cachedEntry?.data || savedData;
-  const isLiveRaceActive =
-    effectiveDataForPolling?.race?.status === "live" ||
-    effectiveDataForPolling?.race?.status === "finished";
-  const pollingInterval = isLiveRaceActive ? 5000 : 30000;
+
+  const [selectedRace, setSelectedRace] = React.useState<Race>(currentRace);
+  const [selectedStage, setSelectedStage] = React.useState<RaceStage>("race");
+  const hasSetInitialRace = React.useRef(false);
+
+  const isPastRace = React.useMemo(() => {
+    const raceDate = new Date(selectedRace.date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    raceDate.setHours(0, 0, 0, 0);
+    return raceDate < today;
+  }, [selectedRace.date]);
+
+  const skipLiveData =
+    isPastRace && !!(cachedEntry?.data || savedData);
 
   const {
     data: raceData,
@@ -113,8 +122,9 @@ const RaceScreen = () => {
     refetch,
     isFetching,
   } = useGetLiveRaceDataQuery(undefined, {
+    skip: skipLiveData,
     refetchOnMountOrArgChange: false,
-    pollingInterval,
+    pollingInterval: 0,
   });
   const lastUpdatedMs = useAppSelector((s) => s.raceCache.lastUpdated);
   const lastUpdate = React.useMemo(
@@ -128,9 +138,6 @@ const RaceScreen = () => {
     if (anyErr?.error) return String(anyErr.error);
     return "Erreur";
   }, [error]);
-  const [selectedRace, setSelectedRace] = React.useState<Race>(currentRace);
-  const [selectedStage, setSelectedStage] = React.useState<RaceStage>("race");
-  const hasSetInitialRace = React.useRef(false);
 
   React.useEffect(() => {
     if (allRaces.length > 0 && !hasSetInitialRace.current) {
@@ -216,13 +223,8 @@ const RaceScreen = () => {
       { race: selectedRace, stage: selectedStage },
       {
         skip: !needSessionResults,
-        pollingInterval:
-          needSessionResults &&
-          (selectedStage === "qualifying" ||
-            selectedStage === "sprint" ||
-            selectedStage === "sprint_qualifying")
-            ? 10000
-            : 0,
+        pollingInterval: 0,
+        refetchOnMountOrArgChange: true,
       },
     );
 

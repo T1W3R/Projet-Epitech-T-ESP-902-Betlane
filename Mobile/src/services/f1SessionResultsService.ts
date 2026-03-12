@@ -138,8 +138,27 @@ export async function getSessionResults(
     const driverMap = await getDriversForSession(sessionKey);
 
     const url = `${BASE_URL}/session_result?session_key=${sessionKey}`;
-    const results = await fetchJson<any[]>(url);
-    if (!Array.isArray(results) || results.length === 0) return null;
+    let results = await fetchJson<any[]>(url);
+    if (!Array.isArray(results)) return null;
+
+    const driverNumbersInResults = new Set(
+      results.map((r: any) => r.driver_number),
+    );
+    for (const num of Object.keys(driverMap).map(Number)) {
+      if (!driverNumbersInResults.has(num)) {
+        results = results.concat([
+          {
+            driver_number: num,
+            position: null,
+            dnf: false,
+            dns: false,
+            dsq: false,
+            duration: null,
+            number_of_laps: 0,
+          },
+        ]);
+      }
+    }
 
     results.sort((a, b) => {
       const finishedA = !a.dnf && !a.dns && !a.dsq;
