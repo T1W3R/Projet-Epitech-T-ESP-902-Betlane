@@ -1,5 +1,5 @@
 import * as React from "react";
-import { StyleSheet, View, Text } from "react-native";
+import { StyleSheet, View, Text, Animated } from "react-native";
 import { Image } from "expo-image";
 import {
   Color,
@@ -13,6 +13,8 @@ import {
   Gap,
 } from "../../GlobalStyles";
 import { Race } from "../../src/data/mockData";
+import type { RaceStage } from "../../src/data/mockData";
+import StageDropdown from "./StageDropdown";
 
 // Mapping des pays vers leurs émojis de drapeau (FR + EN pour API f1api.dev)
 const countryFlags: Record<string, string> = {
@@ -63,6 +65,10 @@ const countryFlags: Record<string, string> = {
 
 interface RaceInfoCardProps {
   race?: Race;
+  selectedStage?: RaceStage;
+  onStageSelect?: (stage: RaceStage) => void;
+  stages?: RaceStage[];
+  stageLabels?: Record<RaceStage, string>;
   currentLap?: number;
   totalLaps?: number;
   circuitInfo?: {
@@ -84,20 +90,74 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
     laps: 71,
     status: "live",
   },
+  selectedStage = "race",
+  onStageSelect,
+  stages = ["race"],
+  stageLabels = {
+    sprint_qualifying: "Qualif Sprint",
+    sprint: "Sprint",
+    qualifying: "Qualif Course",
+    race: "Course",
+  },
   currentLap,
   totalLaps,
   circuitInfo,
 }) => {
+  const pulseAnim = React.useRef(new Animated.Value(1)).current;
+  React.useEffect(() => {
+    if (race.status !== "live") return;
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 0.3,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    pulse.start();
+    return () => pulse.stop();
+  }, [race.status, pulseAnim]);
+
   // Utilise les infos du circuit si disponibles
   const displayCircuit =
     circuitInfo?.circuitName || circuitInfo?.location || race.circuit;
   const displayCountry = race.country;
   const countryFlag = countryFlags[race.country] || "🏁";
 
-  // Utilise totalLaps si disponible (pour les courses en direct), sinon utilise race.laps
-  const displayLaps = totalLaps || race.laps;
-  const displayDistance = race.distance > 0 ? race.distance : 305.9;
-  const lapDistance = displayLaps > 0 ? displayDistance / displayLaps : 4.308;
+  // Sprint = 100 km réglementaires, course = distance complète
+  const circuitLapKm =
+    race.laps > 0 ? race.distance / race.laps : 4.308;
+  const sprintLaps = Math.round(100 / circuitLapKm);
+  const sprintDistance = 100;
+
+  const isSprintStage = selectedStage === "sprint";
+  const isRaceStage = selectedStage === "race";
+  const hasDistanceInfo = isSprintStage || isRaceStage;
+
+  const displayLaps = hasDistanceInfo
+    ? isSprintStage
+      ? (totalLaps != null && totalLaps > 0 ? totalLaps : sprintLaps)
+      : (totalLaps != null && totalLaps > 0 ? totalLaps : race.laps)
+    : 0;
+  const displayDistance = hasDistanceInfo
+    ? isSprintStage
+      ? totalLaps != null && totalLaps > 0
+        ? totalLaps * circuitLapKm
+        : sprintDistance
+      : totalLaps != null && totalLaps > 0
+        ? totalLaps * circuitLapKm
+        : race.distance > 0
+          ? race.distance
+          : 305.9
+    : 0;
+  const lapDistance =
+    displayLaps > 0 ? displayDistance / displayLaps : circuitLapKm;
 
   // Utilise l'image du circuit ou une image par défaut
   const defaultCircuitImage = require("../../assets/circuit/monza.png");
@@ -119,18 +179,28 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
           />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text style={[styles.race, styles.raceFlexBox]}>RACE</Text>
-          {race.isSprintWeekend && (
-            <Text style={[styles.race, styles.raceFlexBox, { fontSize: 10, opacity: 0.9 }]}>
-              SPRINT
-            </Text>
+          {onStageSelect && stages && stageLabels ? (
+            <StageDropdown
+              selectedStage={selectedStage}
+              onStageSelect={onStageSelect}
+              stages={stages}
+              stageLabels={stageLabels}
+            />
+          ) : (
+            <Text style={[styles.race, styles.raceFlexBox]}>COURSE</Text>
+          )}
+          {race.status === "live" && (
+            <View style={styles.liveBadge}>
+              <Animated.View style={[styles.liveDot, { opacity: pulseAnim }]} />
+              <Text style={styles.liveText}>LIVE</Text>
+            </View>
           )}
         </View>
       </View>
       <View style={[styles.courseDetails, styles.courseLayout]}>
         <View style={[styles.courseDetailsChild, styles.courseLayout]} />
         <Text style={[styles.km, styles.lapsFlexBox, styles.boldText]}>
-          {displayDistance.toFixed(1)}KM
+          {hasDistanceInfo ? `${displayDistance.toFixed(1)}KM` : "—"}
         </Text>
         <View style={styles.infosCourse}>
           <View style={styles.nooflaps}>
@@ -147,7 +217,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
                 </Text>
               </View>
               <Text style={[styles.lapsValue, styles.km2Typo]}>
-                {displayLaps}
+                {hasDistanceInfo ? displayLaps : "—"}
               </Text>
             </View>
           </View>
@@ -158,11 +228,11 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
               <Text
                 style={[styles.raceDistance, styles.km2Layout, styles.boldText]}
               >
-                Race distance
+                {isSprintStage ? "Sprint distance" : "Race distance"}
               </Text>
             </View>
             <Text style={[styles.km2, styles.km2Layout]}>
-              {lapDistance.toFixed(3)} km
+              {hasDistanceInfo ? `${lapDistance.toFixed(3)} km` : "—"}
             </Text>
           </View>
           <Image
@@ -387,6 +457,28 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.ntfGrant,
     zIndex: 3,
     marginTop: -1,
+  },
+  liveBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#D11C20",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: Color.colorWhite,
+    opacity: 0.95,
+  },
+  liveText: {
+    fontSize: 10,
+    fontFamily: FontFamily.interBold,
+    color: Color.colorWhite,
+    letterSpacing: 0.5,
   },
 });
 

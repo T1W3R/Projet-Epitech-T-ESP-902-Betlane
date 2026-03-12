@@ -15,8 +15,13 @@ import {
 /** Saison F1 cible : la prochaine à venir (2026). */
 const TARGET_SEASON = 2026;
 
-/** Ordre des étapes pour un weekend sprint (Sprint Quali → Sprint → Course) */
-const SPRINT_STAGES: RaceStage[] = ["sprint_qualifying", "sprint", "race"];
+/** Ordre des étapes pour un weekend sprint (Qualif Sprint → Sprint → Qualif Course → Course) */
+const SPRINT_STAGES: RaceStage[] = [
+  "sprint_qualifying",
+  "sprint",
+  "qualifying",
+  "race",
+];
 /** Ordre pour un weekend classique (Quali → Course) */
 const CLASSIC_STAGES: RaceStage[] = ["qualifying", "race"];
 
@@ -38,7 +43,7 @@ function getStageDateTime(race: Race, stage: RaceStage): Date | null {
   return new Date(`${dateStr}T${timeStr}:00`);
 }
 
-/** Prochaine étape sur laquelle on peut encore parier (pas encore démarrée) */
+/** Prochaine étape à venir (pas encore démarrée) */
 export function getNextStage(race: Race): RaceStage | null {
   if (!race.schedule) return "race";
   const stages = race.isSprintWeekend ? SPRINT_STAGES : CLASSIC_STAGES;
@@ -48,6 +53,31 @@ export function getNextStage(race: Race): RaceStage | null {
     if (dt && dt > now) return stage;
   }
   return null;
+}
+
+/** Liste des étapes pour une course (ordre du weekend) */
+export function getStagesForRace(race: Race): RaceStage[] {
+  if (!race.schedule) return ["race"];
+  return race.isSprintWeekend ? SPRINT_STAGES : CLASSIC_STAGES;
+}
+
+/** Date et heure d'une étape pour une course et une étape données */
+export function getStageSchedule(
+  race: Race,
+  stage: RaceStage
+): { date: string; time?: string } | null {
+  const s = race.schedule;
+  if (!s) return null;
+  const item =
+    stage === "sprint_qualifying"
+      ? s.sprintQualifying
+      : stage === "sprint"
+        ? s.sprint
+        : stage === "qualifying"
+          ? s.qualifying
+          : s.race;
+  if (!item?.date) return null;
+  return { date: item.date, time: item.time };
 }
 
 /** Vrai si on peut encore parier sur cette étape (elle n'a pas démarré) */
@@ -60,7 +90,7 @@ export function canBetOnStage(race: Race, stage: RaceStage): boolean {
 export const STAGE_LABELS: Record<RaceStage, string> = {
   sprint_qualifying: "Qualif Sprint",
   sprint: "Sprint",
-  qualifying: "Qualifi",
+  qualifying: "Qualif Course",
   race: "Course",
 };
 
@@ -129,6 +159,8 @@ export function useF1SeasonData() {
     isLoading,
     fromApi: !racesError && !driversError && !!apiRaces?.length,
     getNextStage,
+    getStagesForRace,
+    getStageSchedule,
     canBetOnStage,
     STAGE_LABELS,
   };

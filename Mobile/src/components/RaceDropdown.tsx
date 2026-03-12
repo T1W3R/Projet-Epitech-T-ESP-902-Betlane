@@ -23,6 +23,8 @@ import { ChevronDown } from "lucide-react-native";
 interface RaceDropdownProps {
   selectedRace: Race;
   onRaceSelect: (race: Race) => void;
+  /** Course en direct ou terminée (ajoutée en tête de liste) */
+  liveRace?: Race | null;
 }
 
 const MAX_HEIGHT = 400;
@@ -30,8 +32,30 @@ const MAX_HEIGHT = 400;
 const RaceDropdown: React.FC<RaceDropdownProps> = ({
   selectedRace,
   onRaceSelect,
+  liveRace,
 }) => {
   const { allRaces } = useF1SeasonData();
+  const racesList = React.useMemo(() => {
+    if (!liveRace) return allRaces;
+    const liveYear = liveRace.date ? new Date(liveRace.date).getFullYear() : 0;
+    const liveCountry = (liveRace.country || "").toLowerCase();
+    const matchIndex = allRaces.findIndex((r) => {
+      const rYear = r.date ? new Date(r.date).getFullYear() : 0;
+      const rCountry = (r.country || "").toLowerCase();
+      return rYear === liveYear && rCountry === liveCountry;
+    });
+    if (matchIndex >= 0) {
+      const next = [...allRaces];
+      const apiRace = allRaces[matchIndex];
+      next[matchIndex] = {
+        ...liveRace,
+        schedule: apiRace.schedule,
+        isSprintWeekend: apiRace.isSprintWeekend,
+      };
+      return next;
+    }
+    return [liveRace, ...allRaces];
+  }, [allRaces, liveRace]);
   const headerHeight = useHeaderHeight();
   const [isVisible, setIsVisible] = React.useState(false);
   const [modalVisible, setModalVisible] = React.useState(false);
@@ -184,7 +208,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
               ]}
             >
               <FlatList
-                data={allRaces}
+                data={racesList}
                 renderItem={renderRaceItem}
                 keyExtractor={(item) => item.id}
                 showsVerticalScrollIndicator={true}

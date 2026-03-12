@@ -24,6 +24,7 @@ export interface LiveRaceData {
     circuitKey: number;
     location: string;
     countryCode: string;
+    meetingName?: string;
   };
 }
 
@@ -35,7 +36,8 @@ class F1DataService {
   private lastRequestTime: number = 0;
   private minRequestInterval: number = 1000;
   private cache: Map<string, { data: any; timestamp: number }> = new Map();
-  private cacheTimeout: number = 5000;
+  /** Cache court pour les données live (position, race_control) - mises à jour ~4s par OpenF1 */
+  private cacheTimeout: number = 3000;
 
   private getSimulatedDate(): Date {
     // Utilise la date actuelle en temps réel
@@ -192,12 +194,60 @@ class F1DataService {
   }
 
   /**
+   * Récupère les écarts au leader depuis /intervals (disponible pendant les courses)
+   * L'endpoint /position n'a pas gap_to_leader, donc on utilise /intervals
+   */
+  private async getLiveIntervals(
+    sessionKey: number,
+    useLatest?: boolean
+  ): Promise<Map<number, number | string>> {
+    try {
+      const key = useLatest ? "latest" : sessionKey;
+      const url = `${this.baseUrl}/intervals?session_key=${key}`;
+      const response = await this.fetchWithRateLimit(
+        url,
+        `intervals-${sessionKey}`
+      );
+      if (!response.ok) return new Map();
+      const data = await response.json();
+      if (!Array.isArray(data) || data.length === 0) return new Map();
+      const latestByDriver = new Map<
+        number,
+        { gap: number | string; date: number }
+      >();
+      data.forEach((item: any) => {
+        const driverNum = item.driver_number;
+        if (driverNum == null || item.gap_to_leader == null) return;
+        const itemDate = new Date(item.date || 0).getTime();
+        const gap =
+          typeof item.gap_to_leader === "string"
+            ? item.gap_to_leader
+            : item.gap_to_leader;
+        const existing = latestByDriver.get(driverNum);
+        if (!existing || itemDate > existing.date) {
+          latestByDriver.set(driverNum, { gap, date: itemDate });
+        }
+      });
+      const result = new Map<number, number | string>();
+      latestByDriver.forEach((v, k) => result.set(k, v.gap));
+      return result;
+    } catch {
+      return new Map();
+    }
+  }
+
+  /**
    * Récupère les données de timing en direct
    * L'API OpenF1 retourne les dernières positions pour chaque session
+   * Utilise session_key=latest pour les sessions en cours (données mises à jour ~4s)
    */
-  async getLiveTiming(sessionKey: number): Promise<LiveTiming[]> {
+  async getLiveTiming(
+    sessionKey: number,
+    useLatest?: boolean
+  ): Promise<LiveTiming[]> {
     try {
-      const url = `${this.baseUrl}/position?session_key=${sessionKey}`;
+      const key = useLatest ? "latest" : sessionKey;
+      const url = `${this.baseUrl}/position?session_key=${key}`;
       console.log(
         "[F1DataService] Récupération timing pour session:",
         sessionKey
@@ -221,7 +271,7 @@ class F1DataService {
 
       if (!Array.isArray(data) || data.length === 0) {
         // Fallback: récupère toutes les positions de la session
-        const allPositionsUrl = `${this.baseUrl}/position?session_key=${sessionKey}`;
+        const allPositionsUrl = `${this.baseUrl}/position?session_key=${key}`;
         const allResponse = await this.fetchWithRateLimit(
           allPositionsUrl,
           `timing-${sessionKey}-all`
@@ -421,10 +471,12 @@ class F1DataService {
 
   /**
    * Convertit les données OpenF1 en format Driver
+   * @param intervalsMap écarts au leader depuis /intervals (l'endpoint /position n'en a pas)
    */
   private async convertToDriverFormat(
     timingData: LiveTiming[],
-    sessionKey: number
+    sessionKey: number,
+    intervalsMap?: Map<number, number | string>
   ): Promise<Driver[]> {
     const drivers: Driver[] = [];
 
@@ -439,14 +491,25 @@ class F1DataService {
         acronym: timing.driver_number.toString(),
       };
 
-      const gapToLeader = timing.gap_to_leader || 0;
+      const gapFromTiming = timing.gap_to_leader;
+      const gapFromIntervals = intervalsMap?.get(timing.driver_number);
+      let points = 0;
+      let gapDisplay: string | undefined;
+      if (gapFromTiming != null && typeof gapFromTiming === "number") {
+        points = gapFromTiming;
+      } else if (typeof gapFromIntervals === "number") {
+        points = gapFromIntervals;
+      } else if (typeof gapFromIntervals === "string") {
+        gapDisplay = gapFromIntervals;
+      }
 
       drivers.push({
         id: driverInfo.id,
         name: driverInfo.acronym || driverInfo.name,
         team: driverInfo.team,
         position: timing.position,
-        points: gapToLeader,
+        points,
+        gapDisplay,
         status: "racing",
       });
     });
@@ -478,12 +541,26 @@ class F1DataService {
         isFinished ? "(TERMINÉE)" : "(EN COURS)"
       );
 
-      const timingPromise = this.getLiveTiming(session.session_key);
-      const raceStatusPromise = this.determineRaceStatus(session.session_key);
+      const useLatest = !isFinished;
+      const timingPromise = this.getLiveTiming(
+        session.session_key,
+        useLatest
+      );
+      const intervalsPromise = this.getLiveIntervals(
+        session.session_key,
+        useLatest
+      );
+      const raceStatusPromise = this.determineRaceStatus(
+        session.session_key,
+        useLatest
+      );
       const circuitPromise = this.getCircuitInfo(session.meeting_key);
       const lapsPromise = this.getLapsData(session.session_key);
 
-      const timingData = await timingPromise;
+      const [timingData, intervalsMap] = await Promise.all([
+        timingPromise,
+        intervalsPromise,
+      ]);
 
       if (timingData.length === 0) {
         console.log("[F1DataService] Aucune donnée de timing disponible");
@@ -492,7 +569,8 @@ class F1DataService {
 
       const leaderboard = await this.convertToDriverFormat(
         timingData,
-        session.session_key
+        session.session_key,
+        intervalsMap
       );
       let [raceStatus, circuitInfo, lapsData] = await Promise.all([
         raceStatusPromise,
@@ -561,7 +639,7 @@ class F1DataService {
       }
 
       console.log("[F1DataService] Données live récupérées avec succès:", {
-        raceName: session.session_name,
+        raceName,
         leaderboardCount: leaderboard.length,
         status: raceStatus.status,
         currentLap: currentLap,
@@ -574,10 +652,19 @@ class F1DataService {
       const totalLaps =
         currentLap > 0 ? Math.max(currentLap + 10, defaultLaps) : defaultLaps;
 
+      const raceName =
+        circuitInfo?.meetingName ||
+        (session.country_name ? `GP ${session.country_name}` : null) ||
+        (session.location ? `GP ${session.location}` : null) ||
+        circuitInfo?.circuitName ||
+        session.circuit_short_name ||
+        session.session_name ||
+        "Course en direct";
+
       return {
         race: {
           id: `race-${session.meeting_key}`,
-          name: session.session_name || "Course en direct",
+          name: raceName.trim() || "Course en direct",
           circuit:
             circuitInfo?.circuitName ||
             session.circuit_short_name ||
@@ -606,8 +693,12 @@ class F1DataService {
   /**
    * Récupère les informations de contrôle de course (flags, safety car, etc.)
    * Basé sur la doc OpenF1: GET /race_control
+   * Utilise session_key=latest pour les sessions en cours
    */
-  async getRaceControl(sessionKey: number): Promise<{
+  async getRaceControl(
+    sessionKey: number,
+    useLatest?: boolean
+  ): Promise<{
     status: LiveRaceData["status"];
     reason?: string;
   }> {
@@ -618,8 +709,8 @@ class F1DataService {
         return { status: "green" };
       }
 
-      // Récupère tous les événements de race control pour la session
-      const url = `${this.baseUrl}/race_control?session_key=${sessionKey}`;
+      const key = useLatest ? "latest" : sessionKey;
+      const url = `${this.baseUrl}/race_control?session_key=${key}`;
       console.log(
         "[F1DataService] Récupération race control pour session:",
         sessionKey
@@ -801,6 +892,7 @@ class F1DataService {
           circuitKey: meeting.circuit_key || 0,
           location: meeting.location || "",
           countryCode: meeting.country_code || "",
+          meetingName: meeting.meeting_name,
         };
       }
 
@@ -815,10 +907,10 @@ class F1DataService {
    * Détermine le statut de la course (green flag, yellow flag, etc.)
    */
   private async determineRaceStatus(
-    sessionKey: number
+    sessionKey: number,
+    useLatest?: boolean
   ): Promise<{ status: LiveRaceData["status"]; reason?: string }> {
-    // Utilise l'API race_control pour obtenir le vrai statut
-    return await this.getRaceControl(sessionKey);
+    return await this.getRaceControl(sessionKey, useLatest);
   }
 
   private async fetchWithRateLimit(
