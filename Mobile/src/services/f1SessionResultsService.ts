@@ -141,9 +141,26 @@ export async function getSessionResults(
     const results = await fetchJson<any[]>(url);
     if (!Array.isArray(results) || results.length === 0) return null;
 
-    return results
-      .sort((a, b) => a.position - b.position)
-      .map((row) => {
+    results.sort((a, b) => {
+      const finishedA = !a.dnf && !a.dns && !a.dsq;
+      const finishedB = !b.dnf && !b.dns && !b.dsq;
+      if (finishedA && !finishedB) return -1;
+      if (!finishedA && finishedB) return 1;
+
+      const posA = a.position;
+      const posB = b.position;
+      const validA = typeof posA === "number" && posA > 0;
+      const validB = typeof posB === "number" && posB > 0;
+
+      if (validA && validB) return posA - posB;
+      if (validA && !validB) return -1;
+      if (!validA && validB) return 1;
+      const lapsA = a.number_of_laps ?? 0;
+      const lapsB = b.number_of_laps ?? 0;
+      return lapsB - lapsA;
+    });
+
+    return results.map((row, index) => {
         const d = driverMap[row.driver_number] || {
           name: `#${row.driver_number}`,
           team: "?",
@@ -208,8 +225,13 @@ export async function getSessionResults(
             typeof gap === "string" ? gap : `+${Number(gap).toFixed(3)}s`;
         }
 
+        const displayPosition =
+          typeof row.position === "number" && row.position > 0
+            ? row.position
+            : index + 1;
+
         return {
-          position: row.position,
+          position: displayPosition,
           driverNumber: row.driver_number,
           name: d.name,
           team: d.team,
