@@ -21,6 +21,7 @@ const CIRCUIT_ASSETS: Record<string, any> = {
   baku: require("../../assets/circuit/azerbaijan.png"),
   marina_bay: require("../../assets/circuit/singapour.png"),
   austin: require("../../assets/circuit/austin.png"),
+  miami: require("../../assets/circuit/miami.png"),
   hermanos_rodriguez: require("../../assets/circuit/mexique.png"),
   interlagos: require("../../assets/circuit/bresil.png"),
   vegas: require("../../assets/circuit/las-vegas.png"),
