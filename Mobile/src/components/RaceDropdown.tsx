@@ -51,10 +51,18 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
         ...liveRace,
         schedule: apiRace.schedule,
         isSprintWeekend: apiRace.isSprintWeekend,
+        circuitImage: liveRace.circuitImage ?? apiRace.circuitImage,
       };
       return next;
     }
-    return [liveRace, ...allRaces];
+    const matchForImage = allRaces.find((r) => {
+      const rCountry = (r.country || "").toLowerCase();
+      return rCountry === liveCountry;
+    });
+    const liveWithImage = matchForImage
+      ? { ...liveRace, circuitImage: matchForImage.circuitImage }
+      : liveRace;
+    return [liveWithImage, ...allRaces];
   }, [allRaces, liveRace]);
   const headerHeight = useHeaderHeight();
   const [isVisible, setIsVisible] = React.useState(false);

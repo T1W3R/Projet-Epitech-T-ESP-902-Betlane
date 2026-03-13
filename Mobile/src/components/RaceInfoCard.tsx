@@ -15,6 +15,7 @@ import {
 import { Race } from "../../src/data/mockData";
 import type { RaceStage } from "../../src/data/mockData";
 import StageDropdown from "./StageDropdown";
+import { getCircuitImageByCountry } from "../utils/circuitAssets";
 
 // Mapping des pays vers leurs émojis de drapeau (FR + EN pour API f1api.dev)
 const countryFlags: Record<string, string> = {
@@ -131,8 +132,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
   const countryFlag = countryFlags[race.country] || "🏁";
 
   // Sprint = 100 km réglementaires, course = distance complète
-  const circuitLapKm =
-    race.laps > 0 ? race.distance / race.laps : 4.308;
+  const circuitLapKm = race.laps > 0 ? race.distance / race.laps : 4.308;
   const sprintLaps = Math.round(100 / circuitLapKm);
   const sprintDistance = 100;
 
@@ -142,8 +142,12 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
 
   const displayLaps = hasDistanceInfo
     ? isSprintStage
-      ? (totalLaps != null && totalLaps > 0 ? totalLaps : sprintLaps)
-      : (totalLaps != null && totalLaps > 0 ? totalLaps : race.laps)
+      ? totalLaps != null && totalLaps > 0
+        ? totalLaps
+        : sprintLaps
+      : totalLaps != null && totalLaps > 0
+      ? totalLaps
+      : race.laps
     : 0;
   const displayDistance = hasDistanceInfo
     ? isSprintStage
@@ -151,21 +155,22 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
         ? totalLaps * circuitLapKm
         : sprintDistance
       : totalLaps != null && totalLaps > 0
-        ? totalLaps * circuitLapKm
-        : race.distance > 0
-          ? race.distance
-          : 305.9
+      ? totalLaps * circuitLapKm
+      : race.distance > 0
+      ? race.distance
+      : 305.9
     : 0;
   const lapDistance =
     displayLaps > 0 ? displayDistance / displayLaps : circuitLapKm;
 
-  // Utilise l'image du circuit ou une image par défaut
+  // Utilise l'image du circuit, fallback par pays si manquant, sinon Monza
   const defaultCircuitImage = require("../../assets/circuit/monza.png");
+  const circuitImageFromCountry = getCircuitImageByCountry(race.country);
   const circuitImageSource = race.circuitImage
     ? typeof race.circuitImage === "string"
       ? { uri: race.circuitImage }
       : race.circuitImage
-    : defaultCircuitImage;
+    : circuitImageFromCountry ?? defaultCircuitImage;
 
   return (
     <View style={styles.frameParent}>

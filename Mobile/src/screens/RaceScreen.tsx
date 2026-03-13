@@ -233,6 +233,11 @@ const RaceScreen = () => {
     sessionResults &&
     sessionResults.length > 0;
 
+  const isQualifyingFinished =
+    (selectedStage === "qualifying" || selectedStage === "sprint_qualifying") &&
+    sessionResults &&
+    sessionResults.length > 0;
+
   const handleTestConnection = async () => {
     if (!testMode) {
       setTesting(true);
@@ -370,14 +375,32 @@ const RaceScreen = () => {
 
             <RaceStatusCard
               stageLabel={STAGE_LABELS[selectedStage]}
-              status={isLiveRace ? displayData?.status : undefined}
-              reason={isLiveRace ? displayData?.flagReason : undefined}
+              status={
+                isLiveRace
+                  ? displayData?.status
+                  : isQualifyingFinished
+                    ? "checkered"
+                    : undefined
+              }
+              reason={
+                isLiveRace
+                  ? displayData?.flagReason
+                  : isQualifyingFinished
+                    ? selectedStage === "sprint_qualifying"
+                      ? "Qualif Sprint terminée"
+                      : "Qualifications terminées"
+                    : undefined
+              }
               raceDate={
-                !isLiveRace && stageSchedule ? stageSchedule.date : undefined
+                !isLiveRace && !isQualifyingFinished && stageSchedule
+                  ? stageSchedule.date
+                  : undefined
               }
               raceName={selectedRace.name}
               raceTime={
-                !isLiveRace && stageSchedule ? stageSchedule.time : undefined
+                !isLiveRace && !isQualifyingFinished && stageSchedule
+                  ? stageSchedule.time
+                  : undefined
               }
             />
             <LiveLeaderboard

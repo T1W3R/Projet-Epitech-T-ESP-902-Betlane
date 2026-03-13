@@ -57,7 +57,9 @@ const StageDropdown: React.FC<StageDropdownProps> = ({
             <Text style={styles.dropdownText}>
               {stageLabels[selectedStage]}
             </Text>
-            <View style={{ transform: [{ rotate: isVisible ? "180deg" : "0deg" }] }}>
+            <View
+              style={{ transform: [{ rotate: isVisible ? "180deg" : "0deg" }] }}
+            >
               <ChevronDown size={18} color={Color.colorWhite} />
             </View>
           </View>
@@ -71,7 +73,7 @@ const StageDropdown: React.FC<StageDropdownProps> = ({
         onRequestClose={() => setIsVisible(false)}
       >
         <Pressable
-          style={[styles.modalOverlay, { paddingTop: headerHeight }]}
+          style={[styles.modalOverlay, { paddingTop: 165, paddingRight: 40 }]}
           onPress={() => setIsVisible(false)}
         >
           <View style={styles.dropdownWrapper}>
@@ -134,13 +136,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   dropdownWrapper: {
-    alignItems: "center",
+    alignItems: "flex-end",
     width: "100%",
   },
   dropdownList: {
     backgroundColor: Color.colorGray200,
     borderRadius: Border.br_6,
-    width: 200,
+    width: 110,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -153,7 +155,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Padding.padding_16,
     borderBottomWidth: 1,
     borderBottomColor: Color.colorGray400,
-    alignItems: "center",
+    alignItems: "flex-end",
+    paddingRight: 30,
   },
   selectedStageItem: {
     backgroundColor: Color.colorGray400,
