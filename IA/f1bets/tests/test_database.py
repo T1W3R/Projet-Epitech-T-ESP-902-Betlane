@@ -1,13 +1,26 @@
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from f1bets.database.connection import get_db, init_db
 from f1bets.database.models import Driver, Team, Race, Result
 
+def check_db_connection():
+    try:
+        with get_db() as db:
+            db.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False
 
+DB_AVAILABLE = check_db_connection()
+
+@pytest.mark.skipif(not DB_AVAILABLE, reason="Database not reachable")
 def test_database_connection():
     with get_db() as db:
         assert db is not None
 
 
+@pytest.mark.skipif(not DB_AVAILABLE, reason="Database not reachable")
 def test_driver_table_exists():
     from sqlalchemy import text
     with get_db() as db:
@@ -15,6 +28,7 @@ def test_driver_table_exists():
         assert isinstance(result, int)
 
 
+@pytest.mark.skipif(not DB_AVAILABLE, reason="Database not reachable")
 def test_create_driver():
     with get_db() as db:
         driver = Driver(
@@ -36,6 +50,7 @@ def test_create_driver():
         db.commit()
 
 
+@pytest.mark.skipif(not DB_AVAILABLE, reason="Database not reachable")
 def test_race_table_exists():
     from sqlalchemy import text
     with get_db() as db:
