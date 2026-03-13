@@ -1,5 +1,5 @@
 pandas
-numpy
+numpy<2.0.0
 scikit-learn
 matplotlib
 optuna
@@ -19,8 +19,8 @@ transformers>=4.35.0
 peft
 bitsandbytes
 torch>=2.0.0
-surprise
 apscheduler
+scipy
 
 [db]
 psycopg2-binary
@@ -58,6 +58,11 @@ surprise
 
 [scheduler]
 apscheduler
+
+[sentiment]
+transformers>=4.35.0
+torch>=2.0.0
+scipy
 
 [shap_analysis]
 shap>=0.43.0
