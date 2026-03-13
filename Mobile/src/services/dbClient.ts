@@ -4,11 +4,15 @@ export const getApiUrl = (): string => {
   if (__DEV__) {
     const hostUri =
       Constants.expoConfig?.hostUri || (Constants as any).manifest?.hostUri;
-    if (hostUri) {
+    // En mode tunnel (--tunnel), hostUri pointe vers Metro, pas vers le backend.
+    // Le backend reste sur l'IP locale.
+    const isTunnel = hostUri?.includes("exp.direct");
+    if (hostUri && !isTunnel) {
       const host = hostUri.split(":")[0];
+      console.log(`http://${host}:3001`);
       return `http://${host}:3001`;
     }
-    return "http://10.17.72.191:3001";
+    return "http://10.17.72.168:3001";
   }
   return "http://localhost:3001";
 };

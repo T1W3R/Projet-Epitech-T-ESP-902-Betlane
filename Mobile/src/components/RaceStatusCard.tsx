@@ -13,6 +13,7 @@ import {
 import { Background } from "@react-navigation/elements";
 
 interface RaceStatusCardProps {
+  stageLabel?: string;
   status?: "green" | "yellow" | "red" | "vsc" | "sc" | "checkered";
   reason?: string;
   raceDate?: string;
@@ -21,6 +22,7 @@ interface RaceStatusCardProps {
 }
 
 const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
+  stageLabel = "RACE",
   status = "green",
   reason,
   raceDate,
@@ -79,7 +81,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
         };
       case "checkered":
         return {
-          flagText: "FINISHED",
+          flagText: "CHECKERED FLAG",
           statusText: "Course terminée",
           backgroundColor: Color.colorWhite,
           image: require("../../assets/finished.png"),
@@ -105,7 +107,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
             source={require("../../assets/f1-logo.png")}
           />
         </View>
-        <Text style={styles.race}>RACE</Text>
+        <Text style={styles.race}>FLAGS</Text>
       </View>
       <View
         style={[

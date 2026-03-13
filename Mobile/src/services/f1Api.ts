@@ -5,14 +5,19 @@ import {
   getSeasonDrivers,
   getSeasonTeams,
 } from "./f1ApiService";
+import {
+  getSessionResults,
+  SessionResultItem,
+} from "./f1SessionResultsService";
 import { saveLastLiveData } from "../utils/persistence";
 import { setLastUpdated, setLastData } from "../features/race/raceCacheSlice";
 import type { Race, QualifyingDriver, Team } from "../data/mockData";
+import type { RaceStage } from "../data/mockData";
 
 export const f1Api = createApi({
   reducerPath: "f1Api",
   baseQuery: fakeBaseQuery(),
-  tagTypes: ["Live", "Season"],
+  tagTypes: ["Live", "Season", "SessionResults"],
   endpoints: (builder) => ({
     getLiveRaceData: builder.query<LiveRaceData | null, void>({
       async queryFn() {
@@ -84,11 +89,31 @@ export const f1Api = createApi({
       providesTags: ["Season"],
       keepUnusedDataFor: 3600,
     }),
+    getSessionResults: builder.query<
+      SessionResultItem[] | null,
+      { race: Race; stage: RaceStage }
+    >({
+      async queryFn({ race, stage }) {
+        try {
+          const data = await getSessionResults(race, stage);
+          return { data };
+        } catch (e: any) {
+          return {
+            error: { status: "CUSTOM_ERROR", error: e?.message || "error" },
+          } as any;
+        }
+      },
+      providesTags: (_, __, { race, stage }) => [
+        { type: "SessionResults", id: `${race.id}-${stage}` },
+      ],
+      keepUnusedDataFor: 900,
+    }),
   }),
 });
 
 export const {
   useGetLiveRaceDataQuery,
+  useGetSessionResultsQuery,
   useForceRefreshMutation,
   useGetSeasonRacesQuery,
   useGetSeasonDriversQuery,

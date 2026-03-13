@@ -48,8 +48,10 @@ export interface Driver {
   team: string;
   position: number;
   points: number;
+  /** Écart au leader en secondes (points) ou texte ex. "+1 LAP" (gapDisplay) */
+  gapDisplay?: string;
   fastestLap?: string;
-  status: "racing" | "finished" | "dnf";
+  status: "racing" | "finished" | "dnf" | "dns" | "dsq" | "dnq";
   logoUrl?: string;
 }
 

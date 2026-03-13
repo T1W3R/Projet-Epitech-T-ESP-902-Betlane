@@ -136,14 +136,20 @@ async function fetchJson<T>(url: string): Promise<T> {
   return res.json();
 }
 
+/** Extrait HH:MM depuis "15:00:00Z" ou "2024-03-24T15:00:00Z" */
+function formatTimeFromApi(t: string | null | undefined): string | undefined {
+  if (!t) return undefined;
+  const withTime = t.includes("T") ? t.split("T")[1] : t;
+  if (!withTime) return undefined;
+  const match = withTime.match(/^(\d{2}:\d{2})/);
+  return match ? match[1] : undefined;
+}
+
 /** Récupère le calendrier des courses pour une saison */
 export async function getSeasonRaces(year: number): Promise<Race[]> {
   const data = await fetchJson<F1ApiRacesResponse>(`${BASE_URL}/${year}`);
   const races = data.races || (data as any).race || [];
   const list = Array.isArray(races) ? races : [races];
-
-  const toTimeStr = (t: string | null | undefined) =>
-    t ? t.split("T")[1]?.slice(0, 5) || undefined : undefined;
 
   return list.map((r: F1ApiRace) => {
     const raceDate = r.schedule?.race?.date || "";
@@ -154,7 +160,7 @@ export async function getSeasonRaces(year: number): Promise<Race[]> {
     if (date < now) status = "finished";
     else if (date.toDateString() === now.toDateString()) status = "live";
 
-    const timeStr = toTimeStr(raceTime);
+    const timeStr = formatTimeFromApi(raceTime);
     const rawLen = r.circuit?.circuitLength;
     let circuitLengthKm = 0;
     if (rawLen) {
@@ -182,13 +188,13 @@ export async function getSeasonRaces(year: number): Promise<Race[]> {
       isSprintWeekend: isSprint,
       schedule: {
         sprintQualifying: r.schedule?.sprintQualy?.date
-          ? { date: r.schedule.sprintQualy.date, time: toTimeStr(r.schedule.sprintQualy.time) }
+          ? { date: r.schedule.sprintQualy.date, time: formatTimeFromApi(r.schedule.sprintQualy.time) }
           : undefined,
         sprint: r.schedule?.sprintRace?.date
-          ? { date: r.schedule.sprintRace.date, time: toTimeStr(r.schedule.sprintRace.time) }
+          ? { date: r.schedule.sprintRace.date, time: formatTimeFromApi(r.schedule.sprintRace.time) }
           : undefined,
         qualifying: r.schedule?.qualy?.date
-          ? { date: r.schedule.qualy.date, time: toTimeStr(r.schedule.qualy.time) }
+          ? { date: r.schedule.qualy.date, time: formatTimeFromApi(r.schedule.qualy.time) }
           : undefined,
         race: {
           date: raceDate,
@@ -284,9 +290,7 @@ export async function getNextRaceFromApi(): Promise<Race | null> {
 
     const raceDate = r.schedule?.race?.date || "";
     const raceTime = r.schedule?.race?.time || "";
-    const timeStr = raceTime
-      ? raceTime.split("T")[1]?.slice(0, 5) || ""
-      : undefined;
+    const timeStr = formatTimeFromApi(raceTime);
     const rawLen = r.circuit?.circuitLength;
     let circuitLengthKm = 0;
     if (rawLen) {
@@ -296,8 +300,6 @@ export async function getNextRaceFromApi(): Promise<Race | null> {
       circuitLengthKm = num > 100 ? num / 1000 : num;
     }
 
-    const toTimeStr = (t: string | null | undefined) =>
-      t ? t.split("T")[1]?.slice(0, 5) || undefined : undefined;
     const isSprint = !!(
       r.schedule?.sprintQualy?.date && r.schedule?.sprintRace?.date
     );
@@ -316,13 +318,13 @@ export async function getNextRaceFromApi(): Promise<Race | null> {
       isSprintWeekend: isSprint,
       schedule: {
         sprintQualifying: r.schedule?.sprintQualy?.date
-          ? { date: r.schedule.sprintQualy.date, time: toTimeStr(r.schedule.sprintQualy.time) }
+          ? { date: r.schedule.sprintQualy.date, time: formatTimeFromApi(r.schedule.sprintQualy.time) }
           : undefined,
         sprint: r.schedule?.sprintRace?.date
-          ? { date: r.schedule.sprintRace.date, time: toTimeStr(r.schedule.sprintRace.time) }
+          ? { date: r.schedule.sprintRace.date, time: formatTimeFromApi(r.schedule.sprintRace.time) }
           : undefined,
         qualifying: r.schedule?.qualy?.date
-          ? { date: r.schedule.qualy.date, time: toTimeStr(r.schedule.qualy.time) }
+          ? { date: r.schedule.qualy.date, time: formatTimeFromApi(r.schedule.qualy.time) }
           : undefined,
         race: { date: raceDate, time: timeStr },
       },

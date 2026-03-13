@@ -15,15 +15,15 @@ import RaceStatusCard from "../components/RaceStatusCard";
 import LiveLeaderboard from "../components/LiveLeaderboard";
 import BottomNavigation from "../components/BottomNavigation";
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
-import {
-  currentRace,
-  raceLeaderboard,
-  Race,
-} from "../../src/data/mockData";
+import { currentRace, raceLeaderboard, Race } from "../../src/data/mockData";
+import type { RaceStage } from "../../src/data/mockData";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import RaceDropdown from "../components/RaceDropdown";
 import { useAppSelector } from "../store";
-import { useGetLiveRaceDataQuery } from "../services/f1Api";
+import {
+  useGetLiveRaceDataQuery,
+  useGetSessionResultsQuery,
+} from "../services/f1Api";
 import { f1Api } from "../services/f1Api";
 import { Pressable } from "react-native";
 import { useBetting } from "../hooks/useBetting";
@@ -46,7 +46,14 @@ const testStatuses: Array<{
 ];
 
 const RaceScreen = () => {
-  const { allRaces, getNextRace } = useF1SeasonData();
+  const {
+    allRaces,
+    getNextRace,
+    getNextStage,
+    getStagesForRace,
+    getStageSchedule,
+    STAGE_LABELS,
+  } = useF1SeasonData();
   const localMockRef = React.useRef<LiveRaceData>({
     race: {
       id: "local-mock",
@@ -90,15 +97,35 @@ const RaceScreen = () => {
     sessionTime: new Date().toISOString(),
   });
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
+  const cachedEntry = useAppSelector(f1Api.endpoints.getLiveRaceData.select());
+  const savedData = useAppSelector((s) => s.raceCache.lastData);
+
+  const [selectedRace, setSelectedRace] = React.useState<Race>(currentRace);
+  const [selectedStage, setSelectedStage] = React.useState<RaceStage>("race");
+  const hasSetInitialRace = React.useRef(false);
+
+  const isPastRace = React.useMemo(() => {
+    const raceDate = new Date(selectedRace.date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    raceDate.setHours(0, 0, 0, 0);
+    return raceDate < today;
+  }, [selectedRace.date]);
+
+  const skipLiveData =
+    isPastRace && !!(cachedEntry?.data || savedData);
+
   const {
     data: raceData,
     isLoading: loading,
     error,
     refetch,
     isFetching,
-  } = useGetLiveRaceDataQuery(undefined, { refetchOnMountOrArgChange: false });
-  const cachedEntry = useAppSelector(f1Api.endpoints.getLiveRaceData.select());
-  const savedData = useAppSelector((s) => s.raceCache.lastData);
+  } = useGetLiveRaceDataQuery(undefined, {
+    skip: skipLiveData,
+    refetchOnMountOrArgChange: false,
+    pollingInterval: 0,
+  });
   const lastUpdatedMs = useAppSelector((s) => s.raceCache.lastUpdated);
   const lastUpdate = React.useMemo(
     () => (lastUpdatedMs ? new Date(lastUpdatedMs) : new Date()),
@@ -111,19 +138,30 @@ const RaceScreen = () => {
     if (anyErr?.error) return String(anyErr.error);
     return "Erreur";
   }, [error]);
-  const [selectedRace, setSelectedRace] = React.useState<Race>(currentRace);
+
   React.useEffect(() => {
-    if (allRaces.length > 0) {
-      setSelectedRace(getNextRace());
+    if (allRaces.length > 0 && !hasSetInitialRace.current) {
+      hasSetInitialRace.current = true;
+      const next = getNextRace();
+      setSelectedRace(next);
+      setSelectedStage(getNextStage(next) ?? "race");
     }
-  }, [allRaces.length, getNextRace]);
+  }, [allRaces.length, getNextRace, getNextStage]);
+
+  const handleRaceSelect = React.useCallback(
+    (race: Race) => {
+      setSelectedRace(race);
+      setSelectedStage(getNextStage(race) ?? "race");
+    },
+    [getNextStage],
+  );
+
   const [testResult, setTestResult] = React.useState<string | null>(null);
   const [testing, setTesting] = React.useState(false);
   const [testMode, setTestMode] = React.useState(false);
   const [testStatusIndex, setTestStatusIndex] = React.useState(0);
   const betting = useBetting(currentRace.id);
   const [placing, setPlacing] = React.useState<string | null>(null);
-
 
   const testRaceData = React.useMemo(() => {
     if (testMode && testStatuses[testStatusIndex]) {
@@ -140,10 +178,65 @@ const RaceScreen = () => {
     return raceData || cachedEntry?.data || savedData || localMockRef.current;
   }, [testMode, testRaceData, raceData, cachedEntry, savedData]);
 
-  // Détermine si la course sélectionnée est la course en direct
+  // Données live uniquement pour l'étape "race"
   const isLiveRace = React.useMemo(() => {
-    return displayData && selectedRace.id === displayData.race.id;
-  }, [displayData, selectedRace.id]);
+    if (selectedStage !== "race") return false;
+    if (
+      !displayData ||
+      (displayData.race.status !== "live" &&
+        displayData.race.status !== "finished")
+    )
+      return false;
+    if (selectedRace.id === displayData.race.id) return true;
+    const sameCountry =
+      (selectedRace.country || "").toLowerCase() ===
+      (displayData.race.country || "").toLowerCase();
+    const sameYear =
+      new Date(selectedRace.date).getFullYear() ===
+      new Date(displayData.race.date).getFullYear();
+    return sameCountry && sameYear;
+  }, [displayData, selectedRace, selectedStage]);
+
+  const effectiveRace = React.useMemo(() => {
+    if (selectedRace.schedule) return selectedRace;
+    const match = allRaces.find(
+      (r) =>
+        (r.country || "").toLowerCase() ===
+          (selectedRace.country || "").toLowerCase() &&
+        new Date(r.date).getFullYear() ===
+          new Date(selectedRace.date).getFullYear(),
+    );
+    return match ? { ...selectedRace, schedule: match.schedule, isSprintWeekend: match.isSprintWeekend } : selectedRace;
+  }, [selectedRace, allRaces]);
+
+  const stageSchedule = React.useMemo(
+    () => getStageSchedule(effectiveRace, selectedStage),
+    [effectiveRace, selectedStage],
+  );
+
+  const needSessionResults =
+    selectedStage !== "race" ||
+    !isLiveRace ||
+    displayData?.race?.status === "finished";
+  const { data: sessionResults, isLoading: sessionResultsLoading } =
+    useGetSessionResultsQuery(
+      { race: selectedRace, stage: selectedStage },
+      {
+        skip: !needSessionResults,
+        pollingInterval: 0,
+        refetchOnMountOrArgChange: 120,
+      },
+    );
+
+  const hasFinalStandings =
+    selectedStage === "race" &&
+    sessionResults &&
+    sessionResults.length > 0;
+
+  const isQualifyingFinished =
+    (selectedStage === "qualifying" || selectedStage === "sprint_qualifying") &&
+    sessionResults &&
+    sessionResults.length > 0;
 
   const handleTestConnection = async () => {
     if (!testMode) {
@@ -198,7 +291,14 @@ const RaceScreen = () => {
         centerContent={
           <RaceDropdown
             selectedRace={selectedRace}
-            onRaceSelect={setSelectedRace}
+            onRaceSelect={handleRaceSelect}
+            liveRace={
+              displayData &&
+              (displayData.race.status === "live" ||
+                displayData.race.status === "finished")
+                ? displayData.race
+                : undefined
+            }
           />
         }
       />
@@ -237,46 +337,93 @@ const RaceScreen = () => {
               </View>
             ) : null}
 
-            {!displayData && !testMode && !loading && (() => {
-              const next = getNextRace();
-              return next ? (
-              <View style={styles.nextRaceCard}>
-                <Text style={styles.nextRaceTitle}>📅 Prochaine course</Text>
-                <Text style={styles.nextRaceName}>{next.name}</Text>
-                <Text style={styles.nextRaceDetails}>
-                  {next.circuit} • {next.country}
-                </Text>
-                <Text style={styles.nextRaceDate}>
-                  {new Date(next.date).toLocaleDateString("fr-FR", {
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
-                </Text>
-              </View>
-            ) : null;
-            })()}
+            {!displayData &&
+              !testMode &&
+              !loading &&
+              (() => {
+                const next = getNextRace();
+                return next ? (
+                  <View style={styles.nextRaceCard}>
+                    <Text style={styles.nextRaceTitle}>
+                      📅 Prochaine course
+                    </Text>
+                    <Text style={styles.nextRaceName}>{next.name}</Text>
+                    <Text style={styles.nextRaceDetails}>
+                      {next.circuit} • {next.country}
+                    </Text>
+                    <Text style={styles.nextRaceDate}>
+                      {new Date(next.date).toLocaleDateString("fr-FR", {
+                        weekday: "long",
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      })}
+                    </Text>
+                  </View>
+                ) : null;
+              })()}
             <RaceInfoCard
               race={selectedRace}
+              selectedStage={selectedStage}
+              onStageSelect={setSelectedStage}
+              stages={getStagesForRace(effectiveRace)}
+              stageLabels={STAGE_LABELS}
               currentLap={isLiveRace ? displayData?.currentLap : undefined}
               totalLaps={isLiveRace ? displayData?.totalLaps : undefined}
               circuitInfo={isLiveRace ? displayData?.circuitInfo : undefined}
             />
 
             <RaceStatusCard
-              status={isLiveRace ? displayData?.status : undefined}
-              reason={isLiveRace ? displayData?.flagReason : undefined}
-              raceDate={!isLiveRace ? selectedRace.date : undefined}
+              stageLabel={STAGE_LABELS[selectedStage]}
+              status={
+                isLiveRace
+                  ? displayData?.status
+                  : isQualifyingFinished
+                    ? "checkered"
+                    : undefined
+              }
+              reason={
+                isLiveRace
+                  ? displayData?.flagReason
+                  : isQualifyingFinished
+                    ? selectedStage === "sprint_qualifying"
+                      ? "Qualif Sprint terminée"
+                      : "Qualifications terminées"
+                    : undefined
+              }
+              raceDate={
+                !isLiveRace && !isQualifyingFinished && stageSchedule
+                  ? stageSchedule.date
+                  : undefined
+              }
               raceName={selectedRace.name}
-              raceTime={!isLiveRace ? selectedRace.time : undefined}
+              raceTime={
+                !isLiveRace && !isQualifyingFinished && stageSchedule
+                  ? stageSchedule.time
+                  : undefined
+              }
             />
             <LiveLeaderboard
-              drivers={
-                isLiveRace
-                  ? displayData?.leaderboard || raceLeaderboard
-                  : raceLeaderboard
+              stageLabel={
+                selectedStage === "race"
+                  ? "Classement"
+                  : STAGE_LABELS[selectedStage] || "Classement"
               }
+              drivers={
+                isLiveRace &&
+                selectedStage === "race" &&
+                displayData?.race?.status !== "finished"
+                  ? displayData?.leaderboard || raceLeaderboard
+                  : []
+              }
+              sessionResults={needSessionResults ? sessionResults : undefined}
+              isFinished={
+                hasFinalStandings ||
+                (isLiveRace && displayData?.race?.status === "finished")
+              }
+              showLeaderboard={true}
+              stageSchedule={stageSchedule}
+              isLoading={needSessionResults && sessionResultsLoading}
             />
 
             {isLiveRace && displayData && betting.markets.length > 0 && (
