@@ -31,6 +31,8 @@ src/f1bets/nlp/inference.py
 src/f1bets/nlp/inference_ollama.py
 src/f1bets/nlp/inference_simple.py
 src/f1bets/nlp/preprocess.py
+src/f1bets/nlp/sentiment.py
+src/f1bets/nlp/sentiment_collector.py
 src/f1bets/pipeline/__init__.py
 src/f1bets/pipeline/orchestrator.py
 src/f1bets/pipeline/scheduler.py
@@ -46,3 +48,4 @@ tests/test_database.py
 tests/test_ml_models.py
 tests/test_nlp.py
 tests/test_pipeline.py
+tests/test_sentiment.py
