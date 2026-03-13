@@ -638,6 +638,15 @@ class F1DataService {
         }
       }
 
+      const raceName =
+        circuitInfo?.meetingName ||
+        (session.country_name ? `GP ${session.country_name}` : null) ||
+        (session.location ? `GP ${session.location}` : null) ||
+        circuitInfo?.circuitName ||
+        session.circuit_short_name ||
+        session.session_name ||
+        "Course en direct";
+
       console.log("[F1DataService] Données live récupérées avec succès:", {
         raceName,
         leaderboardCount: leaderboard.length,
@@ -651,15 +660,6 @@ class F1DataService {
       const distance = defaultDistance;
       const totalLaps =
         currentLap > 0 ? Math.max(currentLap + 10, defaultLaps) : defaultLaps;
-
-      const raceName =
-        circuitInfo?.meetingName ||
-        (session.country_name ? `GP ${session.country_name}` : null) ||
-        (session.location ? `GP ${session.location}` : null) ||
-        circuitInfo?.circuitName ||
-        session.circuit_short_name ||
-        session.session_name ||
-        "Course en direct";
 
       return {
         race: {

@@ -15,7 +15,7 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { useHeaderHeight } from "../utils/responsive";
-import { RaceStage } from "../src/data/mockData";
+import { RaceStage } from "../data/mockData";
 import { ChevronDown } from "lucide-react-native";
 
 interface StageDropdownProps {
