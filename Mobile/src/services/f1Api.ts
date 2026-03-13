@@ -106,7 +106,7 @@ export const f1Api = createApi({
       providesTags: (_, __, { race, stage }) => [
         { type: "SessionResults", id: `${race.id}-${stage}` },
       ],
-      keepUnusedDataFor: 300,
+      keepUnusedDataFor: 900,
     }),
   }),
 });

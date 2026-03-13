@@ -1,11 +1,14 @@
 /**
  * Service pour récupérer les résultats des sessions (Qualif, Sprint, Course)
  * via l'API OpenF1 - session_result, starting_grid
+ * Les résultats sont mis en cache persistant pour éviter les appels API répétés.
  */
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Race, RaceStage } from "../data/mockData";
 
 const BASE_URL = "https://api.openf1.org/v1";
+const SESSION_RESULTS_CACHE_PREFIX = "session_results:";
 
 const STAGE_TO_SESSION_TYPE: Record<RaceStage, string> = {
   sprint_qualifying: "Sprint Qualifying",
@@ -18,10 +21,12 @@ const STAGE_TO_SESSION_TYPE: Record<RaceStage, string> = {
 const COUNTRY_MAP: Record<string, string> = {
   "Arabie Saoudite": "Saudi Arabia",
   "Arabie saoudite": "Saudi Arabia",
+  Australie: "Australia",
   "Émirats Arabes Unis": "United Arab Emirates",
   "Émirats arabes unis": "United Arab Emirates",
   "Grande-Bretagne": "Great Britain",
   "Royaume-Uni": "Great Britain",
+  "United Kingdom": "Great Britain",
   "Pays-Bas": "Netherlands",
   Belgique: "Belgium",
   Mexique: "Mexico",
@@ -48,10 +53,20 @@ export interface SessionResultItem {
   status?: "racing" | "finished" | "dnf" | "dns" | "dsq" | "dnq";
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`OpenF1 error: ${res.status}`);
-  return res.json();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchJson<T>(url: string, retries = 3): Promise<T> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const res = await fetch(url);
+    if (res.ok) return res.json();
+    if (res.status === 429 && attempt < retries) {
+      const waitMs = Math.min(2000 * (attempt + 1), 10000);
+      await sleep(waitMs);
+      continue;
+    }
+    throw new Error(`OpenF1 error: ${res.status}`);
+  }
+  throw new Error("OpenF1 error: 429");
 }
 
 function formatLapTime(seconds: number): string {
@@ -64,6 +79,32 @@ function normalizeCountry(country: string): string {
   return COUNTRY_MAP[country] || country;
 }
 
+async function loadCachedSessionResults(
+  raceId: string,
+  stage: RaceStage,
+): Promise<SessionResultItem[] | null> {
+  try {
+    const key = `${SESSION_RESULTS_CACHE_PREFIX}${raceId}_${stage}`;
+    const json = await AsyncStorage.getItem(key);
+    if (!json) return null;
+    const data = JSON.parse(json) as SessionResultItem[];
+    return Array.isArray(data) && data.length > 0 ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function saveCachedSessionResults(
+  raceId: string,
+  stage: RaceStage,
+  data: SessionResultItem[],
+): Promise<void> {
+  try {
+    const key = `${SESSION_RESULTS_CACHE_PREFIX}${raceId}_${stage}`;
+    await AsyncStorage.setItem(key, JSON.stringify(data));
+  } catch {}
+}
+
 export async function getMeetingKey(race: Race): Promise<number | null> {
   try {
     const match = race.id.match(/^race-(\d+)$/);
@@ -73,10 +114,17 @@ export async function getMeetingKey(race: Race): Promise<number | null> {
     const country = encodeURIComponent(normalizeCountry(race.country));
     const url = `${BASE_URL}/meetings?year=${year}&country_name=${country}`;
     const data = await fetchJson<any[]>(url);
-    if (Array.isArray(data) && data.length > 0) {
-      return data[0].meeting_key;
-    }
-    return null;
+    if (!Array.isArray(data) || data.length === 0) return null;
+
+    const raceDateMs = new Date(race.date).getTime();
+    const best = data.reduce((acc, m) => {
+      const meetingDate = new Date(m.date_start || m.date_end || 0).getTime();
+      const accDate = new Date(acc.date_start || acc.date_end || 0).getTime();
+      return Math.abs(meetingDate - raceDateMs) < Math.abs(accDate - raceDateMs)
+        ? m
+        : acc;
+    });
+    return best.meeting_key;
   } catch {
     return null;
   }
@@ -129,13 +177,19 @@ export async function getSessionResults(
   stage: RaceStage,
 ): Promise<SessionResultItem[] | null> {
   try {
+    const cached = await loadCachedSessionResults(race.id, stage);
+    if (cached) return cached;
+
     const meetingKey = await getMeetingKey(race);
     if (!meetingKey) return null;
+    await sleep(300);
 
     const sessionKey = await getSessionKey(meetingKey, stage);
     if (!sessionKey) return null;
+    await sleep(300);
 
     const driverMap = await getDriversForSession(sessionKey);
+    await sleep(300);
 
     const url = `${BASE_URL}/session_result?session_key=${sessionKey}`;
     let results = await fetchJson<any[]>(url);
@@ -179,7 +233,7 @@ export async function getSessionResults(
       return lapsB - lapsA;
     });
 
-    return results.map((row, index) => {
+    const mapped = results.map((row, index) => {
         const d = driverMap[row.driver_number] || {
           name: `#${row.driver_number}`,
           team: "?",
@@ -259,6 +313,9 @@ export async function getSessionResults(
           status,
         };
       });
+
+    await saveCachedSessionResults(race.id, stage, mapped);
+    return mapped;
   } catch (e) {
     console.warn("[f1SessionResults] Error:", e);
     return null;

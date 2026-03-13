@@ -224,9 +224,14 @@ const RaceScreen = () => {
       {
         skip: !needSessionResults,
         pollingInterval: 0,
-        refetchOnMountOrArgChange: true,
+        refetchOnMountOrArgChange: 120,
       },
     );
+
+  const hasFinalStandings =
+    selectedStage === "race" &&
+    sessionResults &&
+    sessionResults.length > 0;
 
   const handleTestConnection = async () => {
     if (!testMode) {
@@ -376,7 +381,11 @@ const RaceScreen = () => {
               }
             />
             <LiveLeaderboard
-              stageLabel={"Classement"}
+              stageLabel={
+                selectedStage === "race"
+                  ? "Classement"
+                  : STAGE_LABELS[selectedStage] || "Classement"
+              }
               drivers={
                 isLiveRace &&
                 selectedStage === "race" &&
@@ -386,7 +395,8 @@ const RaceScreen = () => {
               }
               sessionResults={needSessionResults ? sessionResults : undefined}
               isFinished={
-                isLiveRace && displayData?.race?.status === "finished"
+                hasFinalStandings ||
+                (isLiveRace && displayData?.race?.status === "finished")
               }
               showLeaderboard={true}
               stageSchedule={stageSchedule}
