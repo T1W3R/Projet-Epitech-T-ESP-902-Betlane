@@ -56,9 +56,12 @@ const getTeamLogo = (teamName: string): any | null => {
   if (
     teamLower.includes("sauber") ||
     teamLower.includes("kick") ||
-    teamLower.includes("stake")
+    teamLower.includes("cadillac")
   ) {
-    return require("../../assets/logo/stake.png");
+    return require("../../assets/logo/cadillac.png");
+  }
+  if (teamLower.includes("audi")) {
+    return require("../../assets/logo/audi.png");
   }
 
   return null;
@@ -67,7 +70,7 @@ const getTeamLogo = (teamName: string): any | null => {
 const getTeamColor = (teamName: string): string => {
   const teamLower = teamName.toLowerCase();
 
-  if (teamLower.includes("red bull")) return "#1E41FF";
+  if (teamLower.includes("red bull")) return "#002D5C";
   if (teamLower.includes("mercedes")) return "#00D2BE";
   if (teamLower.includes("ferrari")) return "#DC143C";
   if (teamLower.includes("mclaren")) return "#FF8700";
@@ -79,6 +82,7 @@ const getTeamColor = (teamName: string): string => {
   if (teamLower.includes("williams")) return "#005AFF";
   if (teamLower.includes("sauber") || teamLower.includes("kick"))
     return "#52C41A";
+  if (teamLower.includes("cadillac")) return "#2D2D2D";
 
   return Color.colorGray400;
 };
@@ -189,18 +193,13 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
           <Image
             style={styles.image17Icon}
             contentFit="cover"
-            source={require("../../assets/image-171.png")}
+            source={require("../../assets/f1-logo.png")}
           />
         </View>
         <Text style={[styles.race, styles.gapFlexBox]}>RACE</Text>
       </View>
       <View style={[styles.leaderData, styles.leaderLayout1]}>
         <View style={[styles.leaderDataChild, styles.leaderLayout1]} />
-        <Line3
-          style={[styles.leaderDataItem, styles.leaderItemLayout]}
-          width={Width.width_318_66}
-          height={Height.height_1}
-        />
         <ScrollView
           style={styles.leaderDetails}
           showsVerticalScrollIndicator={false}
@@ -221,7 +220,7 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
                 logoSource={getTeamLogo(driver.team)}
                 driverName={driver.name}
                 status={gapDisplay}
-                initial={driver.position === 1 ? "M" : undefined}
+                initial={"M"}
                 teamColor={getTeamColor(driver.team)}
                 teamName={driver.team}
               />
@@ -239,14 +238,13 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Border.br_20,
     borderTopLeftRadius: Border.br_20,
     height: 56,
-    width: Width.width_366,
+    width: "100%",
   },
   gapFlexBox: {
     justifyContent: "center",
     textAlign: "center",
     alignItems: "center",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     zIndex: 1,
@@ -256,25 +254,26 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: Border.br_20,
     borderBottomRightRadius: Border.br_20,
     height: 201,
-    width: Width.width_366,
+    width: "100%",
   },
   leaderItemLayout: {
-    width: Width.width_318_66,
+    flex: 1,
     color: Color.colorWhite,
+    fontFamily: FontFamily.driverBold,
   },
   leaderParentLayout: {
     zIndex: 1,
-    width: Width.width_319_5,
+    width: "100%",
   },
   rowDividerBorder: {
     opacity: 0.15,
-    width: 320,
+    width: "100%",
     borderTopWidth: 1,
     borderColor: Color.colorWhite,
     borderStyle: "solid",
   },
   leaderTypo: {
-    fontFamily: FontFamily.interRegular,
+    fontFamily: FontFamily.driverBold,
     fontWeight: "400",
     fontSize: FontSize.fs_14,
     textAlign: "left",
@@ -297,7 +296,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     textAlign: "center",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
   },
@@ -306,16 +305,15 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     textAlign: "left",
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     zIndex: 1,
   },
   leaderContainerParent: {
     height: 257,
-    width: Width.width_366,
+    width: "100%",
   },
   leaderContainer: {
     paddingLeft: Padding.padding_24,
-    paddingTop: Padding.padding_15,
     paddingRight: Padding.padding_19,
     gap: 10,
     paddingBottom: 5,
@@ -338,6 +336,7 @@ const styles = StyleSheet.create({
   },
   race: {
     width: 42,
+    fontFamily: FontFamily.ntfGrant,
   },
   leaderData: {
     paddingHorizontal: 16,
@@ -353,7 +352,7 @@ const styles = StyleSheet.create({
   },
   leaderDetails: {
     gap: 4,
-    width: Width.width_319_5,
+    flex: 1,
   },
   leaderboardRowContainer: {
     height: 44,
@@ -399,7 +398,7 @@ const styles = StyleSheet.create({
   driverNameText: {
     textAlign: "left",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
     zIndex: 1,
@@ -462,13 +461,13 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   gapContainer: {
-    width: 319,
+    flex: 1,
     left: 0,
     height: Height.height_36,
   },
   gapContainerChild: {
     opacity: 0.15,
-    width: 320,
+    width: "100%",
     borderTopWidth: 1,
     borderColor: Color.colorWhite,
     borderStyle: "solid",

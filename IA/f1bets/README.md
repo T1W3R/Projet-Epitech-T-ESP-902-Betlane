@@ -1,6 +1,6 @@
 # F1Bets Package
 
-Package Python pour prédictions et recommandations F1 - Système F1Mates AI refactorisé.
+Package Python pour prédictions et recommandations F1 - Système betlane AI refactorisé.
 
 ## Table des matières
 
@@ -99,6 +99,10 @@ Endpoints principaux:
 - `POST /predict/auto` - Prédictions futur avec entries
 - `POST /predict/complete` - Toutes les prédictions
 - `POST /predict/narrative` - Analyse narrative AI (Ollama/Mistral)
+- `POST /sentiment/analyze` - Analyse de sentiment d'un texte
+- `POST /sentiment/batch` - Analyse batch de plusieurs textes
+- `POST /sentiment/driver` - Sentiment agrégé pour un pilote
+- `GET /sentiment/drivers` - Vue d'ensemble sentiment tous pilotes
 - `POST /suggest/basic` - Suggestions populaires
 - `POST /suggest/hybrid` - Suggestions hybrides
 - `POST /suggest/advanced` - Suggestions avancées avec narrative AI
@@ -134,6 +138,20 @@ curl -X POST http://127.0.0.1:8000/suggest/advanced \
   }'
 ```
 
+### Exemple commentaire intelligent (Stats + Sentiment)
+
+```bash
+curl -X POST http://127.0.0.1:8000/suggest/narrative \
+  -H "Content-Type: application/json" \
+  -d '{
+    "driver_name": "Max Verstappen",
+    "season": 2025,
+    "round": 1,
+    "proba_podium": 0.85,
+    "proba_top10": 0.99
+  }'
+```
+
 ### Tests
 
 ```bash
@@ -162,6 +180,35 @@ pytest --cov=f1bets --cov-report=html
 - **Basic** : Suggestions populaires
 - **Hybrid** : Personnalisation utilisateur
 - **Advanced** : IA + Narrative + Collaboratif
+
+### 💬 Analyse de Sentiments
+
+- **Transformer** : `cardiffnlp/twitter-roberta-base-sentiment-latest`
+- **Fallback rule-based** : Dictionnaire F1 (FR/EN)
+- **Collecte automatique** : Reddit r/formula1, Autosport, Motorsport.com
+- **Analyse par pilote** : Agrégation du sentiment avec détails
+- **Vue d'ensemble** : Sentiment global des 10 pilotes principaux
+
+#### Exemples d'utilisation
+
+```bash
+# Analyse d'un texte
+curl -X POST http://127.0.0.1:8000/sentiment/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Verstappen wins with a brilliant victory!"}'
+
+# Sentiment d'un pilote (collecte auto)
+curl -X POST http://127.0.0.1:8000/sentiment/driver \
+  -H "Content-Type: application/json" \
+  -d '{"driver_name": "Verstappen", "reddit_limit": 10}'
+
+# Vue d'ensemble
+curl http://127.0.0.1:8000/sentiment/drivers
+
+# CLI
+python -m f1bets.nlp.sentiment --text "Amazing race by Leclerc!"
+python -m f1bets.nlp.sentiment --text "Crash and DNF" --no-transformer
+```
 
 ### 🗄️ PostgreSQL
 

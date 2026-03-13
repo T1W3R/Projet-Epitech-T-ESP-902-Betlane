@@ -4,7 +4,6 @@ import {
   Color,
   FontFamily,
   FontSize,
-  Width,
   Padding,
   Border,
 } from "../../GlobalStyles";
@@ -27,7 +26,7 @@ const TeamTabs: React.FC<TeamTabsProps> = ({ activeTab, onTabChange }) => {
             activeTab === "ranking" && styles.activeTabText,
           ]}
         >
-          Classement
+          Paris
         </Text>
       </Pressable>
       <Pressable
@@ -50,7 +49,7 @@ const TeamTabs: React.FC<TeamTabsProps> = ({ activeTab, onTabChange }) => {
 const styles = StyleSheet.create({
   tabsContainer: {
     flexDirection: "row",
-    width: Width.width_393,
+    width: "100%",
     backgroundColor: Color.colorGray300,
     paddingHorizontal: Padding.padding_16,
     paddingVertical: Padding.padding_8,

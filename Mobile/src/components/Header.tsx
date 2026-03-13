@@ -1,6 +1,6 @@
 import * as React from "react";
 import { StyleSheet, View } from "react-native";
-import StatusBarIPhone from "./StatusBarIPhone";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Width,
   Height,
@@ -17,16 +17,27 @@ export type HeaderProps = {
   rightButton?: React.ReactElement | React.ReactNode;
 };
 
+const HEADER_CONTENT_HEIGHT = 57;
+
 const Header: React.FC<HeaderProps> = ({
   leftButton,
   centerContent,
   rightButton,
 }) => {
+  const insets = useSafeAreaInsets();
+  const headerHeight = insets.top + HEADER_CONTENT_HEIGHT;
+
   return (
-    <View style={styles.header}>
+    <View
+      style={[
+        styles.header,
+        { height: headerHeight + 5, paddingTop: insets.top },
+      ]}
+    >
       <View style={[styles.frameWrapper, styles.frameFlexBox]}>
         {leftButton}
       </View>
+
       {centerContent && <View style={styles.frameParent}>{centerContent}</View>}
 
       <View style={[styles.frameFrame, styles.frameFlexBox]}>
@@ -47,28 +58,22 @@ const styles = StyleSheet.create({
   },
   header: {
     width: "100%",
-    height: Height.height_113,
-    backgroundColor: Color.colorGray300,
-    alignItems: "center",
-    paddingTop: 56,
-    paddingBottom: Padding.padding_15,
+    backgroundColor: Color.colorGray200,
+    fontFamily: FontFamily.ntfGrantBold,
+    display: "flex",
     flexDirection: "row",
     justifyContent: "space-between",
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 1000,
+    alignItems: "center",
+    paddingBottom: 0,
   },
   frameWrapper: {
     width: 50,
     height: 31,
     paddingLeft: Padding.padding_18,
-    paddingBottom: Padding.padding_7,
+    justifyContent: "center",
     alignItems: "flex-start",
   },
   frameParent: {
-    flex: 1,
     justifyContent: "center",
     alignItems: "center",
     gap: Gap.gap_5,
@@ -79,7 +84,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: Height.height_33,
     paddingRight: Padding.padding_11,
-    paddingBottom: 9,
+    justifyContent: "center",
     alignItems: "flex-end",
   },
 });

@@ -6,6 +6,7 @@ import {
   ScrollView,
   Pressable,
   Image,
+  RefreshControl,
 } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -14,24 +15,17 @@ import {
   Color,
   FontFamily,
   FontSize,
-  Width,
-  Height,
   Padding,
   Border,
 } from "../../GlobalStyles";
+import { useHeaderHeight } from "../utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  mockTeams,
-  getTeamMembersByTeam,
-  TeamMember,
-} from "../../src/data/mockData";
+import { useAuth } from "../store/auth/AuthContext";
+import { getLeaderboard, LeaderboardEntry } from "../services/rankingService";
+import { getTeamById, Team } from "../services/teamService";
 import Header from "../components/Header";
+import CustomRefreshLoader from "../components/CustomRefreshLoader";
 import { ChevronLeft } from "lucide-react-native";
-import {
-  SafeAreaFrameContext,
-  SafeAreaView,
-} from "react-native-safe-area-context";
-
 type LeaderboardScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
   "Leaderboard"
@@ -43,15 +37,57 @@ const LeaderboardScreen = () => {
   const navigation = useNavigation<LeaderboardScreenNavigationProp>();
   const route = useRoute();
   const { teamId } = route.params as { teamId: string };
+  const { user } = useAuth();
+  const headerHeight = useHeaderHeight();
   const [period, setPeriod] = React.useState<PeriodFilter>("week");
+  
+  const [members, setMembers] = React.useState<LeaderboardEntry[]>([]);
+  const [team, setTeam] = React.useState<Team | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
 
-  const team = mockTeams.find((t) => t.id === teamId);
-  const members = getTeamMembersByTeam(teamId, period);
+  const loadData = React.useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      setLoading(true);
+      const [teamData, leaderboardData] = await Promise.all([
+        getTeamById(teamId),
+        getLeaderboard(teamId, user.id),
+      ]);
+      setTeam(teamData);
+      setMembers(leaderboardData);
+    } catch (err) {
+      console.error("Failed to load leaderboard", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [teamId, user?.id]);
+
+  React.useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    await loadData();
+    setRefreshing(false);
+  }, [loadData]);
+
   const top3 = members.slice(0, 3);
-  const restOfMembers = members.slice(3);
 
-  if (!team) {
-    return null;
+  if (!team && !loading) {
+    return (
+      <View style={styles.container}>
+        <Header
+          leftButton={
+            <Pressable onPress={() => navigation.goBack()}>
+              <ChevronLeft size={24} color={Color.colorWhite} />
+            </Pressable>
+          }
+          centerContent={<Text style={styles.teamTitle}>Team not found</Text>}
+        />
+      </View>
+    );
   }
 
   const formatPoints = (points: number) => {
@@ -146,11 +182,11 @@ const LeaderboardScreen = () => {
         }
         centerContent={
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={styles.teamTitle}>{team.name}</Text>
+            <Text style={styles.teamTitle}>{team?.name || "Loading..."}</Text>
           </View>
         }
       />
-      <View style={styles.tabsWrapper}>
+      <View style={[styles.tabsWrapper, { top: headerHeight }]}>
         <View style={styles.tabsContainer}>
           <Pressable
             style={[styles.tab, period === "today" && styles.tabActive]}
@@ -193,11 +229,21 @@ const LeaderboardScreen = () => {
           </Pressable>
         </View>
       </View>
-      <View style={styles.content}>
+      <View style={[styles.content, { marginTop: 50 }]}>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+            refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="transparent"
+              colors={["transparent"]}
+              progressBackgroundColor="transparent"
+              progressViewOffset={0}
+            />
+          }
         >
           {renderTop3Podium()}
 
@@ -223,6 +269,7 @@ const LeaderboardScreen = () => {
           </View>
         </ScrollView>
       </View>
+      <CustomRefreshLoader refreshing={refreshing} />
     </View>
   );
 };
@@ -233,15 +280,14 @@ const styles = StyleSheet.create({
     backgroundColor: Color.colorGray100,
   },
   teamTitle: {
-    fontSize: FontSize.fs_16,
-    fontFamily: FontFamily.interBold,
+    fontSize: FontSize.fs_20,
+    fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",
     color: Color.colorWhite,
   },
   tabsWrapper: {
     position: "absolute",
-    top: Height.height_113,
     left: 0,
     right: 0,
     zIndex: 998,
@@ -276,7 +322,6 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    marginTop: Height.height_113 + 50,
   },
   scrollView: {
     flex: 1,

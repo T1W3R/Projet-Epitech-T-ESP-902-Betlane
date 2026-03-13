@@ -1,11 +1,12 @@
 import * as React from "react";
 import { View, StyleSheet, Pressable } from "react-native";
-import Frame from "../../assets/Frame.svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Frame from "../../assets/garage.svg";
 import { Width, BoxShadow, Color, Padding, Height } from "../../GlobalStyles";
 import { useNavigation } from "@react-navigation/native";
 import { TabParamList } from "../types";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
-import { ChartColumnIncreasing, Users } from "lucide-react-native";
+import { ChartColumnIncreasing, Users, User } from "lucide-react-native";
 
 type BottomNavigationNavigationProp = BottomTabNavigationProp<TabParamList>;
 
@@ -15,8 +16,14 @@ export type FrameComponentType = {
 
 const BottomNavigation = ({ activeIcon = 0 }: FrameComponentType) => {
   const navigation = useNavigation<BottomNavigationNavigationProp>();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.footer}>
+    <View
+      style={[
+        styles.footer,
+        { paddingBottom: insets.bottom || Padding.padding_24 },
+      ]}
+    >
       <Pressable
         style={styles.frame}
         onPress={() => navigation.navigate("Race")}
@@ -51,7 +58,7 @@ const BottomNavigation = ({ activeIcon = 0 }: FrameComponentType) => {
         />
       </Pressable>
       <Pressable onPress={() => navigation.navigate("Profile")}>
-        <Users
+        <User
           style={[
             styles.frameIcon,
             activeIcon === 3 ? styles.activeIcon : styles.inactiveIcon,
@@ -66,16 +73,15 @@ const BottomNavigation = ({ activeIcon = 0 }: FrameComponentType) => {
 
 const styles = StyleSheet.create({
   footer: {
-    width: Width.width_393,
-    height: 80,
+    width: "100%",
+    height: 90,
     boxShadow: BoxShadow.shadow_drop1,
     elevation: 4,
-    backgroundColor: Color.colorGray100,
+    backgroundColor: Color.colorGray200,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 25,
-    paddingBottom: Padding.padding_24,
     gap: 77,
     zIndex: 2,
   },

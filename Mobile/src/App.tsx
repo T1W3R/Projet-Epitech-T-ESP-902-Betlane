@@ -11,16 +11,28 @@ import RaceScreen from "./screens/RaceScreen";
 import TeamDetailScreen from "./screens/TeamDetailScreen";
 import CreateTeamScreen from "./screens/CreateTeamScreen";
 import LeaderboardScreen from "./screens/LeaderboardScreen";
+import QRScannerScreen from "./screens/QRScannerScreen";
+import JoinTeamScreen from "./screens/JoinTeamScreen";
 import StatsScreen from "./screens/StatsScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import { TabParamList, RootStackParamList } from "./types";
-import { View } from "react-native";
+import { View, StatusBar, StyleSheet, ActivityIndicator } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./store/auth/AuthContext";
 import LoginScreen from "./screens/LoginScreen";
 import SignupScreen from "./screens/SignupScreen";
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const loadingStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#0b0c12",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+});
 
 const App = () => {
   const [isLoading, setIsLoading] = React.useState(true);
@@ -29,6 +41,9 @@ const App = () => {
     "Inter-Regular": require("../assets/fonts/Inter-Regular.ttf"),
     "Inter-SemiBold": require("../assets/fonts/Inter-SemiBold.ttf"),
     "Inter-Bold": require("../assets/fonts/Inter-Bold.ttf"),
+    "Driver-Bold": require("../assets/fonts/Driver-Bold.ttf"),
+    "Ntf-Grant": require("../assets/fonts/Ntf-Grant.otf"),
+    "Ntf-Grand-Bold": require("../assets/fonts/Ntf-Grand-Bold.otf"),
   });
 
   React.useEffect(() => {
@@ -38,7 +53,11 @@ const App = () => {
   }, [error]);
 
   if (!fontsLoaded && !error) {
-    return null;
+    return (
+      <View style={loadingStyles.container}>
+        <ActivityIndicator size="large" color="#ffd000" />
+      </View>
+    );
   }
 
   if (isLoading) {
@@ -72,6 +91,8 @@ const App = () => {
         <Stack.Screen name="TeamDetail" component={TeamDetailScreen} />
         <Stack.Screen name="Leaderboard" component={LeaderboardScreen} />
         <Stack.Screen name="CreateTeam" component={CreateTeamScreen} />
+        <Stack.Screen name="QRScanner" component={QRScannerScreen} />
+        <Stack.Screen name="JoinTeam" component={JoinTeamScreen} />
       </Stack.Navigator>
     );
   }
@@ -87,17 +108,34 @@ const App = () => {
 
   function RootNavigator() {
     const { user, loading: authLoading } = useAuth();
-    if (authLoading) return <View style={{ flex: 1 }} />;
+    if (authLoading)
+      return (
+        <View style={loadingStyles.container}>
+          <ActivityIndicator size="large" color="#ffd000" />
+        </View>
+      );
     return user ? <AuthedApp /> : <UnauthedApp />;
   }
 
   return (
     <Provider store={store}>
-      <AuthProvider>
-        <NavigationContainer>
-          <RootNavigator />
-        </NavigationContainer>
-      </AuthProvider>
+      <SafeAreaProvider>
+        <AuthProvider>
+        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+          <NavigationContainer
+            linking={{
+              prefixes: ["betlane://"],
+              config: {
+                screens: {
+                  JoinTeam: "join/team/:teamId",
+                },
+              },
+            }}
+          >
+            <RootNavigator />
+          </NavigationContainer>
+        </AuthProvider>
+      </SafeAreaProvider>
     </Provider>
   );
 };

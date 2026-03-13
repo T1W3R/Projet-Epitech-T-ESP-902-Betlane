@@ -1,4 +1,4 @@
-# F1Mates
+# betlane
 
 Application mobile React Native pour suivre les courses de Formule 1 en temps réel, consulter les statistiques des équipes et des pilotes, et accéder aux classements.
 
@@ -18,7 +18,7 @@ Application mobile React Native pour suivre les courses de Formule 1 en temps r�
 
 ## 🏎️ Présentation
 
-F1Mates est une application mobile développée avec React Native et Expo qui permet aux fans de Formule 1 de :
+betlane est une application mobile développée avec React Native et Expo qui permet aux fans de Formule 1 de :
 
 - Suivre les courses en temps réel avec des informations de statut (green flag, yellow flag, red flag, etc.)
 - Consulter les classements live pendant les courses
@@ -277,7 +277,7 @@ Toutes les définitions TypeScript sont centralisées dans `src/types/index.ts` 
 
 ### Expo (`app.json`)
 
-- Nom de l'application : `f1mates`
+- Nom de l'application : `betlane`
 - Orientation : Portrait uniquement
 - Support iOS et Android configuré
 - Splash screen personnalisé

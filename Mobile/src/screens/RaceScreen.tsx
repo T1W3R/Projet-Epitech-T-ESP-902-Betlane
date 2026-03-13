@@ -1,5 +1,11 @@
 import * as React from "react";
-import { ScrollView, StyleSheet, View, Text } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  Text,
+  RefreshControl,
+} from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
 import { TabParamList } from "../types";
@@ -8,22 +14,24 @@ import RaceInfoCard from "../components/RaceInfoCard";
 import RaceStatusCard from "../components/RaceStatusCard";
 import LiveLeaderboard from "../components/LiveLeaderboard";
 import BottomNavigation from "../components/BottomNavigation";
-import { Color, FontFamily, FontSize, Width } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import {
   currentRace,
   raceLeaderboard,
-  allRaces,
   Race,
 } from "../../src/data/mockData";
+import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import RaceDropdown from "../components/RaceDropdown";
 import { useAppSelector } from "../store";
 import { useGetLiveRaceDataQuery } from "../services/f1Api";
 import { f1Api } from "../services/f1Api";
-import { ActivityIndicator, Pressable } from "react-native";
+import { Pressable } from "react-native";
 import { useBetting } from "../hooks/useBetting";
 import { placeBet } from "../services/bettingService";
 import { f1DataService, LiveRaceData } from "../services/f1DataService";
 import { Ionicons } from "@expo/vector-icons";
+import Spinner from "../components/Spinner";
+import CustomRefreshLoader from "../components/CustomRefreshLoader";
 
 const testStatuses: Array<{
   status: LiveRaceData["status"];
@@ -38,6 +46,7 @@ const testStatuses: Array<{
 ];
 
 const RaceScreen = () => {
+  const { allRaces, getNextRace } = useF1SeasonData();
   const localMockRef = React.useRef<LiveRaceData>({
     race: {
       id: "local-mock",
@@ -93,7 +102,7 @@ const RaceScreen = () => {
   const lastUpdatedMs = useAppSelector((s) => s.raceCache.lastUpdated);
   const lastUpdate = React.useMemo(
     () => (lastUpdatedMs ? new Date(lastUpdatedMs) : new Date()),
-    [lastUpdatedMs]
+    [lastUpdatedMs],
   );
   const errorMessage = React.useMemo(() => {
     if (!error) return null;
@@ -102,7 +111,12 @@ const RaceScreen = () => {
     if (anyErr?.error) return String(anyErr.error);
     return "Erreur";
   }, [error]);
-  const [selectedRace, setSelectedRace] = React.useState(currentRace);
+  const [selectedRace, setSelectedRace] = React.useState<Race>(currentRace);
+  React.useEffect(() => {
+    if (allRaces.length > 0) {
+      setSelectedRace(getNextRace());
+    }
+  }, [allRaces.length, getNextRace]);
   const [testResult, setTestResult] = React.useState<string | null>(null);
   const [testing, setTesting] = React.useState(false);
   const [testMode, setTestMode] = React.useState(false);
@@ -110,19 +124,12 @@ const RaceScreen = () => {
   const betting = useBetting(currentRace.id);
   const [placing, setPlacing] = React.useState<string | null>(null);
 
-  const getNextRace = React.useMemo(() => {
-    const now = new Date();
-    return allRaces.find((race) => {
-      const raceDate = new Date(race.date);
-      return raceDate > now;
-    });
-  }, []);
 
   const testRaceData = React.useMemo(() => {
     if (testMode && testStatuses[testStatusIndex]) {
       return f1DataService.getTestRaceData(
         testStatuses[testStatusIndex].status,
-        testStatuses[testStatusIndex].reason
+        testStatuses[testStatusIndex].reason,
       );
     }
     return null;
@@ -133,13 +140,10 @@ const RaceScreen = () => {
     return raceData || cachedEntry?.data || savedData || localMockRef.current;
   }, [testMode, testRaceData, raceData, cachedEntry, savedData]);
 
-  React.useEffect(() => {
-    if (!displayData) return;
-    const raceId = displayData.race.id;
-    if (selectedRace.id !== raceId) {
-      setSelectedRace(displayData.race);
-    }
-  }, [displayData?.race.id, selectedRace.id]);
+  // Détermine si la course sélectionnée est la course en direct
+  const isLiveRace = React.useMemo(() => {
+    return displayData && selectedRace.id === displayData.race.id;
+  }, [displayData, selectedRace.id]);
 
   const handleTestConnection = async () => {
     if (!testMode) {
@@ -150,13 +154,15 @@ const RaceScreen = () => {
         setTestResult(
           result.success
             ? `✅ ${result.message}\nDonnées: ${JSON.stringify(
-                result.data
+                result.data,
               ).substring(0, 100)}...`
-            : `❌ ${result.message}`
+            : `❌ ${result.message}`,
         );
       } catch (err) {
         setTestResult(
-          `❌ Erreur: ${err instanceof Error ? err.message : "Erreur inconnue"}`
+          `❌ Erreur: ${
+            err instanceof Error ? err.message : "Erreur inconnue"
+          }`,
         );
       } finally {
         setTesting(false);
@@ -167,12 +173,19 @@ const RaceScreen = () => {
     }
   };
 
+  const [refreshing, setRefreshing] = React.useState(false);
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }, [refetch]);
+
   const handleToggleTestMode = () => {
     setTestMode(!testMode);
     if (!testMode) {
       setTestStatusIndex(0);
       setTestResult(
-        "Mode test activé - Cliquez sur le bouton pour changer de flag"
+        "Mode test activé - Cliquez sur le bouton pour changer de flag",
       );
     } else {
       setTestResult(null);
@@ -191,13 +204,26 @@ const RaceScreen = () => {
       />
       <ScrollView
         style={styles.homeScreen}
-        contentContainerStyle={styles.homeScreenScrollViewContent}
+        contentContainerStyle={[
+          styles.homeScreenScrollViewContent,
+          { paddingTop: 12 },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="transparent"
+            colors={["transparent"]}
+            progressBackgroundColor="transparent"
+            progressViewOffset={0}
+          />
+        }
       >
         <View style={styles.raceDetails}>
           <View style={styles.raceInfo}>
             {loading && !displayData ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={Color.colorGold} />
+                <Spinner size={20} />
                 <Text style={styles.loadingText}>
                   Chargement des données en direct...
                 </Text>
@@ -211,15 +237,17 @@ const RaceScreen = () => {
               </View>
             ) : null}
 
-            {!displayData && getNextRace && !testMode && !loading && (
+            {!displayData && !testMode && !loading && (() => {
+              const next = getNextRace();
+              return next ? (
               <View style={styles.nextRaceCard}>
                 <Text style={styles.nextRaceTitle}>📅 Prochaine course</Text>
-                <Text style={styles.nextRaceName}>{getNextRace.name}</Text>
+                <Text style={styles.nextRaceName}>{next.name}</Text>
                 <Text style={styles.nextRaceDetails}>
-                  {getNextRace.circuit} • {getNextRace.country}
+                  {next.circuit} • {next.country}
                 </Text>
                 <Text style={styles.nextRaceDate}>
-                  {new Date(getNextRace.date).toLocaleDateString("fr-FR", {
+                  {new Date(next.date).toLocaleDateString("fr-FR", {
                     weekday: "long",
                     year: "numeric",
                     month: "long",
@@ -227,101 +255,107 @@ const RaceScreen = () => {
                   })}
                 </Text>
               </View>
-            )}
-            {displayData && (
-              <>
-                <RaceInfoCard
-                  race={selectedRace}
-                  currentLap={displayData?.currentLap}
-                  totalLaps={displayData?.totalLaps}
-                  circuitInfo={displayData?.circuitInfo}
-                />
-                <RaceStatusCard
-                  status={displayData?.status}
-                  reason={displayData?.flagReason}
-                />
-                <LiveLeaderboard
-                  drivers={displayData?.leaderboard || raceLeaderboard}
-                />
-                {betting.markets.length > 0 && (
-                  <View style={{ gap: 10 }}>
+            ) : null;
+            })()}
+            <RaceInfoCard
+              race={selectedRace}
+              currentLap={isLiveRace ? displayData?.currentLap : undefined}
+              totalLaps={isLiveRace ? displayData?.totalLaps : undefined}
+              circuitInfo={isLiveRace ? displayData?.circuitInfo : undefined}
+            />
+
+            <RaceStatusCard
+              status={isLiveRace ? displayData?.status : undefined}
+              reason={isLiveRace ? displayData?.flagReason : undefined}
+              raceDate={!isLiveRace ? selectedRace.date : undefined}
+              raceName={selectedRace.name}
+              raceTime={!isLiveRace ? selectedRace.time : undefined}
+            />
+            <LiveLeaderboard
+              drivers={
+                isLiveRace
+                  ? displayData?.leaderboard || raceLeaderboard
+                  : raceLeaderboard
+              }
+            />
+
+            {isLiveRace && displayData && betting.markets.length > 0 && (
+              <View style={{ gap: 10 }}>
+                <Text
+                  style={{
+                    color: Color.colorWhite,
+                    fontFamily: FontFamily.interSemiBold,
+                    fontSize: 14,
+                  }}
+                >
+                  Paris disponibles
+                </Text>
+                {betting.markets.map((m) => (
+                  <View
+                    key={m.id}
+                    style={{
+                      backgroundColor: Color.colorGray200,
+                      borderRadius: 8,
+                      padding: 12,
+                      gap: 8,
+                    }}
+                  >
                     <Text
                       style={{
-                        color: Color.colorWhite,
+                        color: Color.colorGold,
                         fontFamily: FontFamily.interSemiBold,
-                        fontSize: 14,
                       }}
                     >
-                      Paris disponibles
+                      {m.type === "winner"
+                        ? "Vainqueur"
+                        : m.type === "podium"
+                        ? "Podium"
+                        : "Top 10"}
                     </Text>
-                    {betting.markets.map((m) => (
-                      <View
-                        key={m.id}
-                        style={{
-                          backgroundColor: Color.colorGray200,
-                          borderRadius: 8,
-                          padding: 12,
-                          gap: 8,
-                        }}
-                      >
-                        <Text
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        flexWrap: "wrap",
+                        gap: 8,
+                      }}
+                    >
+                      {(betting.selectionsByMarket[m.id] || []).map((s) => (
+                        <Pressable
+                          key={s.id}
+                          disabled={placing === s.id || s.status !== "open"}
+                          onPress={async () => {
+                            try {
+                              setPlacing(s.id);
+                              await placeBet(m.id, s.id, 1);
+                            } finally {
+                              setPlacing(null);
+                            }
+                          }}
                           style={{
-                            color: Color.colorGold,
-                            fontFamily: FontFamily.interSemiBold,
+                            paddingHorizontal: 10,
+                            paddingVertical: 8,
+                            borderRadius: 6,
+                            backgroundColor:
+                              s.status === "open"
+                                ? "#3A3A3A"
+                                : Color.colorGray400,
+                            opacity: placing === s.id ? 0.6 : 1,
                           }}
                         >
-                          {m.type === "winner"
-                            ? "Vainqueur"
-                            : m.type === "podium"
-                            ? "Podium"
-                            : "Top 10"}
-                        </Text>
-                        <View
-                          style={{
-                            flexDirection: "row",
-                            flexWrap: "wrap",
-                            gap: 8,
-                          }}
-                        >
-                          {(betting.selectionsByMarket[m.id] || []).map((s) => (
-                            <Pressable
-                              key={s.id}
-                              disabled={placing === s.id || s.status !== "open"}
-                              onPress={async () => {
-                                try {
-                                  setPlacing(s.id);
-                                  await placeBet(m.id, s.id, 1);
-                                } finally {
-                                  setPlacing(null);
-                                }
-                              }}
-                              style={{
-                                paddingHorizontal: 10,
-                                paddingVertical: 8,
-                                borderRadius: 6,
-                                backgroundColor:
-                                  s.status === "open"
-                                    ? "#3A3A3A"
-                                    : Color.colorGray400,
-                                opacity: placing === s.id ? 0.6 : 1,
-                              }}
-                            >
-                              <Text
-                                style={{
-                                  color: Color.colorWhite,
-                                  fontFamily: FontFamily.interRegular,
-                                }}
-                              >
-                                {s.name} @ {s.odds_decimal.toFixed(2)}
-                              </Text>
-                            </Pressable>
-                          ))}
-                        </View>
-                      </View>
-                    ))}
+                          <Text
+                            style={{
+                              color: Color.colorWhite,
+                              fontFamily: FontFamily.interRegular,
+                            }}
+                          >
+                            {s.name} @ {s.odds_decimal.toFixed(2)}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
                   </View>
-                )}
-              </>
+                ))}
+              </View>
             )}
             {testResult && (
               <View style={styles.testResultContainer}>
@@ -352,6 +386,7 @@ const RaceScreen = () => {
           </View>
         </View>
       </ScrollView>
+      <CustomRefreshLoader refreshing={refreshing} />
       <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={0} />
       </View>
@@ -369,7 +404,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "flex-start",
     gap: 14,
-    paddingTop: 125,
     paddingBottom: 80,
   },
   homeScreen: {
@@ -382,13 +416,15 @@ const styles = StyleSheet.create({
     right: 0,
   },
   raceDetails: {
-    width: 380,
+    width: "100%",
+    maxWidth: 600,
     flexDirection: "row",
-    paddingLeft: 14,
+    paddingHorizontal: 14,
     paddingBottom: 28,
   },
   raceInfo: {
-    width: Width.width_366,
+    flex: 1,
+    maxWidth: "100%",
     gap: 14,
   },
   loadingContainer: {
@@ -504,6 +540,29 @@ const styles = StyleSheet.create({
     color: Color.colorWhite,
     fontSize: 14,
     fontFamily: FontFamily.interRegular,
+  },
+  raceInfoMessage: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 16,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+    alignItems: "center",
+    gap: 8,
+  },
+  raceInfoMessageText: {
+    color: Color.colorWhite,
+    fontSize: 16,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  raceInfoMessageSubtext: {
+    color: Color.colorGray500,
+    fontSize: 12,
+    fontFamily: FontFamily.interRegular,
+    textAlign: "center",
   },
 });
 

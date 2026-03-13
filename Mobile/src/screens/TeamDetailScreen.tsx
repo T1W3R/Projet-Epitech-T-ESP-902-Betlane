@@ -14,15 +14,17 @@ import Header from "../components/Header";
 import TeamTabs from "../components/TeamTabs";
 import TeamRanking from "../components/TeamRanking";
 import TeamChat from "../components/TeamChat";
-import { Color, FontFamily, FontSize, Width, Height } from "../../GlobalStyles";
+import JoinGroupQRModal from "../components/JoinGroupQRModal";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
+import { useHeaderHeight } from "../utils/responsive";
 
-import {
-  mockTeams,
-  getQualifyingDriversByTeam,
-  qualifyingDrivers,
-} from "../../src/data/mockData";
+import { mockTeams } from "../../src/data/mockData";
+import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import { ChevronLeft, Trophy } from "lucide-react-native";
 import { getTeamById } from "../services/teamService";
+import { Image } from "expo-image";
+import { getTeamLogoSource } from "../utils/teamLogos";
+import { setLastReadAt } from "../utils/teamUnreadStorage";
 
 type TeamDetailScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -33,10 +35,19 @@ const TeamDetailScreen = () => {
   const navigation = useNavigation<TeamDetailScreenNavigationProp>();
   const route = useRoute();
   const { teamId } = route.params as { teamId: string };
+  const headerHeight = useHeaderHeight();
+  const { getQualifyingDriversByTeam, qualifyingDrivers } = useF1SeasonData();
 
   const [activeTab, setActiveTab] = React.useState<"ranking" | "conversation">(
     "ranking"
   );
+  const [qrModalVisible, setQrModalVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    if (activeTab === "conversation") {
+      setLastReadAt(teamId, Date.now());
+    }
+  }, [activeTab, teamId]);
 
   const [team, setTeam] = React.useState<any | null>(null);
   React.useEffect(() => {
@@ -55,7 +66,11 @@ const TeamDetailScreen = () => {
     };
   }, [teamId]);
 
-  const drivers = getQualifyingDriversByTeam(teamId);
+  const drivers = React.useMemo(
+    () => getQualifyingDriversByTeam(teamId, (team as any)?.logo_id),
+    [getQualifyingDriversByTeam, teamId, team]
+  );
+  const teamLogoSource = team ? getTeamLogoSource((team as any).logo_id) : null;
 
   if (!team) return <View style={styles.container} />;
 
@@ -68,9 +83,19 @@ const TeamDetailScreen = () => {
           </Pressable>
         }
         centerContent={
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <Pressable
+            onPress={() => setQrModalVisible(true)}
+            style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+          >
+            {teamLogoSource && (
+              <Image
+                source={teamLogoSource}
+                style={{ width: 28, height: 21 }}
+                contentFit="contain"
+              />
+            )}
             <Text style={styles.teamTitleText}>{(team as any).name}</Text>
-          </View>
+          </Pressable>
         }
         rightButton={
           <Pressable
@@ -84,11 +109,11 @@ const TeamDetailScreen = () => {
           </Pressable>
         }
       />
-      <View style={styles.tabsWrapper}>
+      <View style={[styles.tabsWrapper, { top: headerHeight }]}>
         <TeamTabs activeTab={activeTab} onTabChange={setActiveTab} />
       </View>
       <KeyboardAvoidingView
-        style={styles.content}
+        style={[styles.content, { marginTop: 50 }]}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={0}
       >
@@ -102,6 +127,12 @@ const TeamDetailScreen = () => {
           <TeamChat messages={[]} teamId={teamId} />
         )}
       </KeyboardAvoidingView>
+      <JoinGroupQRModal
+        visible={qrModalVisible}
+        onClose={() => setQrModalVisible(false)}
+        teamId={teamId}
+        teamName={(team as any)?.name}
+      />
     </View>
   );
 };
@@ -112,15 +143,14 @@ const styles = StyleSheet.create({
     backgroundColor: Color.colorGray100,
   },
   teamTitleText: {
-    fontSize: FontSize.fs_16,
-    fontFamily: FontFamily.undefined,
+    fontSize: FontSize.fs_20,
+    fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",
     color: Color.colorWhite,
   },
   tabsWrapper: {
     position: "absolute",
-    top: Height.height_113,
     left: 0,
     right: 0,
     zIndex: 998,
@@ -128,7 +158,6 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    marginTop: Height.height_113 + 50,
   },
 });
 

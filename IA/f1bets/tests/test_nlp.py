@@ -1,8 +1,10 @@
 import pytest
 try:
     from f1bets.nlp.inference_ollama import F1NarrativeGenerator
-    OLLAMA_AVAILABLE = True
-except ImportError:
+    # On teste réellement la connexion pour éviter les échecs en CI si le module est présent mais le service éteint
+    generator = F1NarrativeGenerator()
+    OLLAMA_AVAILABLE = generator._check_ollama_available()
+except Exception:
     OLLAMA_AVAILABLE = False
 
 

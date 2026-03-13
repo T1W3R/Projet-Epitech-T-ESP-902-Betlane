@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "f1bets"
 version = "0.1.0"
-description = "F1Mates AI: préparation de données, modèles, reco, API"
+description = "betlane AI: préparation de données, modèles, reco, API"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [{name = "Hugo Baras"}]
 dependencies = [
   "pandas",
-  "numpy",
+  "numpy<2.0.0",
   "scikit-learn",
   "matplotlib",
   "optuna",
@@ -35,10 +35,11 @@ dev = ["pytest", "httpx"]
 fetch = ["kagglehub", "fastf1"]
 db = ["psycopg2-binary", "sqlalchemy>=2.0.0"]
 nlp = ["transformers>=4.35.0", "peft", "bitsandbytes", "torch>=2.0.0", "accelerate"]
+sentiment = ["transformers>=4.35.0", "torch>=2.0.0", "scipy"]
 reco = ["surprise"]
 scheduler = ["apscheduler"]
 notebooks = ["jupyter>=1.0.0", "ipykernel>=6.0.0", "seaborn>=0.12.0", "plotly>=5.0.0"]
-all = ["psycopg2-binary", "sqlalchemy>=2.0.0", "lightgbm>=4.0.0", "xgboost>=2.0.0", "transformers>=4.35.0", "peft", "bitsandbytes", "torch>=2.0.0", "surprise", "apscheduler"]
+all = ["psycopg2-binary", "sqlalchemy>=2.0.0", "lightgbm>=4.0.0", "xgboost>=2.0.0", "transformers>=4.35.0", "peft", "bitsandbytes", "torch>=2.0.0", "apscheduler", "scipy"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

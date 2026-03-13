@@ -7,6 +7,18 @@ export interface Team {
   members: number;
 }
 
+/** Étapes du weekend F1 sur lesquelles on peut parier */
+export type RaceStage =
+  | "sprint_qualifying"
+  | "sprint"
+  | "qualifying"
+  | "race";
+
+export interface RaceStageSchedule {
+  date: string;
+  time?: string;
+}
+
 export interface Race {
   id: string;
   name: string;
@@ -17,6 +29,17 @@ export interface Race {
   laps: number;
   status: "upcoming" | "live" | "finished";
   flagUrl?: string;
+  time?: string;
+  circuitImage?: string | number;
+  /** Indique si le weekend inclut un Sprint (SQ + Sprint) */
+  isSprintWeekend?: boolean;
+  /** Dates des étapes pour déterminer la prochaine et les paris */
+  schedule?: {
+    sprintQualifying?: RaceStageSchedule;
+    sprint?: RaceStageSchedule;
+    qualifying?: RaceStageSchedule;
+    race: RaceStageSchedule;
+  };
 }
 
 export interface Driver {
@@ -35,9 +58,10 @@ export interface QualifyingDriver {
   fullName: string;
   country: string;
   countryCode: string;
-  session: "Q1" | "Q2" | "Q3";
   teamId: string;
   teamName: string;
+  /** Numéro permanent du pilote (ex: 1, 44, 16) */
+  number?: number;
 }
 
 export interface ChatMessage {
@@ -47,45 +71,60 @@ export interface ChatMessage {
   senderAvatar?: string;
   content: string;
   timestamp: string;
-  type: "text" | "audio";
+  type: "text" | "audio" | "image";
   teamId: string;
 }
 
+/** Écuries F1 - complétées par l'API (useF1SeasonData). Fallback minimal hors ligne. */
 export const mockTeams: Team[] = [
   {
-    id: "1",
+    id: "red_bull",
     name: "Red Bull Racing",
-    description: "Équipe autrichienne de Formule 1",
-    color: "#D11C20",
-    members: 45,
+    description: "",
+    color: "#002D5C",
+    members: 0,
   },
   {
-    id: "2",
+    id: "mercedes",
     name: "Mercedes AMG",
-    description: "Équipe allemande leader du championnat",
+    description: "",
     color: "#00D2BE",
-    members: 52,
+    members: 0,
   },
   {
-    id: "3",
+    id: "ferrari",
     name: "Ferrari",
-    description: "Équipe italienne historique",
+    description: "",
     color: "#DC0000",
-    members: 38,
+    members: 0,
   },
   {
-    id: "4",
+    id: "mclaren",
     name: "McLaren",
-    description: "Équipe britannique traditionnelle",
+    description: "",
     color: "#FF8700",
-    members: 41,
+    members: 0,
   },
   {
-    id: "5",
+    id: "aston_martin",
     name: "Aston Martin",
-    description: "Équipe britannique émergente",
+    description: "",
     color: "#006F62",
-    members: 35,
+    members: 0,
+  },
+  {
+    id: "audi",
+    name: "Audi F1 Team",
+    description: "",
+    color: "#BB0A30",
+    members: 0,
+  },
+  {
+    id: "cadillac",
+    name: "Cadillac F1 Team",
+    description: "",
+    color: "#2D2D2D",
+    members: 0,
   },
 ];
 
@@ -143,251 +182,15 @@ export const raceLeaderboard: Driver[] = [
   },
 ];
 
-export const allRaces: Race[] = [
-  {
-    id: "bahrain",
-    name: "GP de Bahreïn",
-    circuit: "Circuit International de Bahreïn",
-    country: "Bahreïn",
-    date: "2024-03-02",
-    distance: 308.238,
-    laps: 57,
-    status: "finished",
-  },
-  {
-    id: "saudi-arabia",
-    name: "GP d'Arabie Saoudite",
-    circuit: "Circuit de Jeddah",
-    country: "Arabie Saoudite",
-    date: "2024-03-09",
-    distance: 308.45,
-    laps: 50,
-    status: "finished",
-  },
-  {
-    id: "australia",
-    name: "GP d'Australie",
-    circuit: "Circuit Albert Park",
-    country: "Australie",
-    date: "2024-03-24",
-    distance: 307.574,
-    laps: 58,
-    status: "finished",
-  },
-  {
-    id: "japan",
-    name: "GP du Japon",
-    circuit: "Circuit de Suzuka",
-    country: "Japon",
-    date: "2024-04-07",
-    distance: 307.471,
-    laps: 53,
-    status: "finished",
-  },
-  {
-    id: "china",
-    name: "GP de Chine",
-    circuit: "Circuit International de Shanghai",
-    country: "Chine",
-    date: "2024-04-21",
-    distance: 305.066,
-    laps: 56,
-    status: "finished",
-  },
-  {
-    id: "miami",
-    name: "GP de Miami",
-    circuit: "Circuit International de Miami",
-    country: "États-Unis",
-    date: "2024-05-05",
-    distance: 308.326,
-    laps: 57,
-    status: "finished",
-  },
-  {
-    id: "emilia-romagna",
-    name: "GP d'Émilie-Romagne",
-    circuit: "Circuit d'Imola",
-    country: "Italie",
-    date: "2024-05-19",
-    distance: 309.049,
-    laps: 63,
-    status: "finished",
-  },
-  {
-    id: "monaco",
-    name: "GP de Monaco",
-    circuit: "Circuit de Monaco",
-    country: "Monaco",
-    date: "2024-05-26",
-    distance: 260.286,
-    laps: 78,
-    status: "finished",
-  },
-  {
-    id: "canada",
-    name: "GP du Canada",
-    circuit: "Circuit Gilles-Villeneuve",
-    country: "Canada",
-    date: "2024-06-09",
-    distance: 305.27,
-    laps: 70,
-    status: "finished",
-  },
-  {
-    id: "spain",
-    name: "GP d'Espagne",
-    circuit: "Circuit de Barcelone",
-    country: "Espagne",
-    date: "2024-06-23",
-    distance: 307.104,
-    laps: 66,
-    status: "finished",
-  },
-  {
-    id: "austria",
-    name: "GP d'Autriche",
-    circuit: "Red Bull Ring",
-    country: "Autriche",
-    date: "2024-07-07",
-    distance: 306.452,
-    laps: 71,
-    status: "finished",
-  },
-  {
-    id: "great-britain",
-    name: "GP de Grande-Bretagne",
-    circuit: "Circuit de Silverstone",
-    country: "Grande-Bretagne",
-    date: "2024-07-14",
-    distance: 306.198,
-    laps: 52,
-    status: "finished",
-  },
-  {
-    id: "hungary",
-    name: "GP de Hongrie",
-    circuit: "Hungaroring",
-    country: "Hongrie",
-    date: "2024-07-28",
-    distance: 306.63,
-    laps: 70,
-    status: "finished",
-  },
-  {
-    id: "belgium",
-    name: "GP de Belgique",
-    circuit: "Circuit de Spa-Francorchamps",
-    country: "Belgique",
-    date: "2024-08-04",
-    distance: 308.052,
-    laps: 44,
-    status: "finished",
-  },
-  {
-    id: "netherlands",
-    name: "GP des Pays-Bas",
-    circuit: "Circuit Zandvoort",
-    country: "Pays-Bas",
-    date: "2024-08-25",
-    distance: 306.587,
-    laps: 72,
-    status: "finished",
-  },
-  {
-    id: "italy",
-    name: "GP d'Italie",
-    circuit: "Circuit de Monza",
-    country: "Italie",
-    date: "2024-09-01",
-    distance: 306.72,
-    laps: 53,
-    status: "finished",
-  },
-  {
-    id: "azerbaijan",
-    name: "GP d'Azerbaïdjan",
-    circuit: "Circuit de Bakou",
-    country: "Azerbaïdjan",
-    date: "2024-09-15",
-    distance: 306.049,
-    laps: 51,
-    status: "finished",
-  },
-  {
-    id: "singapore",
-    name: "GP de Singapour",
-    circuit: "Circuit urbain de Marina Bay",
-    country: "Singapour",
-    date: "2024-09-22",
-    distance: 308.706,
-    laps: 62,
-    status: "finished",
-  },
-  {
-    id: "united-states",
-    name: "GP des États-Unis",
-    circuit: "Circuit des Amériques",
-    country: "États-Unis",
-    date: "2024-10-20",
-    distance: 308.405,
-    laps: 56,
-    status: "finished",
-  },
-  {
-    id: "mexico",
-    name: "GP du Mexique",
-    circuit: "Autódromo Hermanos Rodríguez",
-    country: "Mexique",
-    date: "2024-10-27",
-    distance: 305.879,
-    laps: 71,
-    status: "live",
-  },
-  {
-    id: "brazil",
-    name: "GP du Brésil",
-    circuit: "Autódromo José Carlos Pace",
-    country: "Brésil",
-    date: "2024-11-03",
-    distance: 305.909,
-    laps: 71,
-    status: "upcoming",
-  },
-  {
-    id: "las-vegas",
-    name: "GP de Las Vegas",
-    circuit: "Circuit de Las Vegas",
-    country: "États-Unis",
-    date: "2024-11-23",
-    distance: 309.958,
-    laps: 50,
-    status: "upcoming",
-  },
-  {
-    id: "qatar",
-    name: "GP du Qatar",
-    circuit: "Circuit International de Losail",
-    country: "Qatar",
-    date: "2024-12-01",
-    distance: 308.611,
-    laps: 57,
-    status: "upcoming",
-  },
-  {
-    id: "abu-dhabi",
-    name: "GP d'Abou Dhabi",
-    circuit: "Circuit Yas Marina",
-    country: "Émirats Arabes Unis",
-    date: "2024-12-08",
-    distance: 306.183,
-    laps: 58,
-    status: "upcoming",
-  },
-];
+/** Calendrier des courses - chargé dynamiquement via l'API (useF1SeasonData). */
+export const allRaces: Race[] = [];
 
 const countryFlags: Record<string, string> = {
   UK: "🇬🇧",
+  GB: "🇬🇧",
+  "Great Britain": "🇬🇧",
+  "New Zealand": "🇳🇿",
+  NZ: "🇳🇿",
   Japan: "🇯🇵",
   France: "🇫🇷",
   Australia: "🇦🇺",
@@ -402,261 +205,16 @@ const countryFlags: Record<string, string> = {
   Thailand: "🇹🇭",
   Denmark: "🇩🇰",
   China: "🇨🇳",
+  Qatar: "🇶🇦",
+  Brazil: "🇧🇷",
+  Argentina: "🇦🇷",
 };
 
-export const qualifyingDrivers: QualifyingDriver[] = [
-  {
-    id: "norris",
-    fullName: "Lando NORRIS",
-    country: "UK",
-    countryCode: "GB",
-    session: "Q3",
-    teamId: "4",
-    teamName: "McLaren",
-  },
-  {
-    id: "russell",
-    fullName: "George RUSSEL",
-    country: "UK",
-    countryCode: "GB",
-    session: "Q3",
-    teamId: "2",
-    teamName: "Mercedes AMG",
-  },
-  {
-    id: "tsunoda",
-    fullName: "Yuki TSUNODA",
-    country: "Japan",
-    countryCode: "JP",
-    session: "Q3",
-    teamId: "1",
-    teamName: "Red Bull Racing",
-  },
-  {
-    id: "ocon",
-    fullName: "Esteban OCON",
-    country: "France",
-    countryCode: "FR",
-    session: "Q3",
-    teamId: "3",
-    teamName: "Ferrari",
-  },
-  {
-    id: "lawson",
-    fullName: "Liam LAWSON",
-    country: "Australia",
-    countryCode: "AU",
-    session: "Q3",
-    teamId: "1",
-    teamName: "Red Bull Racing",
-  },
-  {
-    id: "leclerc",
-    fullName: "Charles LECLERC",
-    country: "Monaco",
-    countryCode: "MC",
-    session: "Q3",
-    teamId: "3",
-    teamName: "Ferrari",
-  },
-  {
-    id: "albon",
-    fullName: "Alexander ALBON",
-    country: "Thailand",
-    countryCode: "TH",
-    session: "Q3",
-    teamId: "5",
-    teamName: "Aston Martin",
-  },
-  {
-    id: "piastri",
-    fullName: "Oscar PIASTRI",
-    country: "Australia",
-    countryCode: "AU",
-    session: "Q3",
-    teamId: "4",
-    teamName: "McLaren",
-  },
-  {
-    id: "alonso",
-    fullName: "Fernando ALONSO",
-    country: "Spain",
-    countryCode: "ES",
-    session: "Q3",
-    teamId: "5",
-    teamName: "Aston Martin",
-  },
-  {
-    id: "stroll",
-    fullName: "Lance STROLL",
-    country: "Canada",
-    countryCode: "CA",
-    session: "Q3",
-    teamId: "5",
-    teamName: "Aston Martin",
-  },
-  {
-    id: "bottas",
-    fullName: "Valtteri BOTTAS",
-    country: "Finland",
-    countryCode: "FI",
-    session: "Q2",
-    teamId: "2",
-    teamName: "Mercedes AMG",
-  },
-  {
-    id: "perez",
-    fullName: "Sergio PEREZ",
-    country: "Mexico",
-    countryCode: "MX",
-    session: "Q2",
-    teamId: "1",
-    teamName: "Red Bull Racing",
-  },
-  {
-    id: "verstappen",
-    fullName: "Max VERSTAPPEN",
-    country: "Netherlands",
-    countryCode: "NL",
-    session: "Q3",
-    teamId: "1",
-    teamName: "Red Bull Racing",
-  },
-  {
-    id: "hamilton",
-    fullName: "Lewis HAMILTON",
-    country: "UK",
-    countryCode: "GB",
-    session: "Q3",
-    teamId: "2",
-    teamName: "Mercedes AMG",
-  },
-  {
-    id: "sainz",
-    fullName: "Carlos SAINZ",
-    country: "Spain",
-    countryCode: "ES",
-    session: "Q3",
-    teamId: "3",
-    teamName: "Ferrari",
-  },
-];
+/** Pilotes F1 - chargés dynamiquement via l'API (useF1SeasonData). */
+export const qualifyingDrivers: QualifyingDriver[] = [];
 
-export const getQualifyingDriversByTeam = (
-  teamId: string
-): QualifyingDriver[] => {
-  return qualifyingDrivers.filter((driver) => driver.teamId === teamId);
-};
-
-export const getCountryFlag = (country: string): string => {
-  return countryFlags[country] || "🏁";
-};
-
-export const chatMessages: Record<string, ChatMessage[]> = {
-  "1": [
-    {
-      id: "msg1",
-      senderId: "user1",
-      senderName: "Alex",
-      content: "Bonjour à tous ! Comment se sont passés les essais libres ?",
-      timestamp: "10:30",
-      type: "text",
-      teamId: "1",
-    },
-    {
-      id: "msg2",
-      senderId: "user2",
-      senderName: "Thomas",
-      content: "Tout s'est bien passé, la voiture est au point",
-      timestamp: "10:32",
-      type: "text",
-      teamId: "1",
-    },
-    {
-      id: "msg3",
-      senderId: "user3",
-      senderName: "Marie",
-      content: "Parfait, on va faire une bonne qualification",
-      timestamp: "10:35",
-      type: "text",
-      teamId: "1",
-    },
-    {
-      id: "msg4",
-      senderId: "user4",
-      senderName: "Pierre",
-      content: "",
-      timestamp: "10:40",
-      type: "audio",
-      teamId: "1",
-    },
-    {
-      id: "msg5",
-      senderId: "user1",
-      senderName: "Alex",
-      content: "Merci pour l'update audio !",
-      timestamp: "10:42",
-      type: "text",
-      teamId: "1",
-    },
-  ],
-  "2": [
-    {
-      id: "msg6",
-      senderId: "user5",
-      senderName: "Jean",
-      content: "Les temps sont excellents en Q1",
-      timestamp: "11:00",
-      type: "text",
-      teamId: "2",
-    },
-    {
-      id: "msg7",
-      senderId: "user6",
-      senderName: "Sophie",
-      content: "Continuons sur cette lancée",
-      timestamp: "11:02",
-      type: "text",
-      teamId: "2",
-    },
-  ],
-  "3": [
-    {
-      id: "msg8",
-      senderId: "user7",
-      senderName: "Marco",
-      content: "Discussion stratégie pour la course",
-      timestamp: "09:15",
-      type: "text",
-      teamId: "3",
-    },
-  ],
-  "4": [
-    {
-      id: "msg9",
-      senderId: "user8",
-      senderName: "David",
-      content: "Bonne session aujourd'hui",
-      timestamp: "14:20",
-      type: "text",
-      teamId: "4",
-    },
-  ],
-  "5": [
-    {
-      id: "msg10",
-      senderId: "user9",
-      senderName: "Emma",
-      content: "Prêts pour demain ?",
-      timestamp: "16:45",
-      type: "text",
-      teamId: "5",
-    },
-  ],
-};
-
-export const getChatMessagesByTeam = (teamId: string): ChatMessage[] => {
-  return chatMessages[teamId] || [];
+export const getCountryFlag = (countryOrCode: string): string => {
+  return countryFlags[countryOrCode?.trim() ?? ""] ?? "🏁";
 };
 
 export interface TeamMember {
@@ -672,7 +230,7 @@ export interface TeamMember {
 }
 
 export const teamMembers: Record<string, TeamMember[]> = {
-  "1": [
+  red_bull: [
     {
       id: "user1",
       username: "hbrs_",
@@ -748,7 +306,7 @@ export const teamMembers: Record<string, TeamMember[]> = {
 
 export const getTeamMembersByTeam = (
   teamId: string,
-  period: "today" | "week" | "month" = "week"
+  period: "today" | "week" | "month" = "week",
 ): TeamMember[] => {
   const members = teamMembers[teamId] || [];
   return members

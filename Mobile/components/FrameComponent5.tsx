@@ -82,7 +82,7 @@ const FrameComponent5 = () => {
           <Image
             style={styles.image17Icon}
             contentFit="cover"
-            source={require("../assets/image-171.png")}
+            source={require("../assets/f1-logo.png")}
           />
         </View>
         <Text style={[styles.race, styles.gapFlexBox]}>RACE</Text>
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     alignItems: "center",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     zIndex: 1,
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     borderStyle: "solid",
   },
   leaderTypo: {
-    fontFamily: FontFamily.interRegular,
+    fontFamily: FontFamily.driverBold,
     fontWeight: "400",
     fontSize: FontSize.fs_14,
     textAlign: "left",
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     textAlign: "center",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
   },
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     textAlign: "left",
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     zIndex: 1,
   },
   leaderContainerParent: {
@@ -214,7 +214,6 @@ const styles = StyleSheet.create({
   },
   leaderContainer: {
     paddingLeft: Padding.padding_24,
-    paddingTop: Padding.padding_15,
     paddingRight: Padding.padding_19,
     gap: 10,
     paddingBottom: 5,
@@ -298,7 +297,7 @@ const styles = StyleSheet.create({
   driverNameText: {
     textAlign: "left",
     color: Color.colorWhite,
-    fontFamily: FontFamily.undefined,
+    fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
     zIndex: 1,

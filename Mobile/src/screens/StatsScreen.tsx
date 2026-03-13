@@ -1,15 +1,22 @@
 import * as React from "react";
-import { ScrollView, StyleSheet, View, Text, Pressable } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  Text,
+  Pressable,
+  RefreshControl,
+} from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
 import { TabParamList } from "../types";
 import Header from "../components/Header";
+import CustomRefreshLoader from "../components/CustomRefreshLoader";
 import BottomNavigation from "../components/BottomNavigation";
 import {
   Color,
   FontFamily,
   FontSize,
-  Width,
   Padding,
   Border,
 } from "../../GlobalStyles";
@@ -18,11 +25,19 @@ import { mockTeams, teamMembers } from "../../src/data/mockData";
 
 const StatsScreen = () => {
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
+  const [refreshing, setRefreshing] = React.useState(false);
+
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    // Simuler un délai de rafraîchissement (les données sont mockées)
+    await new Promise((r) => setTimeout(r, 500));
+    setRefreshing(false);
+  }, []);
 
   const currentUserId = "user1";
-  const currentUserTeamId = "1";
+  const currentUserTeamId = "red_bull";
   const userData = teamMembers[currentUserTeamId]?.find(
-    (m) => m.id === currentUserId
+    (m) => m.id === currentUserId,
   ) || {
     username: "hbrs_",
     identifier: "BAR",
@@ -48,8 +63,21 @@ const StatsScreen = () => {
       />
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: 12 },
+        ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="transparent"
+            colors={["transparent"]}
+            progressBackgroundColor="transparent"
+            progressViewOffset={0}
+          />
+        }
       >
         <View style={styles.content}>
           <View style={styles.section}>
@@ -162,6 +190,7 @@ const StatsScreen = () => {
           </View>
         </View>
       </ScrollView>
+      <CustomRefreshLoader refreshing={refreshing} />
       <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={2} />
       </View>
@@ -178,7 +207,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: 125,
     paddingBottom: 100,
     paddingHorizontal: Padding.padding_16,
   },
@@ -186,8 +214,8 @@ const styles = StyleSheet.create({
     gap: Padding.padding_24,
   },
   title: {
-    fontSize: FontSize.fs_16,
-    fontFamily: FontFamily.interBold,
+    fontSize: FontSize.fs_26,
+    fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",
     color: Color.colorWhite,
