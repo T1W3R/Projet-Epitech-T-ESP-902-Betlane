@@ -319,7 +319,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
         { uri },
         { shouldPlay: true },
         (status) => {
-          if (status.isLoaded && status.didJustFinishAndNotLoop) {
+          if (status.isLoaded && status.didJustFinish) {
             setPlayingId(null);
             soundRef.current = null;
             sound.unloadAsync();
