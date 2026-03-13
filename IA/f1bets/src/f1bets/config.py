@@ -11,10 +11,21 @@ BASELINES_DIR = MODELS_DIR / "baselines"
 TIMESERIES_DIR = MODELS_DIR / "timeseries"
 REGRESSION_DIR = MODELS_DIR / "regression"
 ADVANCED_DIR = MODELS_DIR / "advanced"
+SENTIMENT_DIR = MODELS_DIR / "sentiment"
+
+# Sentiment analysis
+SENTIMENT_MODEL_NAME = os.getenv(
+    "SENTIMENT_MODEL_NAME",
+    "cardiffnlp/twitter-roberta-base-sentiment-latest"
+)
+SENTIMENT_CACHE_DIR = Path(os.getenv(
+    "SENTIMENT_CACHE_DIR",
+    MODELS_DIR / "sentiment" / "cache"
+))
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql://f1bets:f1bets@127.0.0.1:5433/f1bets"
+    "postgresql://f1bets:f1bets@127.0.0.1:5434/f1bets"
 )
 
 
@@ -26,3 +37,5 @@ def ensure_directories() -> None:
     TIMESERIES_DIR.mkdir(parents=True, exist_ok=True)
     REGRESSION_DIR.mkdir(parents=True, exist_ok=True)
     ADVANCED_DIR.mkdir(parents=True, exist_ok=True)
+    SENTIMENT_DIR.mkdir(parents=True, exist_ok=True)
+    SENTIMENT_CACHE_DIR.mkdir(parents=True, exist_ok=True)

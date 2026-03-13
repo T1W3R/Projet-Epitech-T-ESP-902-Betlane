@@ -1,5 +1,5 @@
 import * as React from "react";
-import { QualifyingDriver } from "../../src/data/mockData";
+import { QualifyingDriver, RaceStage } from "../../src/data/mockData";
 import {
   getPrediction,
   savePrediction,
@@ -9,19 +9,20 @@ import {
 export function usePredictionSync(params: {
   teamId: string;
   raceId: string;
+  stage: RaceStage;
   type: UserPrediction["type"] | null;
   rankedDrivers: QualifyingDriver[];
   setRankedDrivers: (drivers: QualifyingDriver[]) => void;
   pool: QualifyingDriver[];
 }) {
-  const { teamId, raceId, type, rankedDrivers, setRankedDrivers, pool } =
+  const { teamId, raceId, stage, type, rankedDrivers, setRankedDrivers, pool } =
     params;
 
   React.useEffect(() => {
     let active = true;
     if (!type) return;
     (async () => {
-      const pred = await getPrediction(teamId, raceId, type);
+      const pred = await getPrediction(teamId, raceId, stage);
       if (!active || !pred) return;
       const mapped = pred.selections
         .map((id) => pool.find((d) => d.id === id))
@@ -31,13 +32,13 @@ export function usePredictionSync(params: {
     return () => {
       active = false;
     };
-  }, [teamId, raceId, type]);
+  }, [teamId, raceId, stage, type]);
 
   const persist = React.useCallback(async () => {
     if (!type) return;
     const selectionIds = rankedDrivers.map((d) => d.id);
-    await savePrediction(teamId, raceId, type, selectionIds);
-  }, [teamId, raceId, type, rankedDrivers]);
+    await savePrediction(teamId, raceId, stage, type, selectionIds);
+  }, [teamId, raceId, stage, type, rankedDrivers]);
 
   return { persist };
 }
