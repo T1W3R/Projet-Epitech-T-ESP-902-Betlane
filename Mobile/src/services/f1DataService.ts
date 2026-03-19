@@ -748,7 +748,10 @@ class F1DataService {
         driverInfoMap
       );
 
-      let raceStatus = { status: "checkered" as const, reason: "Course terminée" };
+      let raceStatus: { status: LiveRaceData["status"]; reason?: string } = {
+        status: "checkered",
+        reason: "Course terminée",
+      };
       let circuitInfo: LiveRaceData["circuitInfo"];
       let lapsData: any[] = [];
       let recentOvertakes: OvertakeEvent[] = [];
