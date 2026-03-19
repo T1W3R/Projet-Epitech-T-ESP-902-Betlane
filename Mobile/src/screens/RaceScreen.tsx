@@ -323,19 +323,6 @@ const RaceScreen = () => {
     };
   }, [aiRequested, selectedRace.id, isLiveRace, allRaces, selectedRace.date, selectedRace.name]);
 
-
-  const effectiveRace = React.useMemo(() => {
-    if (selectedRace.schedule) return selectedRace;
-    const match = allRaces.find(
-      (r) =>
-        (r.country || "").toLowerCase() ===
-          (selectedRace.country || "").toLowerCase() &&
-        new Date(r.date).getFullYear() ===
-          new Date(selectedRace.date).getFullYear(),
-    );
-    return match ? { ...selectedRace, schedule: match.schedule, isSprintWeekend: match.isSprintWeekend } : selectedRace;
-  }, [selectedRace, allRaces]);
-
   const stageSchedule = React.useMemo(
     () => getStageSchedule(effectiveRace, selectedStage),
     [effectiveRace, selectedStage],
