@@ -1,107 +1,28 @@
 {
-  "1": {
-    "name": "Lewis Hamilton",
-    "team": "Mercedes",
-    "code": "HAM"
-  },
-  "4": {
-    "name": "Fernando Alonso",
-    "team": "Aston Martin",
-    "code": "ALO"
-  },
-  "807": {
-    "name": "Nico Hulkenberg",
-    "team": "Haas",
-    "code": "HUL"
-  },
-  "815": {
-    "name": "Sergio Perez",
-    "team": "Red Bull",
-    "code": "PER"
-  },
-  "817": {
-    "name": "Daniel Ricciardo",
-    "team": "VCARB",
-    "code": "RIC"
-  },
-  "822": {
-    "name": "Valtteri Bottas",
-    "team": "Sauber",
-    "code": "BOT"
-  },
-  "825": {
-    "name": "Kevin Magnussen",
-    "team": "Haas",
-    "code": "MAG"
-  },
-  "830": {
-    "name": "Max Verstappen",
-    "team": "Red Bull",
-    "code": "VER"
-  },
-  "832": {
-    "name": "Carlos Sainz",
-    "team": "Ferrari",
-    "code": "SAI"
-  },
-  "839": {
-    "name": "Esteban Ocon",
-    "team": "Alpine",
-    "code": "OCO"
-  },
-  "840": {
-    "name": "Lance Stroll",
-    "team": "Aston Martin",
-    "code": "STR"
-  },
-  "842": {
-    "name": "Pierre Gasly",
-    "team": "Alpine",
-    "code": "GAS"
-  },
-  "844": {
-    "name": "Charles Leclerc",
-    "team": "Ferrari",
-    "code": "LEC"
-  },
-  "846": {
-    "name": "Lando Norris",
-    "team": "McLaren",
-    "code": "NOR"
-  },
-  "847": {
-    "name": "George Russell",
-    "team": "Mercedes",
-    "code": "RUS"
-  },
-  "848": {
-    "name": "Alexander Albon",
-    "team": "Williams",
-    "code": "ALB"
-  },
-  "852": {
-    "name": "Yuki Tsunoda",
-    "team": "VCARB",
-    "code": "TSU"
-  },
-  "855": {
-    "name": "Guanyu Zhou",
-    "team": "Sauber",
-    "code": "ZHO"
-  },
-  "857": {
-    "name": "Oscar Piastri",
-    "team": "McLaren",
-    "code": "PIA"
-  },
-  "858": {
-    "name": "Logan Sargeant",
-    "team": "Williams",
-    "code": "SAR"
-  },
-  "860": {
-    "name": "Oliver Bearman",
-    "team": "Ferrari",
-    "code": "BEA"
-  }
+  "1": { "code": "HAM", "name": "Lewis Hamilton", "team": "Ferrari" },
+  "830": { "code": "VER", "name": "Max Verstappen", "team": "Red Bull" },
+  "844": { "code": "LEC", "name": "Charles Leclerc", "team": "Ferrari" },
+  "840": { "code": "NOR", "name": "Lando Norris", "team": "McLaren" },
+  "857": { "code": "PIA", "name": "Oscar Piastri", "team": "McLaren" },
+  "847": { "code": "RUS", "name": "George Russell", "team": "Mercedes" },
+  "832": { "code": "SAI", "name": "Carlos Sainz", "team": "Williams" },
+  "814": { "code": "ALO", "name": "Fernando Alonso", "team": "Aston Martin" },
+  "842": { "code": "GAS", "name": "Pierre Gasly", "team": "Alpine" },
+  "846": { "code": "OCO", "name": "Esteban Ocon", "team": "Haas" },
+  "852": { "code": "TSU", "name": "Yuki Tsunoda", "team": "VCARB" },
+  "848": { "code": "ALB", "name": "Alexander Albon", "team": "Williams" },
+  "807": { "code": "HUL", "name": "Nico Hulkenberg", "team": "Sauber/Audi" },
+  "811": { "code": "MAG", "name": "Kevin Magnussen", "team": "Haas" },
+  "822": { "code": "BOT", "name": "Valtteri Bottas", "team": "Sauber/Audi" },
+  "855": { "code": "ZHO", "name": "Guanyu Zhou", "team": "Sauber/Audi" },
+  "815": { "code": "PER", "name": "Sergio Perez", "team": "Red Bull" },
+  "stroll": { "code": "STR", "name": "Lance Stroll", "team": "Aston Martin" },
+  "858": { "code": "SAR", "name": "Logan Sargeant", "team": "Williams" },
+  "antonelli": { "code": "ANT", "name": "Kimi Antonelli", "team": "Mercedes" },
+  "bearman": { "code": "BEA", "name": "Oliver Bearman", "team": "Haas" },
+  "doohan": { "code": "DOO", "name": "Jack Doohan", "team": "Alpine" },
+  "lawson": { "code": "LAW", "name": "Liam Lawson", "team": "Red Bull" },
+  "bortoleto": { "code": "BOR", "name": "Gabriel Bortoleto", "team": "Sauber/Audi" },
+  "hadjar": { "code": "HAD", "name": "Isack Hadjar", "team": "VCARB" },
+  "colapinto": { "code": "COL", "name": "Franco Colapinto", "team": "Williams" }
 }
