@@ -3,6 +3,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import pandas as pd
 from joblib import load
+import json
+import numpy as np
 
 from f1bets.config import RAW_DIR, ADVANCED_DIR
 from f1bets.database.connection import get_db
@@ -73,6 +75,8 @@ class SuggestItem(BaseModel):
     score: float
     proba_podium: float
     proba_top10: float
+    driver_code: str | None = None
+    driver_name: str | None = None
 
 
 class SuggestResponse(BaseModel):
@@ -102,6 +106,7 @@ class AdvancedSuggestRequest(BaseModel):
     round: int
     top_n: int = 5
     entries: list[FutureEntry] | None = None
+    race_name: str | None = None
 
 
 class FuturePredictRequest(BaseModel):
@@ -258,6 +263,18 @@ def _load_features_for_gp(df: pd.DataFrame, season: int, round_: int) -> pd.Data
 def _startup() -> None:
     from f1bets.config import PROCESSED_DIR
     from f1bets.utils.io import read_parquet
+    import json
+
+    # Load driver registry
+    try:
+        drivers_path = Path(__file__).parent.parent / "data" / "drivers.json"
+        with open(drivers_path, "r") as f:
+            app.state.driver_registry = json.load(f)
+        print(f"Loaded {len(app.state.driver_registry)} drivers from drivers.json")
+    except Exception as e:
+        print(f"Warning: Could not load drivers.json from {drivers_path}")
+        print(f"Error: {e}")
+        app.state.driver_registry = {}
 
     try:
         app.state.train_df = read_parquet(PROCESSED_DIR / "train.parquet")
@@ -626,6 +643,9 @@ def suggest_advanced(req: AdvancedSuggestRequest) -> SuggestResponse:
             status_code=404, detail="Modèles ML non disponibles")
     p_podium = app.state.model_podium.predict_proba(X)[:, 1]
     p_top10 = app.state.model_top10.predict_proba(X)[:, 1]
+    
+    # Compute base hybrid scores to rank drivers realistically BEFORE generating narrative
+    base_df = compute_hybrid_scores(sub, p_podium, p_top10, 0.6, 0.4).sort_values("score", ascending=False)
 
     narrative_scores = None
     collaborative_scores = None
@@ -634,56 +654,23 @@ def suggest_advanced(req: AdvancedSuggestRequest) -> SuggestResponse:
 
     try:
         if app.state.narrative_generator is not None:
-            top_driver_ids = sub["driver_id"].head(3).tolist()
+            top_driver_ids = base_df["driver_id"].head(3).tolist()
 
-            driver_mapping = {
-                "1": "Lewis Hamilton (Mercedes)",
-                "830": "Max Verstappen (Red Bull)",
-                "844": "Charles Leclerc (Ferrari)",
-                "847": "George Russell (Mercedes)",
-                "832": "Carlos Sainz (Ferrari)",
-                "840": "Lando Norris (McLaren)",
-                "846": "Esteban Ocon (Alpine)",
-                "842": "Pierre Gasly (Alpine)",
-            }
+            driver_registry = app.state.driver_registry
+
 
             driver_info = []
             for driver_id in top_driver_ids:
                 driver_id_str = str(driver_id)
-                if driver_id_str in driver_mapping:
-                    driver_info.append(driver_mapping[driver_id_str])
+                if driver_id_str in driver_registry:
+                    d = driver_registry[driver_id_str]
+                    driver_info.append(f"{d['name']} ({d['team']})")
                 else:
-                    driver_rows = app.state.train_df[app.state.train_df["driver_id"].astype(
-                        str) == driver_id_str]
-                    if len(driver_rows) > 0:
-                        driver_data = driver_rows.iloc[0]
-                        driver_name = str(driver_data.get(
-                            "name", f"Pilote {driver_id}"))
-                        constructor = str(
-                            driver_data.get("constructor_id", ""))
-                        if constructor:
-                            driver_info.append(
-                                f"{driver_name} ({constructor})")
-                        else:
-                            driver_info.append(driver_name)
-                    else:
-                        driver_info.append(f"Pilote {driver_id}")
+                    driver_info.append(f"Pilote {driver_id}")
 
             favorites_text = ", ".join(driver_info)
 
-            circuit_name = "Circuito de Interlagos"
-            if req.entries and len(req.entries) > 0:
-                if hasattr(req.entries[0], 'circuit_id') and req.entries[0].circuit_id:
-                    circuit_mapping = {
-                        "18": "Circuito de Interlagos (Brésil)",
-                        "4": "Circuit de Silverstone (Royaume-Uni)",
-                        "15": "Autodromo Nazionale di Monza (Italie)",
-                        "12": "Circuit de Monaco",
-                        "25": "Circuit des Amériques (USA)",
-                    }
-                    circuit_id = req.entries[0].circuit_id
-                    circuit_name = circuit_mapping.get(
-                        str(circuit_id), f"Circuit Round {req.round}")
+            circuit_name = req.race_name if req.race_name else f"Grand Prix Round {req.round}"
 
             narrative_text = app.state.narrative_generator.generate_narrative(
                 f"{circuit_name} - {req.season}. Favoris: {favorites_text}"
@@ -702,15 +689,25 @@ def suggest_advanced(req: AdvancedSuggestRequest) -> SuggestResponse:
         cluster_preferences=cluster_preferences
     ).sort_values("score", ascending=False).head(req.top_n)
 
-    items = [
-        SuggestItem(
-            driver_id=row.driver_id,
-            score=float(row.score),
-            proba_podium=float(row.proba_podium),
-            proba_top10=float(row.proba_top10),
+    items = []
+    for row in df.itertuples(index=False):
+        d_str = str(row.driver_id)
+        d_code = None
+        d_name = None
+        if d_str in app.state.driver_registry:
+            d_code = app.state.driver_registry[d_str]["code"]
+            d_name = app.state.driver_registry[d_str]["name"]
+
+        items.append(
+            SuggestItem(
+                driver_id=d_str,
+                score=float(row.score),
+                proba_podium=float(row.proba_podium),
+                proba_top10=float(row.proba_top10),
+                driver_code=d_code,
+                driver_name=d_name,
+            )
         )
-        for row in df.itertuples(index=False)
-    ]
     return SuggestResponse(items=items, narrative=narrative_text)
 
 
