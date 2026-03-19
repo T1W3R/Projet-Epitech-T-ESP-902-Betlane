@@ -7,6 +7,7 @@ import {
 } from "./f1ApiService";
 import {
   getSessionResults,
+  getStartingGrid,
   SessionResultItem,
 } from "./f1SessionResultsService";
 import { saveLastLiveData } from "../utils/persistence";
@@ -31,7 +32,7 @@ export const f1Api = createApi({
         }
       },
       providesTags: ["Live"],
-      keepUnusedDataFor: 60,
+      keepUnusedDataFor: 3600,
       async onQueryStarted(_, { queryFulfilled, dispatch }) {
         try {
           const { data } = await queryFulfilled;
@@ -106,7 +107,23 @@ export const f1Api = createApi({
       providesTags: (_, __, { race, stage }) => [
         { type: "SessionResults", id: `${race.id}-${stage}` },
       ],
-      keepUnusedDataFor: 900,
+      keepUnusedDataFor: 3600,
+    }),
+    getStartingGrid: builder.query<SessionResultItem[] | null, { race: Race }>({
+      async queryFn({ race }) {
+        try {
+          const data = await getStartingGrid(race);
+          return { data };
+        } catch (e: any) {
+          return {
+            error: { status: "CUSTOM_ERROR", error: e?.message || "error" },
+          } as any;
+        }
+      },
+      providesTags: (_, __, { race }) => [
+        { type: "SessionResults", id: `starting-grid-${race.id}` },
+      ],
+      keepUnusedDataFor: 3600,
     }),
   }),
 });
@@ -114,6 +131,7 @@ export const f1Api = createApi({
 export const {
   useGetLiveRaceDataQuery,
   useGetSessionResultsQuery,
+  useGetStartingGridQuery,
   useForceRefreshMutation,
   useGetSeasonRacesQuery,
   useGetSeasonDriversQuery,

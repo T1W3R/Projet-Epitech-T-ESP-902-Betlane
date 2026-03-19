@@ -16,6 +16,9 @@ import {
 import { Driver } from "../../src/data/mockData";
 import type { SessionResultItem } from "../services/f1SessionResultsService";
 
+/** +1 = a gagné des places, -1 = a perdu, 0 = inchangé */
+export type PositionChange = 1 | -1 | 0;
+
 interface LiveLeaderboardProps {
   drivers?: Driver[];
   /** Résultats de session (qualif, sprint) - prioritaire si fourni */
@@ -27,6 +30,8 @@ interface LiveLeaderboardProps {
   showLeaderboard?: boolean;
   stageSchedule?: { date: string; time?: string } | null;
   isLoading?: boolean;
+  /** Positions précédentes (driverId -> position) pour afficher ↑/↓ en temps réel */
+  previousPositions?: Map<string, number>;
 }
 
 const getTeamLogo = (teamName: string): any | null => {
@@ -202,6 +207,7 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
   showLeaderboard = true,
   stageSchedule,
   isLoading = false,
+  previousPositions,
 }) => {
   const drivers = driversProp;
   const hasSessionResults = sessionResults && sessionResults.length > 0;
@@ -282,13 +288,26 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
                       ? `+${(driver.points || 0).toFixed(3)}s`
                       : "—";
 
+                  const prevPos = previousPositions?.get(driver.id);
+                  const positionChange =
+                    prevPos != null && !isFinished
+                      ? prevPos > driver.position
+                        ? "↑"
+                        : prevPos < driver.position
+                        ? "↓"
+                        : null
+                      : null;
+                  const statusWithChange = positionChange
+                    ? `${gapDisplay} ${positionChange}`
+                    : gapDisplay;
+
                   return (
                     <LeaderboardRow
                       key={driver.id}
                       position={driver.position}
                       logoSource={getTeamLogo(driver.team)}
                       driverName={driver.name}
-                      status={gapDisplay}
+                      status={statusWithChange}
                       initial={"M"}
                       teamColor={getTeamColor(driver.team)}
                       teamName={driver.team}
