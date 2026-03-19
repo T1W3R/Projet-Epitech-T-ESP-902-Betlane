@@ -210,6 +210,20 @@ curl -X POST http://127.0.0.1:8000/suggest/advanced \
   }'
 ```
 
+### Exemple commentaire intelligent (Stats + Sentiment)
+
+```bash
+curl -X POST http://127.0.0.1:8000/suggest/narrative \
+  -H "Content-Type: application/json" \
+  -d '{
+    "driver_name": "Max Verstappen",
+    "season": 2025,
+    "round": 1,
+    "proba_podium": 0.85,
+    "proba_top10": 0.99
+  }'
+```
+
 ### Tests
 
 ```bash

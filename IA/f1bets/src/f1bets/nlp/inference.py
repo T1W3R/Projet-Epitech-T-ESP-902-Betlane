@@ -27,7 +27,7 @@ class F1NarrativeGenerator:
                 logger.error(f"Failed to load model: {e}")
                 raise
 
-    def generate_narrative(self, context: str, max_length: int = 200) -> str:
+    def generate_narrative(self, context: str, max_length: int = 512) -> str:
         if self.model is None:
             self.load_model()
 
