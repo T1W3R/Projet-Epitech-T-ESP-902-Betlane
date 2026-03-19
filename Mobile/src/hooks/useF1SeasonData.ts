@@ -10,7 +10,10 @@ import {
   QualifyingDriver,
   allRaces as fallbackRaces,
   qualifyingDrivers as fallbackDrivers,
+  getEmulatorTestRace,
+  EMULATOR_TEST_RACE_ID,
 } from "../data/mockData";
+import { isEmulatorConfigured } from "../utils/emulatorConfig";
 
 /** Saison F1 cible : année en cours (pour GP en direct). */
 const TARGET_SEASON = new Date().getFullYear();
@@ -154,8 +157,11 @@ export function useF1SeasonData() {
   } = useGetSeasonTeamsQuery(year);
 
   const allRaces: Race[] = React.useMemo(() => {
-    if (apiRaces && apiRaces.length > 0) return apiRaces;
-    return fallbackRaces;
+    const base = apiRaces && apiRaces.length > 0 ? apiRaces : fallbackRaces;
+    if (isEmulatorConfigured()) {
+      return [getEmulatorTestRace(), ...base];
+    }
+    return base;
   }, [apiRaces]);
 
   const qualifyingDrivers: QualifyingDriver[] = React.useMemo(() => {
@@ -184,6 +190,10 @@ export function useF1SeasonData() {
     if (allRaces.length === 0) {
       const { currentRace } = require("../data/mockData");
       return currentRace;
+    }
+    if (isEmulatorConfigured()) {
+      const emulatorRace = allRaces.find((r) => r.id === EMULATOR_TEST_RACE_ID);
+      if (emulatorRace) return emulatorRace;
     }
     const current = allRaces.find(
       (race) => hasWeekendStarted(race) && !isGpFinished(race)

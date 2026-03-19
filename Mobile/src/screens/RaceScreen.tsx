@@ -163,7 +163,7 @@ const RaceScreen = () => {
   } = useGetLiveRaceDataQuery(undefined, {
     skip: skipLiveData,
     refetchOnMountOrArgChange: false,
-    pollingInterval: 0,
+    pollingInterval: skipLiveData ? 0 : useEmulator ? 2000 : 60000,
   });
   const lastUpdatedMs = useAppSelector((s) => s.raceCache.lastUpdated);
   const lastUpdate = React.useMemo(
