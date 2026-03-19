@@ -17,27 +17,30 @@ const ENV_PATH = path.resolve(__dirname, "../.env");
 
 // ─── État partagé ────────────────────────────────────────────────────────────
 
+// Grille F1 2026 (11 équipes, nouvelle réglementation)
 const DRIVER_LIST = [
   { id: "ver", name: "VER", team: "Red Bull" },
-  { id: "nor", name: "NOR", team: "McLaren" },
+  { id: "had", name: "HAD", team: "Red Bull" },
   { id: "lec", name: "LEC", team: "Ferrari" },
+  { id: "ham", name: "HAM", team: "Ferrari" },
+  { id: "nor", name: "NOR", team: "McLaren" },
   { id: "pia", name: "PIA", team: "McLaren" },
   { id: "rus", name: "RUS", team: "Mercedes" },
-  { id: "ham", name: "HAM", team: "Mercedes" },
-  { id: "sai", name: "SAI", team: "Ferrari" },
   { id: "ant", name: "ANT", team: "Mercedes" },
-  { id: "per", name: "PER", team: "Red Bull" },
   { id: "alo", name: "ALO", team: "Aston Martin" },
   { id: "str", name: "STR", team: "Aston Martin" },
-  { id: "gas", name: "GAS", team: "Alpine" },
-  { id: "had", name: "HAD", team: "Racing Bulls" },
-  { id: "bea", name: "BEA", team: "Haas" },
   { id: "law", name: "LAW", team: "Racing Bulls" },
-  { id: "hul", name: "HUL", team: "Sauber" },
-  { id: "doo", name: "DOO", team: "Alpine" },
-  { id: "bor", name: "BOR", team: "Haas" },
+  { id: "lin", name: "LIN", team: "Racing Bulls" },
   { id: "oco", name: "OCO", team: "Haas" },
-  { id: "wil", name: "COL", team: "Williams" },
+  { id: "bea", name: "BEA", team: "Haas" },
+  { id: "gas", name: "GAS", team: "Alpine" },
+  { id: "col", name: "COL", team: "Alpine" },
+  { id: "alb", name: "ALB", team: "Williams" },
+  { id: "sai", name: "SAI", team: "Williams" },
+  { id: "hul", name: "HUL", team: "Audi" },
+  { id: "bor", name: "BOR", team: "Audi" },
+  { id: "per", name: "PER", team: "Cadillac" },
+  { id: "bot", name: "BOT", team: "Cadillac" },
 ];
 
 const TEAM_COLORS = {
@@ -49,8 +52,9 @@ const TEAM_COLORS = {
   Alpine: "#FF87BC",
   "Racing Bulls": "#6692FF",
   Haas: "#B6BABD",
-  Sauber: "#52E252",
+  Audi: "#BB0A30",
   Williams: "#64C4FF",
+  Cadillac: "#2D2D2D",
 };
 
 let state = {
@@ -186,7 +190,7 @@ h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: v
 .lb-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .lb-title span { font-size: 12px; color: var(--muted); }
 #leaderboard { list-style: none; display: flex; flex-direction: column; gap: 5px; max-width: 480px; }
-.driver-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; cursor: grab; user-select: none; transition: background .1s, border-color .1s; }
+.driver-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; cursor: grab; user-select: none; transition: background .1s, border-color .1s; position: relative; will-change: transform; }
 .driver-item:hover { background: #1a1b28; }
 .driver-item.dragging { opacity: .4; cursor: grabbing; }
 .driver-item.over { border-color: var(--gold); background: rgba(212,175,55,.08); }
@@ -260,8 +264,9 @@ const TEAM_COLORS = {
   'Alpine': '#FF87BC',
   'Racing Bulls': '#6692FF',
   'Haas': '#B6BABD',
-  'Sauber': '#52E252',
+  'Audi': '#BB0A30',
   'Williams': '#64C4FF',
+  'Cadillac': '#2D2D2D',
 };
 
 let currentState = null;
@@ -345,6 +350,12 @@ function onDragEnd(e) {
 }
 
 async function swapDrivers(srcId, tgtId) {
+  // FLIP step 1 — mémoriser les positions avant le re-render
+  const oldTops = {};
+  document.querySelectorAll('.driver-item').forEach(el => {
+    oldTops[el.dataset.id] = el.getBoundingClientRect().top;
+  });
+
   const r = await fetch('/api/control/swap', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
@@ -353,7 +364,37 @@ async function swapDrivers(srcId, tgtId) {
   const d = await r.json();
   if (d.ok) {
     toast('✅ ' + d.a + ' ⇄ ' + d.b);
-    fetchState();
+    await fetchState(); // re-render synchrone
+
+    // FLIP step 2 — appliquer les transforms inverses puis animer vers 0
+    document.querySelectorAll('.driver-item').forEach(el => {
+      const id = el.dataset.id;
+      if (oldTops[id] === undefined) return;
+      const deltaY = oldTops[id] - el.getBoundingClientRect().top;
+      if (Math.abs(deltaY) < 1) return;
+
+      const isActor = id === srcId || id === tgtId;
+
+      // Position initiale (où l'élément était)
+      el.style.transition = 'none';
+      el.style.transform = 'translateY(' + deltaY + 'px) ' + (isActor ? 'scale(1.04)' : 'scale(1)');
+      if (isActor) {
+        el.style.boxShadow = '0 10px 36px rgba(0,0,0,0.7)';
+        el.style.zIndex = '20';
+        el.style.borderColor = 'var(--gold)';
+      }
+
+      // Double rAF : attend que le navigateur valide le style initial
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.transition = 'transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s ease, border-color 0.3s ease';
+        el.style.transform = '';
+        if (isActor) {
+          el.style.boxShadow = '';
+          el.style.zIndex = '';
+          el.style.borderColor = '';
+        }
+      }));
+    });
   } else {
     toast('❌ ' + (d.error || 'Erreur'));
   }

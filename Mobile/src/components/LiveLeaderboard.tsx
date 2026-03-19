@@ -1,5 +1,5 @@
 import * as React from "react";
-import { StyleSheet, View, Text, ScrollView } from "react-native";
+import { StyleSheet, View, Text, ScrollView, Animated } from "react-native";
 import { Image } from "expo-image";
 import Line3 from "../../assets/Line-3.svg";
 import {
@@ -104,6 +104,65 @@ const getTeamColor = (teamName: string): string => {
   if (teamLower.includes("cadillac")) return "#2D2D2D";
 
   return Color.colorGray400;
+};
+
+/** Hauteur d'une rangée (height 44 + marginBottom 4) */
+const ROW_HEIGHT = 48;
+
+const AnimatedDriverRow: React.FC<{
+  driver: Driver;
+  statusText: string;
+}> = ({ driver, statusText }) => {
+  const translateY = React.useRef(new Animated.Value(0)).current;
+  const scale = React.useRef(new Animated.Value(1)).current;
+  const prevPositionRef = React.useRef<number>(driver.position);
+  const [elevated, setElevated] = React.useState(false);
+
+  React.useEffect(() => {
+    const prev = prevPositionRef.current;
+    const curr = driver.position;
+    prevPositionRef.current = curr;
+    if (prev === curr) return;
+
+    const deltaY = (prev - curr) * ROW_HEIGHT;
+    translateY.setValue(deltaY);
+    scale.setValue(1.05);
+    setElevated(true);
+
+    Animated.parallel([
+      Animated.spring(translateY, {
+        toValue: 0,
+        useNativeDriver: true,
+        tension: 70,
+        friction: 11,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 70,
+        friction: 11,
+      }),
+    ]).start(() => setElevated(false));
+  }, [driver.position]);
+
+  return (
+    <Animated.View
+      style={[
+        { transform: [{ translateY }, { scale }] },
+        elevated && { zIndex: 10, elevation: 10 },
+      ]}
+    >
+      <LeaderboardRow
+        position={driver.position}
+        logoSource={getTeamLogo(driver.team)}
+        driverName={driver.name}
+        status={statusText}
+        initial={"M"}
+        teamColor={getTeamColor(driver.team)}
+        teamName={driver.team}
+      />
+    </Animated.View>
+  );
 };
 
 export type LeaderboardRowProps = {
@@ -302,15 +361,10 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
                     : gapDisplay;
 
                   return (
-                    <LeaderboardRow
+                    <AnimatedDriverRow
                       key={driver.id}
-                      position={driver.position}
-                      logoSource={getTeamLogo(driver.team)}
-                      driverName={driver.name}
-                      status={statusWithChange}
-                      initial={"M"}
-                      teamColor={getTeamColor(driver.team)}
-                      teamName={driver.team}
+                      driver={driver}
+                      statusText={statusWithChange}
                     />
                   );
                 })}
