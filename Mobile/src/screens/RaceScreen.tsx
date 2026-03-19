@@ -5,6 +5,8 @@ import {
   View,
   Text,
   RefreshControl,
+  Modal,
+  TouchableOpacity,
 } from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useNavigation } from "@react-navigation/native";
@@ -13,7 +15,10 @@ import Header from "../components/Header";
 import RaceInfoCard from "../components/RaceInfoCard";
 import RaceStatusCard from "../components/RaceStatusCard";
 import LiveLeaderboard from "../components/LiveLeaderboard";
+import AIPredictionCard from "../components/AIPredictionCard";
+import AIChatModal from "../components/AIChatModal";
 import BottomNavigation from "../components/BottomNavigation";
+
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import { currentRace, raceLeaderboard, Race } from "../../src/data/mockData";
 import type { RaceStage } from "../../src/data/mockData";
@@ -32,6 +37,10 @@ import { f1DataService, LiveRaceData } from "../services/f1DataService";
 import { Ionicons } from "@expo/vector-icons";
 import Spinner from "../components/Spinner";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
+import {
+  fetchAISuggestions,
+  AISuggestions,
+} from "../services/aiService";
 
 const testStatuses: Array<{
   status: LiveRaceData["status"];
@@ -161,6 +170,7 @@ const RaceScreen = () => {
   const [testMode, setTestMode] = React.useState(false);
   const [testStatusIndex, setTestStatusIndex] = React.useState(0);
   const betting = useBetting(currentRace.id);
+
   const [placing, setPlacing] = React.useState<string | null>(null);
 
   const testRaceData = React.useMemo(() => {
@@ -196,6 +206,52 @@ const RaceScreen = () => {
       new Date(displayData.race.date).getFullYear();
     return sameCountry && sameYear;
   }, [displayData, selectedRace, selectedStage]);
+
+  // ── AI Prediction state ──
+  const [aiData, setAiData] = React.useState<AISuggestions | null>(null);
+  const [aiLoading, setAiLoading] = React.useState(false);
+  const [aiUnavailable, setAiUnavailable] = React.useState(false);
+  const [aiRequested, setAiRequested] = React.useState(false);
+  const [aiVisible, setAiVisible] = React.useState(false);
+
+  // Reset AI state when race changes
+  React.useEffect(() => {
+    setAiData(null);
+    setAiRequested(false);
+    setAiLoading(false);
+    setAiUnavailable(false);
+  }, [selectedRace.id]);
+
+  // Fetch AI suggestions manually
+  React.useEffect(() => {
+    if (!aiRequested || isLiveRace) return;
+
+    let cancelled = false;
+    setAiLoading(true);
+    setAiUnavailable(false);
+
+    const raceYear = new Date(selectedRace.date).getFullYear();
+    const raceIndex = allRaces.findIndex((r) => r.id === selectedRace.id) + 1;
+    const raceRound = raceIndex > 0 ? raceIndex : 1;
+
+    console.log(`[RaceScreen] Fetching AI suggestions...`);
+    fetchAISuggestions(raceYear, raceRound, selectedRace.name).then((result) => {
+      if (cancelled) return;
+
+      setAiLoading(false);
+      if (!result) {
+        setAiUnavailable(true);
+      } else {
+        setAiData(result);
+        setAiUnavailable(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [aiRequested, selectedRace.id, isLiveRace, allRaces, selectedRace.date, selectedRace.name]);
+
 
   const effectiveRace = React.useMemo(() => {
     if (selectedRace.schedule) return selectedRace;
@@ -403,6 +459,10 @@ const RaceScreen = () => {
                   : undefined
               }
             />
+
+            {/* AI Prediction Card removed from here, now in Modal */}
+
+
             <LiveLeaderboard
               stageLabel={
                 selectedStage === "race"
@@ -537,6 +597,29 @@ const RaceScreen = () => {
       <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={0} />
       </View>
+
+      {/* ── Floating AI Bubble ── */}
+      {/* {selectedStage === "race" && !isLiveRace && ( */}
+        <TouchableOpacity
+          style={styles.aiBubble}
+          onPress={() => setAiVisible(true)}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.aiBubbleIcon}><Ionicons name="sparkles-outline" size={24} color={Color.colorGray100} /></Text>
+        </TouchableOpacity>
+      {/* )} */}
+
+      {/* ── AI Prediction Chat Modal ── */}
+      <AIChatModal
+        visible={aiVisible}
+        onClose={() => setAiVisible(false)}
+        aiData={aiData ? { items: aiData.items, narrative: aiData.narrative } : null}
+        isLoading={aiLoading}
+        isUnavailable={aiUnavailable}
+        isInitial={!aiRequested && !aiData}
+        onGenerate={() => setAiRequested(true)}
+        raceName={selectedRace.name}
+      />
     </View>
   );
 };
@@ -710,6 +793,44 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: FontFamily.interRegular,
     textAlign: "center",
+  },
+
+  /* Floating AI Bubble */
+  aiBubble: {
+    position: "absolute",
+    bottom: 100, // Above bottom nav
+    right: 20,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: Color.colorWhite,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    zIndex: 999,
+  },
+  aiBubbleIcon: {
+    fontSize: 30,
+  },
+
+  /* Modal */
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    justifyContent: "flex-end",
+  },
+  modalContent: {
+    backgroundColor: Color.colorGray100,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    padding: 16,
+    paddingBottom: 40,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 204, 0, 0.3)",
   },
 });
 
