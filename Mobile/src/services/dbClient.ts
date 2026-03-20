@@ -12,7 +12,7 @@ export const getApiUrl = (): string => {
       console.log(`http://${host}:3001`);
       return `http://${host}:3001`;
     }
-    return "http://10.17.72.168:3001";
+    return "http://10.17.72.83:3001";
   }
   return "http://localhost:3001";
 };

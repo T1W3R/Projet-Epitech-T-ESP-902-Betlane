@@ -10,10 +10,13 @@ import {
   QualifyingDriver,
   allRaces as fallbackRaces,
   qualifyingDrivers as fallbackDrivers,
+  getEmulatorTestRace,
+  EMULATOR_TEST_RACE_ID,
 } from "../data/mockData";
+import { isEmulatorConfigured } from "../utils/emulatorConfig";
 
-/** Saison F1 cible : la prochaine à venir (2026). */
-const TARGET_SEASON = 2026;
+/** Saison F1 cible : année en cours (pour GP en direct). */
+const TARGET_SEASON = new Date().getFullYear();
 
 /** Ordre des étapes pour un weekend sprint (Qualif Sprint → Sprint → Qualif Course → Course) */
 const SPRINT_STAGES: RaceStage[] = [
@@ -41,6 +44,48 @@ function getStageDateTime(race: Race, stage: RaceStage): Date | null {
   const dateStr = item.date;
   const timeStr = item.time || "12:00";
   return new Date(`${dateStr}T${timeStr}:00`);
+}
+
+/** Durée approximative d'une course F1 (en ms) */
+const RACE_DURATION_MS = 2 * 60 * 60 * 1000;
+/** Délai après la fin du GP avant d'afficher la prochaine course (en ms) */
+const GP_COOLDOWN_MS = 30 * 60 * 1000;
+/** Marge avant le début (min) pour considérer la course "en direct" */
+const RACE_PRE_START_MARGIN_MS = 30 * 60 * 1000;
+
+/** Fin du weekend GP (début course + durée + cooldown) */
+function getGpEndWithCooldown(race: Race): Date | null {
+  const raceStart = getStageDateTime(race, "race");
+  if (!raceStart) return null;
+  return new Date(raceStart.getTime() + RACE_DURATION_MS + GP_COOLDOWN_MS);
+}
+
+/** Vrai si le weekend a démarré (première session passée) */
+function hasWeekendStarted(race: Race): boolean {
+  if (!race.schedule) return false;
+  const firstStage = race.isSprintWeekend ? "sprint_qualifying" : "qualifying";
+  const dt = getStageDateTime(race, firstStage);
+  return dt !== null && dt <= new Date();
+}
+
+/** Vrai si le GP est terminé (30 min après la fin de la course) */
+export function isGpFinished(race: Race): boolean {
+  const gpEnd = getGpEndWithCooldown(race);
+  if (!gpEnd) return true;
+  return new Date() > gpEnd;
+}
+
+/**
+ * Vrai si la course est en direct (heure de début passée, course en cours).
+ * Utilisé pour activer le polling live uniquement pendant la fenêtre de course.
+ */
+export function isRaceLiveBySchedule(race: Race): boolean {
+  const raceStart = getStageDateTime(race, "race");
+  if (!raceStart) return false;
+  const now = new Date();
+  const windowEnd = new Date(raceStart.getTime() + RACE_DURATION_MS);
+  const windowStart = new Date(raceStart.getTime() - RACE_PRE_START_MARGIN_MS);
+  return now >= windowStart && now <= windowEnd;
 }
 
 /** Prochaine étape à venir (pas encore démarrée) */
@@ -112,8 +157,11 @@ export function useF1SeasonData() {
   } = useGetSeasonTeamsQuery(year);
 
   const allRaces: Race[] = React.useMemo(() => {
-    if (apiRaces && apiRaces.length > 0) return apiRaces;
-    return fallbackRaces;
+    const base = apiRaces && apiRaces.length > 0 ? apiRaces : fallbackRaces;
+    if (isEmulatorConfigured()) {
+      return [getEmulatorTestRace(), ...base];
+    }
+    return base;
   }, [apiRaces]);
 
   const qualifyingDrivers: QualifyingDriver[] = React.useMemo(() => {
@@ -137,6 +185,22 @@ export function useF1SeasonData() {
     return next || allRaces[allRaces.length - 1] || allRaces[0];
   }, [allRaces]);
 
+  /** Course en cours (weekend démarré, GP pas fini). Sinon prochaine course. */
+  const getDefaultRace = React.useCallback((): Race => {
+    if (allRaces.length === 0) {
+      const { currentRace } = require("../data/mockData");
+      return currentRace;
+    }
+    if (isEmulatorConfigured()) {
+      const emulatorRace = allRaces.find((r) => r.id === EMULATOR_TEST_RACE_ID);
+      if (emulatorRace) return emulatorRace;
+    }
+    const current = allRaces.find(
+      (race) => hasWeekendStarted(race) && !isGpFinished(race)
+    );
+    return current ?? getNextRace();
+  }, [allRaces, getNextRace]);
+
   const getQualifyingDriversByTeam = React.useCallback(
     (teamId: string, logoId?: string | null): QualifyingDriver[] => {
       const key = (logoId || teamId).toLowerCase().replace(/\s+/g, "_").replace(/-/g, "_").replace(/_/g, "");
@@ -155,6 +219,7 @@ export function useF1SeasonData() {
     qualifyingDrivers,
     teams,
     getNextRace,
+    getDefaultRace,
     getQualifyingDriversByTeam,
     isLoading,
     fromApi: !racesError && !driversError && !!apiRaces?.length,
@@ -163,5 +228,7 @@ export function useF1SeasonData() {
     getStageSchedule,
     canBetOnStage,
     STAGE_LABELS,
+    isGpFinished,
+    isRaceLiveBySchedule,
   };
 }

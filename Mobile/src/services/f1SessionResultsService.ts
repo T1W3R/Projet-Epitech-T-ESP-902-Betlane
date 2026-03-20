@@ -8,7 +8,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Race, RaceStage } from "../data/mockData";
 
 const BASE_URL = "https://api.openf1.org/v1";
-const SESSION_RESULTS_CACHE_PREFIX = "session_results:";
+const CACHE_VERSION = "v2";
+const SESSION_RESULTS_CACHE_PREFIX = `session_results_${CACHE_VERSION}:`;
+const STARTING_GRID_CACHE_PREFIX = `starting_grid_${CACHE_VERSION}:`;
 
 const STAGE_TO_SESSION_TYPE: Record<RaceStage, string> = {
   sprint_qualifying: "Sprint Qualifying",
@@ -33,6 +35,7 @@ const COUNTRY_MAP: Record<string, string> = {
   Brésil: "Brazil",
   Japon: "Japan",
   Chine: "China",
+  China: "China",
   Singapour: "Singapore",
   Qatar: "Qatar",
   Autriche: "Austria",
@@ -40,6 +43,7 @@ const COUNTRY_MAP: Record<string, string> = {
   Espagne: "Spain",
   Allemagne: "Germany",
   "États-Unis": "United States",
+  "United States": "United States",
 };
 
 export interface SessionResultItem {
@@ -105,18 +109,55 @@ async function saveCachedSessionResults(
   } catch {}
 }
 
+async function loadCachedStartingGrid(
+  raceId: string,
+): Promise<SessionResultItem[] | null> {
+  try {
+    const key = `${STARTING_GRID_CACHE_PREFIX}${raceId}`;
+    const json = await AsyncStorage.getItem(key);
+    if (!json) return null;
+    const data = JSON.parse(json) as SessionResultItem[];
+    return Array.isArray(data) && data.length > 0 ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function saveCachedStartingGrid(
+  raceId: string,
+  data: SessionResultItem[],
+): Promise<void> {
+  try {
+    const key = `${STARTING_GRID_CACHE_PREFIX}${raceId}`;
+    await AsyncStorage.setItem(key, JSON.stringify(data));
+  } catch {}
+}
+
 export async function getMeetingKey(race: Race): Promise<number | null> {
   try {
     const match = race.id.match(/^race-(\d+)$/);
     if (match) return parseInt(match[1], 10);
 
     const year = new Date(race.date).getFullYear();
-    const country = encodeURIComponent(normalizeCountry(race.country));
-    const url = `${BASE_URL}/meetings?year=${year}&country_name=${country}`;
-    const data = await fetchJson<any[]>(url);
+    const raceDateMs = new Date(race.date).getTime();
+    const country = normalizeCountry(race.country);
+
+    const urlWithCountry = `${BASE_URL}/meetings?year=${year}&country_name=${encodeURIComponent(country)}`;
+    let data: any[] | null = null;
+    try {
+      data = await fetchJson<any[]>(urlWithCountry);
+    } catch {
+      // Fallback: recherche par année uniquement
+    }
+    if (!Array.isArray(data) || data.length === 0) {
+      try {
+        data = await fetchJson<any[]>(`${BASE_URL}/meetings?year=${year}`);
+      } catch {
+        return null;
+      }
+    }
     if (!Array.isArray(data) || data.length === 0) return null;
 
-    const raceDateMs = new Date(race.date).getTime();
     const best = data.reduce((acc, m) => {
       const meetingDate = new Date(m.date_start || m.date_end || 0).getTime();
       const accDate = new Date(acc.date_start || acc.date_end || 0).getTime();
@@ -138,10 +179,13 @@ export async function getSessionKey(
     const sessionName = STAGE_TO_SESSION_TYPE[stage];
     const url = `${BASE_URL}/sessions?meeting_key=${meetingKey}`;
     const sessions = await fetchJson<any[]>(url);
-    const match = sessions?.find(
-      (s) => s.session_name === sessionName || s.session_type === sessionName,
-    );
-    return match?.session_key ?? null;
+    if (!Array.isArray(sessions)) return null;
+    // Priorité session_name : Sprint et Race ont tous deux session_type "Race",
+    // il faut distinguer "Sprint" (session_name) de "Race" (session_name)
+    const matchByName = sessions.find((s) => s.session_name === sessionName);
+    if (matchByName) return matchByName.session_key;
+    const matchByType = sessions.find((s) => s.session_type === sessionName);
+    return matchByType?.session_key ?? null;
   } catch {
     return null;
   }
@@ -182,14 +226,14 @@ export async function getSessionResults(
 
     const meetingKey = await getMeetingKey(race);
     if (!meetingKey) return null;
-    await sleep(300);
+    await sleep(600);
 
     const sessionKey = await getSessionKey(meetingKey, stage);
     if (!sessionKey) return null;
-    await sleep(300);
+    await sleep(600);
 
     const driverMap = await getDriversForSession(sessionKey);
-    await sleep(300);
+    await sleep(600);
 
     const url = `${BASE_URL}/session_result?session_key=${sessionKey}`;
     let results = await fetchJson<any[]>(url);
@@ -319,5 +363,103 @@ export async function getSessionResults(
   } catch (e) {
     console.warn("[f1SessionResults] Error:", e);
     return null;
+  }
+}
+
+/**
+ * Vérifie si la course n'a pas encore démarré (date de la course dans le futur).
+ * Dans ce cas, starting_grid OpenF1 est souvent vide → on utilise qualif/sprint.
+ */
+function isRaceNotStarted(race: Race): boolean {
+  const s = race.schedule?.race;
+  if (!s?.date) return false;
+  const raceDate = new Date(`${s.date}T${s.time || "14:00"}:00`);
+  return new Date() < raceDate;
+}
+
+/**
+ * Récupère la grille de départ pour la course.
+ * Priorité : résultats qualif/sprint si la course n'a pas démarré (starting_grid souvent vide),
+ * sinon starting_grid OpenF1 avec fallback sur qualif/sprint.
+ */
+export async function getStartingGrid(
+  race: Race,
+): Promise<SessionResultItem[] | null> {
+  try {
+    const fallbackStage: RaceStage = race.isSprintWeekend ? "sprint" : "qualifying";
+
+    // Si la course n'a pas démarré, ne pas utiliser le cache (qualif peut venir de finir)
+    const useCache = !isRaceNotStarted(race);
+    if (useCache) {
+      const cached = await loadCachedStartingGrid(race.id);
+      if (cached) return cached;
+    }
+
+    // Si la course n'a pas démarré, utiliser directement les résultats qualif/sprint
+    // (starting_grid OpenF1 n'est souvent pas encore rempli)
+    if (isRaceNotStarted(race)) {
+      const fallback = await getSessionResults(race, fallbackStage);
+      if (fallback && fallback.length > 0) {
+        await saveCachedStartingGrid(race.id, fallback);
+        return fallback;
+      }
+    }
+
+    const meetingKey = await getMeetingKey(race);
+    if (!meetingKey) return null;
+    await sleep(300);
+
+    const sessionKey = await getSessionKey(meetingKey, "race");
+    if (!sessionKey) return null;
+    await sleep(300);
+
+    const driverMap = await getDriversForSession(sessionKey);
+    await sleep(300);
+
+    const url = `${BASE_URL}/starting_grid?session_key=${sessionKey}`;
+    let results = await fetchJson<any[]>(url);
+
+    if (!Array.isArray(results) || results.length === 0) {
+      const fallback = await getSessionResults(race, fallbackStage);
+      if (fallback && fallback.length > 0) {
+        await saveCachedStartingGrid(race.id, fallback);
+        return fallback;
+      }
+      return null;
+    }
+
+    results.sort((a, b) => (a.position ?? 99) - (b.position ?? 99));
+
+    const mapped = results.map((row) => {
+      const d = driverMap[row.driver_number] || {
+        name: `#${row.driver_number}`,
+        team: "?",
+        id: `driver-${row.driver_number}`,
+      };
+      const rightColumn =
+        row.lap_duration != null
+          ? formatLapTime(row.lap_duration)
+          : "—";
+      return {
+        position: row.position ?? 0,
+        driverNumber: row.driver_number,
+        name: d.name,
+        team: d.team,
+        id: d.id,
+        rightColumn,
+        status: "finished" as const,
+      };
+    });
+
+    await saveCachedStartingGrid(race.id, mapped);
+    return mapped;
+  } catch (e) {
+    console.warn("[f1SessionResults] getStartingGrid Error:", e);
+    try {
+      const fallbackStage: RaceStage = race.isSprintWeekend ? "sprint" : "qualifying";
+      return await getSessionResults(race, fallbackStage);
+    } catch {
+      return null;
+    }
   }
 }

@@ -11,6 +11,13 @@ export interface LiveTiming {
   interval_to_position_ahead?: number;
 }
 
+export interface OvertakeEvent {
+  overtakingDriver: string;
+  overtakenDriver: string;
+  position: number;
+  lapNumber?: number;
+}
+
 export interface LiveRaceData {
   race: Race;
   leaderboard: Driver[];
@@ -26,6 +33,8 @@ export interface LiveRaceData {
     countryCode: string;
     meetingName?: string;
   };
+  /** Derniers dépassements (temps réel) */
+  recentOvertakes?: OvertakeEvent[];
 }
 
 class F1DataService {
@@ -34,10 +43,10 @@ class F1DataService {
   private updateInterval: NodeJS.Timeout | null = null;
   private subscribers: ((data: LiveRaceData) => void)[] = [];
   private lastRequestTime: number = 0;
-  private minRequestInterval: number = 1000;
+  private minRequestInterval: number = 2500;
   private cache: Map<string, { data: any; timestamp: number }> = new Map();
-  /** Cache court pour les données live (position, race_control) - mises à jour ~4s par OpenF1 */
-  private cacheTimeout: number = 3000;
+  /** Cache pour éviter les requêtes répétées (OpenF1 rate limit) */
+  private cacheTimeout: number = 10000;
 
   private getSimulatedDate(): Date {
     // Utilise la date actuelle en temps réel
@@ -58,15 +67,38 @@ class F1DataService {
     try {
       const now = new Date();
       const nowISO = now.toISOString();
-      const todayStart = new Date(now);
-      todayStart.setHours(0, 0, 0, 0);
-      const todayEnd = new Date(now);
-      todayEnd.setHours(23, 59, 59, 999);
+      const year = now.getFullYear();
 
       console.log("[F1DataService] Récupération données en temps réel");
 
-      // 1. Cherche une session en cours aujourd'hui
-      const activeSessionUrl = `${this.baseUrl}/sessions?date_start<=${nowISO}&date_end>=${nowISO}&session_type=Race`;
+      // 1. Priorité: session_key=latest (session en cours selon OpenF1)
+      try {
+        const latestUrl = `${this.baseUrl}/sessions?session_key=latest`;
+        const latestRes = await this.fetchWithRateLimit(latestUrl, undefined);
+        if (latestRes.ok) {
+          const latestData = await latestRes.json();
+          const sessions = Array.isArray(latestData) ? latestData : [latestData].filter(Boolean);
+          const raceSession = sessions.find(
+            (s: any) =>
+              String(s.session_type || "").toLowerCase() === "race" ||
+              String(s.session_name || "").toLowerCase() === "race"
+          );
+          const session = raceSession || sessions[0];
+          if (session && session.session_key) {
+            console.log(
+              "[F1DataService] Session en cours (session_key=latest):",
+              session.session_key,
+              session.session_type || session.session_name
+            );
+            return session;
+          }
+        }
+      } catch (e) {
+        console.log("[F1DataService] session_key=latest échoué:", e);
+      }
+
+      // 2. Cherche une session en cours (date_start <= now <= date_end)
+      const activeSessionUrl = `${this.baseUrl}/sessions?date_start<=${encodeURIComponent(nowISO)}&date_end>=${encodeURIComponent(nowISO)}&session_type=Race`;
       console.log(
         "[F1DataService] Recherche session en cours:",
         activeSessionUrl
@@ -74,12 +106,12 @@ class F1DataService {
 
       const activeResponse = await this.fetchWithRateLimit(
         activeSessionUrl,
-        "active-session"
+        undefined
       );
 
       if (activeResponse.ok) {
         const activeSessions = await activeResponse.json();
-        if (activeSessions.length > 0) {
+        if (Array.isArray(activeSessions) && activeSessions.length > 0) {
           const session = activeSessions[0];
           console.log(
             "[F1DataService] Session en cours trouvée:",
@@ -90,23 +122,63 @@ class F1DataService {
         }
       }
 
-      // 2. Si pas de session en cours, cherche les sessions d'aujourd'hui
-      const todayUrl = `${
-        this.baseUrl
-      }/sessions?date_start>=${todayStart.toISOString()}&date_start<=${todayEnd.toISOString()}&session_type=Race`;
+      // 3. Fallback: récupère toutes les sessions Race de l'année et filtre côté client
+      const allRacesUrl = `${this.baseUrl}/sessions?year=${year}&session_type=Race`;
+      const allRes = await this.fetchWithRateLimit(allRacesUrl, undefined);
+      if (allRes.ok) {
+        const allSessions = await allRes.json();
+        if (Array.isArray(allSessions) && allSessions.length > 0) {
+          const nowMs = now.getTime();
+          const active = allSessions.find((s: any) => {
+            const start = new Date(s.date_start).getTime();
+            const end = new Date(s.date_end).getTime();
+            return nowMs >= start && nowMs <= end;
+          });
+          if (active) {
+            console.log(
+              "[F1DataService] Session active trouvée (filtre année):",
+              active.session_key
+            );
+            return active;
+          }
+          const future = allSessions
+            .filter((s: any) => new Date(s.date_start).getTime() > nowMs)
+            .sort((a: any, b: any) =>
+              new Date(a.date_start).getTime() - new Date(b.date_start).getTime()
+            );
+          if (future.length > 0) {
+            const next = future[0];
+            const start = new Date(next.date_start).getTime();
+            if (nowMs >= start - 3600000) {
+              console.log(
+                "[F1DataService] Session à venir proche (1h avant):",
+                next.session_key
+              );
+              return next;
+            }
+          }
+        }
+      }
+
+      // 4. Cherche les sessions d'aujourd'hui (UTC)
+      const todayStart = new Date(now);
+      todayStart.setUTCHours(0, 0, 0, 0);
+      const todayEnd = new Date(now);
+      todayEnd.setUTCHours(23, 59, 59, 999);
+      const todayUrl = `${this.baseUrl}/sessions?date_start>=${encodeURIComponent(todayStart.toISOString())}&date_start<=${encodeURIComponent(todayEnd.toISOString())}&session_type=Race`;
       console.log(
-        "[F1DataService] Recherche sessions d'aujourd'hui:",
+        "[F1DataService] Recherche sessions d'aujourd'hui (UTC):",
         todayUrl
       );
 
       const todayResponse = await this.fetchWithRateLimit(
         todayUrl,
-        "today-sessions"
+        undefined
       );
 
       if (todayResponse.ok) {
         const todaySessions = await todayResponse.json();
-        if (todaySessions.length > 0) {
+        if (Array.isArray(todaySessions) && todaySessions.length > 0) {
           // Trie par date et prend la plus récente
           todaySessions.sort(
             (a: any, b: any) =>
@@ -122,15 +194,15 @@ class F1DataService {
         }
       }
 
-      // 3. Si aucune session aujourd'hui, cherche la dernière session Race terminée
+      // 5. Si aucune session aujourd'hui, cherche la dernière session Race terminée
       console.log(
         "[F1DataService] Aucune session aujourd'hui, recherche de la dernière course"
       );
-      const lastSessionUrl = `${this.baseUrl}/sessions?date_end<=${nowISO}&session_type=Race`;
+      const lastSessionUrl = `${this.baseUrl}/sessions?date_end<=${encodeURIComponent(nowISO)}&session_type=Race`;
 
       const lastResponse = await this.fetchWithRateLimit(
         lastSessionUrl,
-        "last-session"
+        undefined
       );
 
       if (lastResponse.ok) {
@@ -151,6 +223,35 @@ class F1DataService {
         }
       }
 
+      // 6. Fallback: tente position?session_key=latest pour récupérer la session active
+      try {
+        const latestPosUrl = `${this.baseUrl}/position?session_key=latest`;
+        const latestRes = await this.fetchWithRateLimit(latestPosUrl, undefined);
+        if (latestRes.ok) {
+          const latestData = await latestRes.json();
+          if (Array.isArray(latestData) && latestData.length > 0) {
+            const first = latestData[0];
+            const sk = first.session_key;
+            if (sk) {
+              const sessUrl = `${this.baseUrl}/sessions?session_key=${sk}`;
+              const sessRes = await this.fetchWithRateLimit(sessUrl, undefined);
+              if (sessRes.ok) {
+                const sessData = await sessRes.json();
+                if (Array.isArray(sessData) && sessData.length > 0) {
+                  console.log(
+                    "[F1DataService] Session trouvée via position/latest:",
+                    sk
+                  );
+                  return sessData[0];
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.log("[F1DataService] Fallback position/latest échoué:", e);
+      }
+
       console.log("[F1DataService] Aucune session Race trouvée");
       return null;
     } catch (error) {
@@ -159,6 +260,47 @@ class F1DataService {
         error
       );
       return null;
+    }
+  }
+
+  /**
+   * Récupère les derniers dépassements (OpenF1 /overtakes).
+   * Données disponibles uniquement pendant les courses.
+   */
+  private async getRecentOvertakes(
+    sessionKey: number,
+    useLatest?: boolean,
+    driverMap?: Record<number, { name?: string; id?: string; acronym?: string }>,
+    limit = 5
+  ): Promise<OvertakeEvent[]> {
+    try {
+      const key = useLatest ? "latest" : sessionKey;
+      const url = `${this.baseUrl}/overtakes?session_key=${key}`;
+      const response = await this.fetchWithRateLimit(
+        url,
+        `overtakes-${sessionKey}`
+      );
+      if (!response.ok) return [];
+      const data = await response.json();
+      if (!Array.isArray(data) || data.length === 0) return [];
+
+      const map = driverMap || {};
+      const getName = (num: number) =>
+        map[num]?.acronym || map[num]?.name || map[num]?.id || `#${num}`;
+      const events: OvertakeEvent[] = data
+        .slice(-limit)
+        .map((o: any) => ({
+          overtakingDriver: getName(o.overtaking_driver_number),
+          overtakenDriver: getName(o.overtaken_driver_number),
+          position: o.position ?? 0,
+          lapNumber: o.lap_number,
+        }))
+        .filter(
+          (e: OvertakeEvent) => e.overtakingDriver && e.overtakenDriver
+        );
+      return events;
+    } catch {
+      return [];
     }
   }
 
@@ -476,15 +618,15 @@ class F1DataService {
   private async convertToDriverFormat(
     timingData: LiveTiming[],
     sessionKey: number,
-    intervalsMap?: Map<number, number | string>
+    intervalsMap?: Map<number, number | string>,
+    driverInfoMap?: Record<number, { name: string; team: string; id: string; acronym: string }>
   ): Promise<Driver[]> {
     const drivers: Driver[] = [];
 
-    // Récupère les infos des pilotes depuis l'API
-    const driverInfoMap = await this.getDriversInfo(sessionKey);
+    const infoMap = driverInfoMap ?? await this.getDriversInfo(sessionKey);
 
     timingData.forEach((timing) => {
-      const driverInfo = driverInfoMap[timing.driver_number] || {
+      const driverInfo = infoMap[timing.driver_number] || {
         name: `DRV${timing.driver_number}`,
         team: "Unknown",
         id: `driver-${timing.driver_number}`,
@@ -518,10 +660,46 @@ class F1DataService {
   }
 
   /**
+   * Récupération depuis l'émulateur de course (si EXPO_PUBLIC_RACE_EMULATOR_URL est défini)
+   */
+  private async getLiveRaceDataFromEmulator(): Promise<LiveRaceData | null> {
+    let emulatorUrl =
+      (typeof process !== "undefined" &&
+        process.env?.EXPO_PUBLIC_RACE_EMULATOR_URL) ||
+      "";
+    if (!emulatorUrl && typeof require !== "undefined") {
+      try {
+        const Constants = require("expo-constants").default;
+        emulatorUrl = Constants.expoConfig?.extra?.raceEmulatorUrl || "";
+      } catch {}
+    }
+    const base = (emulatorUrl || "").replace(/\/$/, "").trim();
+    if (!base) return null;
+    try {
+      const res = await fetch(`${base}/api/live-race`);
+      if (!res.ok) {
+        console.warn("[F1DataService] Émulateur:", res.status, res.statusText);
+        return null;
+      }
+      const data = (await res.json()) as LiveRaceData;
+      return data;
+    } catch (e) {
+      console.warn("[F1DataService] Émulateur inaccessible:", base, e);
+      return null;
+    }
+  }
+
+  /**
    * Récupère les données complètes de la course en direct
    */
   async getLiveRaceData(): Promise<LiveRaceData | null> {
     try {
+      const emulatorData = await this.getLiveRaceDataFromEmulator();
+      if (emulatorData) {
+        console.log("[F1DataService] Données depuis l'émulateur de course");
+        return emulatorData;
+      }
+
       console.log("[F1DataService] Récupération des données live...");
       const session = await this.getCurrentSession();
 
@@ -550,16 +728,12 @@ class F1DataService {
         session.session_key,
         useLatest
       );
-      const raceStatusPromise = this.determineRaceStatus(
-        session.session_key,
-        useLatest
-      );
-      const circuitPromise = this.getCircuitInfo(session.meeting_key);
-      const lapsPromise = this.getLapsData(session.session_key);
+      const driverInfoPromise = this.getDriversInfo(session.session_key);
 
-      const [timingData, intervalsMap] = await Promise.all([
+      const [timingData, intervalsMap, driverInfoMap] = await Promise.all([
         timingPromise,
         intervalsPromise,
+        driverInfoPromise,
       ]);
 
       if (timingData.length === 0) {
@@ -570,13 +744,37 @@ class F1DataService {
       const leaderboard = await this.convertToDriverFormat(
         timingData,
         session.session_key,
-        intervalsMap
+        intervalsMap,
+        driverInfoMap
       );
-      let [raceStatus, circuitInfo, lapsData] = await Promise.all([
-        raceStatusPromise,
-        circuitPromise,
-        lapsPromise,
-      ]);
+
+      let raceStatus: { status: LiveRaceData["status"]; reason?: string } = {
+        status: "checkered",
+        reason: "Course terminée",
+      };
+      let circuitInfo: LiveRaceData["circuitInfo"];
+      let lapsData: any[] = [];
+      let recentOvertakes: OvertakeEvent[] = [];
+
+      if (isFinished) {
+        circuitInfo = await this.getCircuitInfo(session.meeting_key);
+      } else {
+        const [rs, ci, laps, overtakes] = await Promise.all([
+          this.determineRaceStatus(session.session_key, useLatest),
+          this.getCircuitInfo(session.meeting_key),
+          this.getLapsData(session.session_key),
+          this.getRecentOvertakes(
+            session.session_key,
+            useLatest,
+            driverInfoMap,
+            8
+          ),
+        ]);
+        raceStatus = rs;
+        circuitInfo = ci;
+        lapsData = laps;
+        recentOvertakes = overtakes;
+      }
 
       // Si la session est terminée, force le statut à "checkered"
       if (isFinished && raceStatus.status !== "checkered") {
@@ -683,6 +881,10 @@ class F1DataService {
         sessionTime: new Date().toISOString(),
         flagReason: raceStatus.reason,
         circuitInfo,
+        recentOvertakes:
+          recentOvertakes && recentOvertakes.length > 0
+            ? recentOvertakes
+            : undefined,
       };
     } catch (error) {
       console.error("Erreur lors de la récupération des données live:", error);

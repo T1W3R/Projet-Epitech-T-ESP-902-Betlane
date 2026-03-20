@@ -136,7 +136,11 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
           <Image
             style={[styles.image18Icon]}
             contentFit="cover"
-            source={require("../../assets/flag.png")}
+            source={
+              status === "sc" || status === "vsc"
+                ? require("../../assets/safetycar.png")
+                : require("../../assets/flag.png")
+            }
           />
         </View>
       </View>

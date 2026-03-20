@@ -16,7 +16,7 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { useHeaderHeight } from "../utils/responsive";
-import { Race } from "../../src/data/mockData";
+import { Race, EMULATOR_TEST_RACE_ID } from "../../src/data/mockData";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import { ChevronDown } from "lucide-react-native";
 
@@ -39,7 +39,9 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
     if (!liveRace) return allRaces;
     const liveYear = liveRace.date ? new Date(liveRace.date).getFullYear() : 0;
     const liveCountry = (liveRace.country || "").toLowerCase();
+    const isEmulatorLive = liveRace.id === "emulator-race";
     const matchIndex = allRaces.findIndex((r) => {
+      if (isEmulatorLive && r.id === EMULATOR_TEST_RACE_ID) return true;
       const rYear = r.date ? new Date(r.date).getFullYear() : 0;
       const rCountry = (r.country || "").toLowerCase();
       return rYear === liveYear && rCountry === liveCountry;

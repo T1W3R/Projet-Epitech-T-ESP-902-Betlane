@@ -275,6 +275,29 @@ Toutes les définitions TypeScript sont centralisées dans `src/types/index.ts` 
 
 ## ⚙️ Configuration
 
+### Émulateur de course en direct
+
+Pour tester le direct sans vraie course :
+
+1. **Lancer l'émulateur** (dans un terminal) :
+   ```bash
+   npm run emulator
+   ```
+   Le serveur écoute sur `http://localhost:3999`.
+
+2. **Panneau de contrôle** : ouvre `http://localhost:3999/` dans ton navigateur pour :
+   - **Changer les drapeaux** : vert, jaune, rouge, VSC, Safety Car, damier
+   - **Simuler des dépassements** : choisis le pilote qui dépasse et celui qui est dépassé
+   - **Modifier le tour actuel** : entre 1 et 71
+
+3. **Configurer l'app** : créer un fichier `.env` à la racine de `Mobile/` :
+   ```
+   EXPO_PUBLIC_RACE_EMULATOR_URL=http://localhost:3999
+   ```
+   Sur appareil physique, remplacer par l'IP de ton PC (ex : `http://192.168.1.x:3999`).
+
+4. **Une course "Test Direct (Émulateur)"** apparaît en tête du calendrier. Sélectionne-la pour voir les données simulées (classement, drapeaux, dépassements).
+
 ### Expo (`app.json`)
 
 - Nom de l'application : `betlane`
