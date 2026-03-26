@@ -29,6 +29,7 @@ import { db } from "../services/dbClient";
 import { CompositeNavigationProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
+import TermsModal from "../components/TermsModal";
 
 type ProfileScreenNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<TabParamList>,
@@ -39,7 +40,7 @@ const loadProfileData = async (
   userId: string,
   setDisplayName: (v: string) => void,
   setFavoriteTeam: (v: string) => void,
-  setAvatarUrl: (v: string) => void
+  setAvatarUrl: (v: string) => void,
 ) => {
   const { data } = await db.query<{
     display_name?: string;
@@ -61,6 +62,7 @@ const ProfileScreen = () => {
   const [favoriteTeam, setFavoriteTeam] = React.useState("");
   const [avatarUrl, setAvatarUrl] = React.useState("");
   const [refreshing, setRefreshing] = React.useState(false);
+  const [showTerms, setShowTerms] = React.useState(false);
 
   React.useEffect(() => {
     if (user?.id) {
@@ -71,7 +73,12 @@ const ProfileScreen = () => {
   const onRefresh = React.useCallback(async () => {
     if (!user?.id) return;
     setRefreshing(true);
-    await loadProfileData(user.id, setDisplayName, setFavoriteTeam, setAvatarUrl);
+    await loadProfileData(
+      user.id,
+      setDisplayName,
+      setFavoriteTeam,
+      setAvatarUrl,
+    );
     setRefreshing(false);
   }, [user?.id]);
 
@@ -262,28 +269,16 @@ const ProfileScreen = () => {
                 color={Color.colorGray500}
               />
             </Pressable>
-            <Pressable style={styles.menuItem}>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => setShowTerms(true)}
+            >
               <Ionicons
                 name="document-text-outline"
                 size={24}
                 color={Color.colorWhite}
               />
               <Text style={styles.menuItemText}>Conditions d'utilisation</Text>
-              <Ionicons
-                name="chevron-forward"
-                size={20}
-                color={Color.colorGray500}
-              />
-            </Pressable>
-            <Pressable style={styles.menuItem}>
-              <Ionicons
-                name="shield-checkmark-outline"
-                size={24}
-                color={Color.colorWhite}
-              />
-              <Text style={styles.menuItemText}>
-                Politique de confidentialité
-              </Text>
               <Ionicons
                 name="chevron-forward"
                 size={20}
@@ -297,6 +292,7 @@ const ProfileScreen = () => {
           </Pressable>
         </View>
       </ScrollView>
+      <TermsModal visible={showTerms} onClose={() => setShowTerms(false)} />
       <CustomRefreshLoader refreshing={refreshing} />
       <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={3} />
@@ -325,6 +321,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.ntfGrantBold,
     fontWeight: "700",
     textAlign: "center",
+
     color: Color.colorWhite,
   },
   profileHeader: {
