@@ -8,7 +8,7 @@ export const getApiUrl = (): string => {
       const host = hostUri.split(":")[0];
       return `http://${host}:3001`;
     }
-    return "http://10.17.72.191:3001";
+    return "http://10.17.72.79:3001";
   }
   return "http://localhost:3001";
 };
