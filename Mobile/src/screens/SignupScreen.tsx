@@ -1,18 +1,31 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, Pressable, SafeAreaView, ImageBackground, Alert } from "react-native";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  SafeAreaView,
+  ImageBackground,
+  Alert,
+} from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
 import { useAuth } from "../store/auth/AuthContext";
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import Spinner from "../components/Spinner";
+import { Ionicons } from "@expo/vector-icons";
+import TermsModal from "../components/TermsModal";
 
 export default function SignupScreen() {
   const { signUpWithEmail } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
   const [loading, setLoading] = useState(false);
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const handleSignUp = async () => {
     if (!email || !password) {
@@ -20,7 +33,17 @@ export default function SignupScreen() {
       return;
     }
     if (password.length < 6) {
-      Alert.alert("Erreur", "Le mot de passe doit contenir au moins 6 caractères");
+      Alert.alert(
+        "Erreur",
+        "Le mot de passe doit contenir au moins 6 caractères",
+      );
+      return;
+    }
+    if (!acceptedTerms) {
+      Alert.alert(
+        "CGU requises",
+        "Veuillez accepter les CGU pour créer un compte.",
+      );
       return;
     }
 
@@ -32,7 +55,10 @@ export default function SignupScreen() {
       Alert.alert("Succès", "Compte créé avec succès !");
     } catch (error: any) {
       console.error("Signup error:", error);
-      Alert.alert("Erreur d'inscription", error.message || "Une erreur est survenue");
+      Alert.alert(
+        "Erreur d'inscription",
+        error.message || "Une erreur est survenue",
+      );
     } finally {
       setLoading(false);
     }
@@ -43,12 +69,39 @@ export default function SignupScreen() {
       <ImageBackground
         source={require("../../assets/finished.png")}
         resizeMode="cover"
-        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.06 }}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          opacity: 0.06,
+        }}
       />
-      <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: "center" }}>
+      <View
+        style={{ flex: 1, paddingHorizontal: 24, justifyContent: "center" }}
+      >
         <View style={{ alignItems: "center", marginBottom: 32 }}>
-          <Text style={{ color: Color.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_30, letterSpacing: 1.2 }}>Inscription</Text>
-          <Text style={{ color: Color.colorGray500, fontFamily: FontFamily.interRegular, fontSize: FontSize.fs_14, marginTop: 8 }}>Rejoins la grille</Text>
+          <Text
+            style={{
+              color: Color.colorWhite,
+              fontFamily: FontFamily.interBold,
+              fontSize: FontSize.fs_30,
+              letterSpacing: 1.2,
+            }}
+          >
+            Inscription
+          </Text>
+          <Text
+            style={{
+              color: Color.colorGray500,
+              fontFamily: FontFamily.interRegular,
+              fontSize: FontSize.fs_14,
+              marginTop: 8,
+            }}
+          >
+            Rejoins la grille
+          </Text>
         </View>
 
         <View style={{ gap: 12 }}>
@@ -60,7 +113,16 @@ export default function SignupScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
             editable={!loading}
-            style={{ backgroundColor: Color.colorGray200, borderWidth: 1, borderColor: Color.colorGray400, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 10, color: Color.colorWhite, fontFamily: FontFamily.interRegular }}
+            style={{
+              backgroundColor: Color.colorGray200,
+              borderWidth: 1,
+              borderColor: Color.colorGray400,
+              paddingVertical: 14,
+              paddingHorizontal: 14,
+              borderRadius: 10,
+              color: Color.colorWhite,
+              fontFamily: FontFamily.interRegular,
+            }}
           />
           <TextInput
             value={password}
@@ -69,29 +131,119 @@ export default function SignupScreen() {
             placeholderTextColor={Color.colorGray500}
             secureTextEntry
             editable={!loading}
-            style={{ backgroundColor: Color.colorGray200, borderWidth: 1, borderColor: Color.colorGray400, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 10, color: Color.colorWhite, fontFamily: FontFamily.interRegular }}
+            style={{
+              backgroundColor: Color.colorGray200,
+              borderWidth: 1,
+              borderColor: Color.colorGray400,
+              paddingVertical: 14,
+              paddingHorizontal: 14,
+              borderRadius: 10,
+              color: Color.colorWhite,
+              fontFamily: FontFamily.interRegular,
+            }}
           />
+        </View>
+
+        <View
+          style={{ flexDirection: "row", alignItems: "center", marginTop: 16 }}
+        >
+          <Pressable
+            onPress={() => setAcceptedTerms((prev) => !prev)}
+            disabled={loading}
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 5,
+              borderWidth: 1.5,
+              borderColor: acceptedTerms ? Color.colorGold : Color.colorGray500,
+              backgroundColor: acceptedTerms ? Color.colorGold : "transparent",
+              alignItems: "center",
+              justifyContent: "center",
+              marginRight: 10,
+            }}
+          >
+            {acceptedTerms ? (
+              <Ionicons name="checkmark" size={16} color={Color.colorGray100} />
+            ) : null}
+          </Pressable>
+          <Text
+            style={{
+              color: Color.colorGray500,
+              fontFamily: FontFamily.interRegular,
+              fontSize: FontSize.fs_14,
+            }}
+          >
+            J'accepte les{" "}
+          </Text>
+          <Pressable onPress={() => setShowTerms(true)} disabled={loading}>
+            <Text
+              style={{
+                color: Color.colorWhite,
+                fontFamily: FontFamily.interBold,
+                fontSize: FontSize.fs_14,
+                textDecorationLine: "underline",
+              }}
+            >
+              Conditions d'utilisation
+            </Text>
+          </Pressable>
         </View>
 
         <Pressable
           onPress={handleSignUp}
-          disabled={loading}
-          style={{ backgroundColor: loading ? Color.colorGray400 : Color.colorGold, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 16 }}
+          disabled={loading || !acceptedTerms}
+          style={{
+            backgroundColor:
+              loading || !acceptedTerms ? Color.colorGray400 : Color.colorGold,
+            paddingVertical: 14,
+            borderRadius: 10,
+            alignItems: "center",
+            marginTop: 16,
+          }}
         >
           {loading ? (
             <Spinner size={28} />
           ) : (
-            <Text style={{ color: Color.colorGray100, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>Créer mon compte</Text>
+            <Text
+              style={{
+                color: Color.colorGray100,
+                fontFamily: FontFamily.interBold,
+                fontSize: FontSize.fs_16,
+              }}
+            >
+              Créer mon compte
+            </Text>
           )}
         </Pressable>
 
-        <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 16 }}>
-          <Text style={{ color: Color.colorGray500, fontFamily: FontFamily.interRegular }}>Déjà un compte ? </Text>
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "center",
+            marginTop: 16,
+          }}
+        >
+          <Text
+            style={{
+              color: Color.colorGray500,
+              fontFamily: FontFamily.interRegular,
+            }}
+          >
+            Déjà un compte ?{" "}
+          </Text>
           <Pressable onPress={() => navigation.navigate("Login")}>
-            <Text style={{ color: Color.colorWhite, fontFamily: FontFamily.interBold }}>Connexion</Text>
+            <Text
+              style={{
+                color: Color.colorWhite,
+                fontFamily: FontFamily.interBold,
+              }}
+            >
+              Connexion
+            </Text>
           </Pressable>
         </View>
       </View>
+      <TermsModal visible={showTerms} onClose={() => setShowTerms(false)} />
     </SafeAreaView>
   );
 }

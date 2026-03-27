@@ -23,7 +23,9 @@ class F1NarrativeGenerator:
         prompt = f"""
 Contexte F1 saison 2025: {context}
 
-Rédigez UNE phrase concise de commentateur F1 (max 150 caractères). Ton factuel, mentionnez favoris et potentielles surprises. En français."""
+Rédigez une analyse de commentateur F1. Ton factuel, mentionnez favoris et potentielles surprises. En français."""
+
+
 
         try:
             payload = {
@@ -32,7 +34,7 @@ Rédigez UNE phrase concise de commentateur F1 (max 150 caractères). Ton factue
                 "stream": False,
                 "options": {
                     "temperature": 0.6,
-                    "num_predict": 100,
+                    "num_predict": 500,
                 }
             }
 
@@ -42,11 +44,6 @@ Rédigez UNE phrase concise de commentateur F1 (max 150 caractères). Ton factue
                 result = response.json()
                 narrative = result.get("response", "").strip()
                 if narrative:
-                    sentences = narrative.split('. ')
-                    if len(sentences) > 2:
-                        narrative = '. '.join(sentences[:2]) + '.'
-                    if len(narrative) > 200:
-                        narrative = narrative[:197] + '...'
                     return narrative
                 return "Impossible de générer une analyse pour ce contexte."
             else:

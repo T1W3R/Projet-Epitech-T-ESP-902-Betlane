@@ -1,5 +1,5 @@
 import * as React from "react";
-import { StyleSheet, View, Text, ScrollView } from "react-native";
+import { StyleSheet, View, Text, ScrollView, Animated } from "react-native";
 import { Image } from "expo-image";
 import Line3 from "../../assets/Line-3.svg";
 import {
@@ -14,9 +14,24 @@ import {
   Padding,
 } from "../../GlobalStyles";
 import { Driver } from "../../src/data/mockData";
+import type { SessionResultItem } from "../services/f1SessionResultsService";
+
+/** +1 = a gagné des places, -1 = a perdu, 0 = inchangé */
+export type PositionChange = 1 | -1 | 0;
 
 interface LiveLeaderboardProps {
   drivers?: Driver[];
+  /** Résultats de session (qualif, sprint) - prioritaire si fourni */
+  sessionResults?: SessionResultItem[] | null;
+  stageLabel?: string;
+  /** Affiche le classement final (course terminée) avec tous les pilotes */
+  isFinished?: boolean;
+  /** Affiche le leaderboard (false = on affiche la date si pas de résultats) */
+  showLeaderboard?: boolean;
+  stageSchedule?: { date: string; time?: string } | null;
+  isLoading?: boolean;
+  /** Positions précédentes (driverId -> position) pour afficher ↑/↓ en temps réel */
+  previousPositions?: Map<string, number>;
 }
 
 const getTeamLogo = (teamName: string): any | null => {
@@ -76,7 +91,11 @@ const getTeamColor = (teamName: string): string => {
   if (teamLower.includes("mclaren")) return "#FF8700";
   if (teamLower.includes("aston martin")) return "#00665E";
   if (teamLower.includes("alpine")) return "#0090FF";
-  if (teamLower.includes("alpha tauri") || teamLower.includes("rb"))
+  if (
+    teamLower.includes("alpha tauri") ||
+    teamLower.includes("rb") ||
+    teamLower.includes("racing bulls")
+  )
     return "#2B4562";
   if (teamLower.includes("haas")) return "#FFFFFF";
   if (teamLower.includes("williams")) return "#005AFF";
@@ -85,6 +104,65 @@ const getTeamColor = (teamName: string): string => {
   if (teamLower.includes("cadillac")) return "#2D2D2D";
 
   return Color.colorGray400;
+};
+
+/** Hauteur d'une rangée (height 44 + marginBottom 4) */
+const ROW_HEIGHT = 48;
+
+const AnimatedDriverRow: React.FC<{
+  driver: Driver;
+  statusText: string;
+}> = ({ driver, statusText }) => {
+  const translateY = React.useRef(new Animated.Value(0)).current;
+  const scale = React.useRef(new Animated.Value(1)).current;
+  const prevPositionRef = React.useRef<number>(driver.position);
+  const [elevated, setElevated] = React.useState(false);
+
+  React.useEffect(() => {
+    const prev = prevPositionRef.current;
+    const curr = driver.position;
+    prevPositionRef.current = curr;
+    if (prev === curr) return;
+
+    const deltaY = (prev - curr) * ROW_HEIGHT;
+    translateY.setValue(deltaY);
+    scale.setValue(1.05);
+    setElevated(true);
+
+    Animated.parallel([
+      Animated.spring(translateY, {
+        toValue: 0,
+        useNativeDriver: true,
+        tension: 70,
+        friction: 11,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 70,
+        friction: 11,
+      }),
+    ]).start(() => setElevated(false));
+  }, [driver.position]);
+
+  return (
+    <Animated.View
+      style={[
+        { transform: [{ translateY }, { scale }] },
+        elevated && { zIndex: 10, elevation: 10 },
+      ]}
+    >
+      <LeaderboardRow
+        position={driver.position}
+        logoSource={getTeamLogo(driver.team)}
+        driverName={driver.name}
+        status={statusText}
+        initial={"M"}
+        teamColor={getTeamColor(driver.team)}
+        teamName={driver.team}
+      />
+    </Animated.View>
+  );
 };
 
 export type LeaderboardRowProps = {
@@ -156,7 +234,7 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
 };
 
 const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
-  drivers = [
+  drivers: driversProp = [
     {
       id: "ver",
       name: "VER",
@@ -182,9 +260,26 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
       status: "racing",
     },
   ],
+  sessionResults,
+  stageLabel = "Classement",
+  isFinished = false,
+  showLeaderboard = true,
+  stageSchedule,
+  isLoading = false,
+  previousPositions,
 }) => {
+  const drivers = driversProp;
+  const hasSessionResults = sessionResults && sessionResults.length > 0;
+  const showContent =
+    showLeaderboard && (hasSessionResults || drivers.length > 0);
+
   return (
-    <View style={styles.leaderContainerParent}>
+    <View
+      style={[
+        styles.leaderContainerParent,
+        isFinished && styles.leaderContainerParentExpanded,
+      ]}
+    >
       <View style={[styles.leaderContainer, styles.leaderContainerLayout]}>
         <View
           style={[styles.leaderContainerChild, styles.leaderContainerLayout]}
@@ -196,37 +291,103 @@ const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
             source={require("../../assets/f1-logo.png")}
           />
         </View>
-        <Text style={[styles.race, styles.gapFlexBox]}>RACE</Text>
+        <Text style={[styles.race, styles.gapFlexBox]}>
+          {isFinished ? "CLASSEMENT FINAL" : stageLabel.toUpperCase()}
+        </Text>
       </View>
-      <View style={[styles.leaderData, styles.leaderLayout1]}>
+      <View
+        style={[
+          styles.leaderData,
+          styles.leaderLayout1,
+          isFinished && styles.leaderDataExpanded,
+        ]}
+      >
         <View style={[styles.leaderDataChild, styles.leaderLayout1]} />
-        <ScrollView
-          style={styles.leaderDetails}
-          showsVerticalScrollIndicator={false}
-        >
-          {drivers.map((driver) => {
-            const leaderGap = driver.position === 1 ? 0 : driver.points || 0;
-            const gapDisplay =
-              driver.position === 1
-                ? "Leader"
-                : leaderGap > 0
-                ? `+${leaderGap.toFixed(3)}s`
-                : `P${driver.position}`;
+        {isLoading ? (
+          <View style={styles.schedulePlaceholder}>
+            <Text style={styles.schedulePlaceholderText}>
+              Chargement des résultats...
+            </Text>
+          </View>
+        ) : showContent ? (
+          <ScrollView
+            style={styles.leaderDetails}
+            showsVerticalScrollIndicator={true}
+            nestedScrollEnabled={true}
+          >
+            {hasSessionResults
+              ? sessionResults!.map((row) => (
+                  <LeaderboardRow
+                    key={row.id}
+                    position={row.position}
+                    logoSource={getTeamLogo(row.team)}
+                    driverName={row.name}
+                    status={row.rightColumn}
+                    teamColor={getTeamColor(row.team)}
+                    teamName={row.team}
+                  />
+                ))
+              : drivers.map((driver) => {
+                  const gapDisplay =
+                    driver.position === 1
+                      ? isFinished
+                        ? "Vainqueur"
+                        : "Leader"
+                      : driver.status === "dns"
+                      ? "DNS"
+                      : driver.status === "dsq"
+                      ? "DSQ"
+                      : driver.status === "dnq"
+                      ? "DNQ"
+                      : driver.status === "dnf"
+                      ? "DNF"
+                      : driver.gapDisplay
+                      ? driver.gapDisplay
+                      : (driver.points || 0) > 0
+                      ? `+${(driver.points || 0).toFixed(3)}s`
+                      : "—";
 
-            return (
-              <LeaderboardRow
-                key={driver.id}
-                position={driver.position}
-                logoSource={getTeamLogo(driver.team)}
-                driverName={driver.name}
-                status={gapDisplay}
-                initial={"M"}
-                teamColor={getTeamColor(driver.team)}
-                teamName={driver.team}
-              />
-            );
-          })}
-        </ScrollView>
+                  const prevPos = previousPositions?.get(driver.id);
+                  const positionChange =
+                    prevPos != null && !isFinished
+                      ? prevPos > driver.position
+                        ? "↑"
+                        : prevPos < driver.position
+                        ? "↓"
+                        : null
+                      : null;
+                  const statusWithChange = positionChange
+                    ? `${gapDisplay} ${positionChange}`
+                    : gapDisplay;
+
+                  return (
+                    <AnimatedDriverRow
+                      key={driver.id}
+                      driver={driver}
+                      statusText={statusWithChange}
+                    />
+                  );
+                })}
+          </ScrollView>
+        ) : (
+          <View style={styles.schedulePlaceholder}>
+            <Text style={styles.schedulePlaceholderText}>
+              {stageSchedule?.date
+                ? new Date(stageSchedule.date).toLocaleDateString("fr-FR", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })
+                : "—"}
+            </Text>
+            {stageSchedule?.time && (
+              <Text style={styles.schedulePlaceholderTime}>
+                {stageSchedule.time} UTC
+              </Text>
+            )}
+          </View>
+        )}
       </View>
     </View>
   );
@@ -242,7 +403,7 @@ const styles = StyleSheet.create({
   },
   gapFlexBox: {
     justifyContent: "center",
-    textAlign: "center",
+    textAlign: "right",
     alignItems: "center",
     color: Color.colorWhite,
     fontSize: FontSize.fs_17,
@@ -312,6 +473,10 @@ const styles = StyleSheet.create({
     height: 257,
     width: "100%",
   },
+  leaderContainerParentExpanded: {
+    height: "auto",
+    minHeight: 257,
+  },
   leaderContainer: {
     paddingLeft: Padding.padding_24,
     paddingRight: Padding.padding_19,
@@ -335,14 +500,35 @@ const styles = StyleSheet.create({
     width: Width.width_69,
   },
   race: {
-    width: 42,
+    width: 150,
     fontFamily: FontFamily.ntfGrant,
+    color: Color.colorWhite,
   },
   leaderData: {
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 8,
     maxHeight: 250,
+  },
+  leaderDataExpanded: {
+    maxHeight: 500,
+  },
+  schedulePlaceholder: {
+    padding: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  schedulePlaceholderText: {
+    color: Color.colorWhite,
+    fontSize: FontSize.fs_16,
+    fontFamily: FontFamily.ntfGrantBold,
+    textAlign: "center",
+  },
+  schedulePlaceholderTime: {
+    color: Color.colorGray500,
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.ntfGrant,
   },
   leaderDataChild: {
     display: "none",

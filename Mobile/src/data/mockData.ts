@@ -48,8 +48,10 @@ export interface Driver {
   team: string;
   position: number;
   points: number;
+  /** Écart au leader en secondes (points) ou texte ex. "+1 LAP" (gapDisplay) */
+  gapDisplay?: string;
   fastestLap?: string;
-  status: "racing" | "finished" | "dnf";
+  status: "racing" | "finished" | "dnf" | "dns" | "dsq" | "dnq";
   logoUrl?: string;
 }
 
@@ -184,6 +186,35 @@ export const raceLeaderboard: Driver[] = [
 
 /** Calendrier des courses - chargé dynamiquement via l'API (useF1SeasonData). */
 export const allRaces: Race[] = [];
+
+/** ID de la course de test pour l'émulateur de direct */
+export const EMULATOR_TEST_RACE_ID = "emulator-test";
+
+/**
+ * Course de test pour l'émulateur de direct.
+ * Horaires dynamiques : la course est programmée il y a 1h pour être toujours dans la fenêtre "en direct".
+ */
+export function getEmulatorTestRace(): Race {
+  const now = new Date();
+  const raceStart = new Date(now.getTime() - 60 * 60 * 1000);
+  const dateStr = raceStart.toISOString().slice(0, 10);
+  const timeStr = `${String(raceStart.getHours()).padStart(2, "0")}:${String(raceStart.getMinutes()).padStart(2, "0")}`;
+  return {
+    id: EMULATOR_TEST_RACE_ID,
+    name: "Test Direct (Émulateur)",
+    circuit: "Circuit de test",
+    country: "Test",
+    date: dateStr,
+    distance: 305.879,
+    laps: 71,
+    status: "live",
+    isSprintWeekend: false,
+    schedule: {
+      qualifying: { date: dateStr, time: "10:00" },
+      race: { date: dateStr, time: timeStr },
+    },
+  };
+}
 
 const countryFlags: Record<string, string> = {
   UK: "🇬🇧",

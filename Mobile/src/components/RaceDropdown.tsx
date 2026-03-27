@@ -16,13 +16,15 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { useHeaderHeight } from "../utils/responsive";
-import { Race } from "../../src/data/mockData";
+import { Race, EMULATOR_TEST_RACE_ID } from "../../src/data/mockData";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import { ChevronDown } from "lucide-react-native";
 
 interface RaceDropdownProps {
   selectedRace: Race;
   onRaceSelect: (race: Race) => void;
+  /** Course en direct ou terminée (ajoutée en tête de liste) */
+  liveRace?: Race | null;
 }
 
 const MAX_HEIGHT = 400;
@@ -30,8 +32,40 @@ const MAX_HEIGHT = 400;
 const RaceDropdown: React.FC<RaceDropdownProps> = ({
   selectedRace,
   onRaceSelect,
+  liveRace,
 }) => {
   const { allRaces } = useF1SeasonData();
+  const racesList = React.useMemo(() => {
+    if (!liveRace) return allRaces;
+    const liveYear = liveRace.date ? new Date(liveRace.date).getFullYear() : 0;
+    const liveCountry = (liveRace.country || "").toLowerCase();
+    const isEmulatorLive = liveRace.id === "emulator-race";
+    const matchIndex = allRaces.findIndex((r) => {
+      if (isEmulatorLive && r.id === EMULATOR_TEST_RACE_ID) return true;
+      const rYear = r.date ? new Date(r.date).getFullYear() : 0;
+      const rCountry = (r.country || "").toLowerCase();
+      return rYear === liveYear && rCountry === liveCountry;
+    });
+    if (matchIndex >= 0) {
+      const next = [...allRaces];
+      const apiRace = allRaces[matchIndex];
+      next[matchIndex] = {
+        ...liveRace,
+        schedule: apiRace.schedule,
+        isSprintWeekend: apiRace.isSprintWeekend,
+        circuitImage: liveRace.circuitImage ?? apiRace.circuitImage,
+      };
+      return next;
+    }
+    const matchForImage = allRaces.find((r) => {
+      const rCountry = (r.country || "").toLowerCase();
+      return rCountry === liveCountry;
+    });
+    const liveWithImage = matchForImage
+      ? { ...liveRace, circuitImage: matchForImage.circuitImage }
+      : liveRace;
+    return [liveWithImage, ...allRaces];
+  }, [allRaces, liveRace]);
   const headerHeight = useHeaderHeight();
   const [isVisible, setIsVisible] = React.useState(false);
   const [modalVisible, setModalVisible] = React.useState(false);
@@ -184,7 +218,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
               ]}
             >
               <FlatList
-                data={allRaces}
+                data={racesList}
                 renderItem={renderRaceItem}
                 keyExtractor={(item) => item.id}
                 showsVerticalScrollIndicator={true}
