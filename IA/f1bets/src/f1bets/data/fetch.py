@@ -1,3 +1,11 @@
+"""
+Fetch **Kaggle** (historique) → ``data/raw/*.csv``.
+
+Attention : ``run()`` avec la source Kaggle **réécrit tout** le dossier raw.
+Pour ajouter ou rafraîchir une saison récente sans toucher aux autres années,
+utiliser : ``python -m f1bets fetch --season <année>`` (voir ``fetch_season``).
+"""
+
 from pathlib import Path
 import pandas as pd
 import os

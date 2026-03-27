@@ -79,6 +79,19 @@ python -m f1bets.pipeline.orchestrator enrich
 python -m f1bets.pipeline.orchestrator features
 ```
 
+### Saison courante (Jolpica + FastF1, sans Ergast)
+
+Les données historiques Kaggle restent sur ``python -m f1bets.data.fetch`` (écrase tout ``data/raw`` : sauvegarder avant si besoin). Pour **une saison précise** (ex. 2026), l’API **Jolpica** (JSON sur ``api.jolpi.ca``, chemin technique ``/ergast/f1``) alimente calendrier, résultats, qualifs et classements ; **FastF1** complète la météo par GP terminé. Dépendances : ``pip install -e ".[fetch]"``. Sorties : CSV sous ``data/raw/`` (dont ``standings_drivers_<saison>.csv`` optionnels), puis interim sous ``data/interim/`` et ``data/processed/train.parquet`` si vous enchaînez les étapes features.
+
+```bash
+pip install -e ".[fetch]"
+python -m f1bets fetch --season 2026                    # raw uniquement
+python -m f1bets fetch --season 2026 --through train   # régénère train.parquet
+python -m f1bets fetch --season 2026 --no-fastf1       # sans météo FastF1
+```
+
+Après ``--through train``, ré-entraîner les modèles (voir section suivante).
+
 ### Entraînement modèles
 
 ```bash
@@ -86,6 +99,18 @@ python -m f1bets.modeling.train_lightgbm --target podium
 python -m f1bets.modeling.train_lightgbm --target top10
 python -m f1bets.modeling.train_lightgbm --target dnf
 ```
+
+### Backtest par GP
+
+```bash
+# Modèles joblib figés : rapide, mais le modèle a été entraîné sur tout l’historique (fuite temporelle).
+python -m f1bets.modeling.backtest --out models/backtest/backtest_by_race.csv
+
+# Anti-fuite : ré-entraînement podium + top10 sur le passé strict avant chaque GP (très lent ; --fast recommandé).
+python -m f1bets.modeling.backtest --walk-forward --fast --season-min 2010 --season-max 2020
+```
+
+Le CSV inclut notamment `spearman_n`, `n_classes_podium` / `n_classes_top10` (log loss omis = une seule classe sur le GP après filtrage), et `mode` (`frozen_model` ou `walk_forward`).
 
 ### API
 
