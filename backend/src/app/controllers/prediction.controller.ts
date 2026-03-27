@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import * as predictionService from "../services/prediction.service";
+import * as betlaneService from "../services/betlane.service";
 import { Stage, PredictionType } from "../types";
 
 const VALID_STAGES: Stage[] = ["sprint_qualifying", "sprint", "qualifying", "race"];
@@ -69,7 +70,7 @@ export async function saveTeamRanking(req: Request, res: Response) {
 }
 
 export async function postRaceResult(req: Request, res: Response) {
-  const { race_id, stage = "race", winner_id, top10_ids } = req.body;
+  const { race_id, stage = "race", winner_id, top10_ids, extras } = req.body;
 
   if (!race_id || !top10_ids || !Array.isArray(top10_ids)) {
     return res.status(400).json({ error: "race_id and top10_ids (array) required" });
@@ -79,7 +80,13 @@ export async function postRaceResult(req: Request, res: Response) {
   }
 
   try {
-    await predictionService.saveRaceResult({ race_id, stage, winner_id, top10_ids });
+    await predictionService.saveRaceResult({
+      race_id,
+      stage,
+      winner_id,
+      top10_ids,
+      extras: extras && typeof extras === "object" ? extras : undefined,
+    });
     res.json({ ok: true });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -87,13 +94,38 @@ export async function postRaceResult(req: Request, res: Response) {
 }
 
 export async function settleRace(req: Request, res: Response) {
-  const raceId = req.params.raceId;
+  const rid = req.params.raceId;
+  const raceId = Array.isArray(rid) ? rid[0] : rid;
   const stage = (req.query.stage as string) || "race";
+  const dynamicScoring =
+    req.query.dynamic_scoring === "1" || req.query.dynamic_scoring === "true";
+  const includeLegacy =
+    req.query.include_legacy_team !== "0" && req.query.include_legacy_team !== "false";
 
   try {
-    await predictionService.settleRacePredictions(raceId, stage);
-    res.json({ ok: true });
+    const out = await predictionService.settleRaceWithBetlane(raceId, stage, {
+      dynamicScoring,
+      includeLegacyTeam: includeLegacy,
+    });
+    res.json({
+      ok: true,
+      betlane_settled: out.settled,
+      points_by_user: out.points_by_user,
+    });
   } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+}
+
+export async function saveBetlaneBets(req: Request, res: Response) {
+  const userId = (req as any).userId;
+  try {
+    const result = await betlaneService.replaceBetlaneSlip(userId, req.body);
+    res.json(result);
+  } catch (err: any) {
+    if (err.message === "not a member of this team") {
+      return res.status(403).json({ error: err.message });
+    }
     res.status(400).json({ error: err.message });
   }
 }

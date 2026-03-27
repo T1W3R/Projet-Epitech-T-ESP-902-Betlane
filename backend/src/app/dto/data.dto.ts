@@ -28,6 +28,8 @@ export interface RaceResultDto {
   stage?: Stage;
   winner_id?: string;
   top10_ids: string[];
+  /** Champs Betlane (fastest_lap_driver_id, full_classification, etc.) */
+  extras?: Record<string, unknown>;
 }
 
 export interface DataQueryDto {

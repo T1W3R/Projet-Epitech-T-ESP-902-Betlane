@@ -1,8 +1,13 @@
 import { Request, Response } from "express";
 import * as dataService from "../services/data.service";
 
+function pathTable(req: Request): string {
+  const t = req.params.table;
+  return Array.isArray(t) ? t[0] : t;
+}
+
 export async function getTable(req: Request, res: Response) {
-  const { table } = req.params;
+  const table = pathTable(req);
   const userId = (req as any).userId;
   try {
     const result = await dataService.queryTable(table, userId, req.query as any);
@@ -13,7 +18,7 @@ export async function getTable(req: Request, res: Response) {
 }
 
 export async function postTable(req: Request, res: Response) {
-  const { table } = req.params;
+  const table = pathTable(req);
   const userId = (req as any).userId;
   try {
     const result = await dataService.insertRow(table, userId, req.body);
@@ -24,7 +29,7 @@ export async function postTable(req: Request, res: Response) {
 }
 
 export async function putTable(req: Request, res: Response) {
-  const { table } = req.params;
+  const table = pathTable(req);
   const userId = (req as any).userId;
   try {
     const result = await dataService.upsertRow(table, userId, req.body);
@@ -35,7 +40,7 @@ export async function putTable(req: Request, res: Response) {
 }
 
 export async function patchTable(req: Request, res: Response) {
-  const { table } = req.params;
+  const table = pathTable(req);
   const { data, filters } = req.body || {};
   const userId = (req as any).userId;
 
@@ -55,7 +60,7 @@ export async function patchTable(req: Request, res: Response) {
 }
 
 export async function deleteFromTable(req: Request, res: Response) {
-  const { table } = req.params;
+  const table = pathTable(req);
   const { filters } = req.body || {};
   const userId = (req as any).userId;
 

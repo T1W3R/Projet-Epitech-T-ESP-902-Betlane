@@ -1,5 +1,6 @@
 import { pool } from "../models/db";
 import { UserPredictionDto, TeamPredictionDto, TeamRankingDto, RaceResultDto } from "../dto/data.dto";
+import { settleBetlaneBets } from "../../betting/settlement";
 
 async function withUserContext(userId: string, fn: (client: any) => Promise<any>) {
   const client = await pool.connect();
@@ -52,17 +53,48 @@ export async function saveTeamRanking(userId: string, dto: TeamRankingDto) {
 }
 
 export async function saveRaceResult(dto: RaceResultDto) {
+  const extrasJson = JSON.stringify(
+    dto.extras && typeof dto.extras === "object" ? dto.extras : {}
+  );
   await pool.query(
-    `INSERT INTO public.race_results (race_id, stage, winner_id, top10_ids, updated_at)
-     VALUES ($1, $2, $3, $4, now())
+    `INSERT INTO public.race_results (race_id, stage, winner_id, top10_ids, extras, updated_at)
+     VALUES ($1, $2, $3, $4, $5::jsonb, now())
      ON CONFLICT (race_id, stage) DO UPDATE SET
-       winner_id = EXCLUDED.winner_id,
+       winner_id = COALESCE(EXCLUDED.winner_id, public.race_results.winner_id),
        top10_ids = EXCLUDED.top10_ids,
+       extras = COALESCE(public.race_results.extras, '{}'::jsonb) || COALESCE(EXCLUDED.extras, '{}'::jsonb),
        updated_at = now()`,
-    [dto.race_id, dto.stage ?? "race", dto.winner_id || null, JSON.stringify(dto.top10_ids)]
+    [dto.race_id, dto.stage ?? "race", dto.winner_id || null, JSON.stringify(dto.top10_ids), extrasJson]
   );
 }
 
 export async function settleRacePredictions(raceId: string, stage: string) {
   await pool.query(`SELECT public.settle_team_predictions($1, $2)`, [raceId, stage]);
+}
+
+export async function settleRaceWithBetlane(
+  raceId: string,
+  stage: string,
+  opts: { dynamicScoring?: boolean; includeLegacyTeam?: boolean } = {}
+) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const br = await settleBetlaneBets(client, raceId, stage, {
+      dynamicScoring: opts.dynamicScoring ?? false,
+    });
+    if (opts.includeLegacyTeam !== false) {
+      await client.query(`SELECT public.settle_team_predictions($1, $2)`, [raceId, stage]);
+    }
+    await client.query("COMMIT");
+    return {
+      settled: br.settled,
+      points_by_user: Object.fromEntries(br.pointsByUser),
+    };
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }

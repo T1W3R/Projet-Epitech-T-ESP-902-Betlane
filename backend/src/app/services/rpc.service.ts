@@ -18,8 +18,9 @@ export async function callRpcFunction(functionName: string, userId: string, para
       return result.rows[0] || result.rows;
     }
 
-    const order = RPC_PARAM_ORDER[functionName];
-    const keys = order && order.every((k) => k in params) ? order : paramKeys;
+    const order = RPC_PARAM_ORDER[functionName as keyof typeof RPC_PARAM_ORDER];
+    const keys =
+      order && order.every((k: string) => k in params) ? order : paramKeys;
     const values: unknown[] = keys.map((k) => (params[k] === null || params[k] === undefined ? null : params[k]));
     const placeholders = keys.map((_, i) => `$${i + 1}`).join(", ");
 

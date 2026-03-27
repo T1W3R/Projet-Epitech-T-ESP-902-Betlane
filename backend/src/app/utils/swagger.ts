@@ -1,7 +1,7 @@
 import swaggerJsdoc from "swagger-jsdoc";
 import path from "path";
 
-const options: swaggerJsdoc.Options = {
+const options = {
   definition: {
     openapi: "3.0.0",
     info: {
@@ -9,7 +9,16 @@ const options: swaggerJsdoc.Options = {
       version: "1.0.0",
       description: "API backend for F1 Mates mobile application",
     },
-    servers: [{ url: "http://localhost:3001" }],
+    servers: [{ url: process.env.SWAGGER_SERVER_URL || "http://localhost:3001" }],
+    tags: [
+      { name: "Auth", description: "Inscription et connexion" },
+      { name: "RPC", description: "Procédures stockées PostgreSQL" },
+      { name: "Upload", description: "Fichiers audio et images" },
+      { name: "Data", description: "Lecture/écriture générique sur les tables" },
+      { name: "Predictions", description: "Prédictions classiques (winner, podium, top10)" },
+      { name: "Betlane", description: "Slip multi-paris et scoring Betlane" },
+      { name: "RaceResults", description: "Résultats réels et règlement" },
+    ],
     components: {
       securitySchemes: {
         bearerAuth: {
