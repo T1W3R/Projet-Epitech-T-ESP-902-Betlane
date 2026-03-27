@@ -50,5 +50,8 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+markers = [
+  "integration: tests réseau (définir F1BETS_NETWORK_TEST=1 pour activer)",
+]
 
 
