@@ -1,0 +1,4 @@
+model,spearman_val_mean,win_temperature_val
+lgbm_ranker,0.6289198533873936,
+lgbm_ranker,0.6289198533873936,
+lgbm_ranker,0.6289198533873936,0.7575351046137941
