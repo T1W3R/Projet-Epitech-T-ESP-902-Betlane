@@ -1,5 +1,7 @@
+import json
+from typing import Any
+
 import requests
-from typing import Optional
 
 
 class F1NarrativeGenerator:
@@ -13,7 +15,7 @@ class F1NarrativeGenerator:
         try:
             response = requests.get(f"{self.base_url}/api/tags", timeout=2)
             return response.status_code == 200
-        except:
+        except (requests.RequestException, OSError):
             return False
 
     def generate_narrative(self, context: str, max_length: int = 200) -> str:
@@ -60,6 +62,40 @@ Rédigez une analyse de commentateur F1. Ton factuel, mentionnez favoris et pote
         context = f"Grand Prix {season}, manche {round_}. "
         context += f"Prédictions principales : {predictions.get('top3', [])}."
         return self.generate_narrative(context)
+
+    def generate_race_brief(self, predictions: dict[str, Any]) -> str:
+        """Résumé structuré à partir des sorties ML (probas, DNF, reco)."""
+        drivers = predictions.get("drivers") or []
+        slim = []
+        for d in sorted(
+            drivers,
+            key=lambda x: float(x.get("podium_prob", 0)),
+            reverse=True,
+        )[:8]:
+            rs = d.get("recommendation_scores") or {}
+            slim.append(
+                {
+                    "pilote": d.get("name"),
+                    "podium": round(float(d.get("podium_prob", 0)), 3),
+                    "top10": round(float(d.get("top10_prob", 0)), 3),
+                    "dnf": round(float(d.get("dnf_prob", 0)), 3),
+                    "pos_attendue": round(float(d.get("expected_position", 0)), 2),
+                    "score_basic": round(float(rs.get("basic", 0)), 3),
+                }
+            )
+        bloc = json.dumps(slim, ensure_ascii=False, indent=2)
+        season = predictions.get("season", "")
+        rnd = predictions.get("round", "")
+        ctx = f"""Données modèle (JSON) :
+{bloc}
+
+Consignes :
+- Analyse globale (3-4 phrases)
+- Pilotes à surveiller (2-3 noms + raison courte)
+- Risques (fiabilité, météo si connue, incertitude)
+- Opportunités (valeur relative vs probas)
+Ton : clair, actionnable, sans langue de bois. GP saison {season} manche {rnd}. Français."""
+        return self.generate_narrative(ctx, max_length=800)
 
 
 def run() -> None:
