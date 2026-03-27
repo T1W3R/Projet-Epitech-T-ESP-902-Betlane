@@ -696,7 +696,6 @@ class F1DataService {
     try {
       const emulatorData = await this.getLiveRaceDataFromEmulator();
       if (emulatorData) {
-        console.log("[F1DataService] Données depuis l'émulateur de course");
         return emulatorData;
       }
 
