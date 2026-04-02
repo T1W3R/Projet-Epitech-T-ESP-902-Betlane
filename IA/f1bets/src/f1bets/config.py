@@ -12,6 +12,7 @@ TIMESERIES_DIR = MODELS_DIR / "timeseries"
 REGRESSION_DIR = MODELS_DIR / "regression"
 ADVANCED_DIR = MODELS_DIR / "advanced"
 RANKING_DIR = MODELS_DIR / "ranking"
+SPRINT_MODELS_DIR = MODELS_DIR / "sprint"
 SENTIMENT_DIR = MODELS_DIR / "sentiment"
 
 # Sentiment analysis
@@ -39,6 +40,7 @@ def ensure_directories() -> None:
     REGRESSION_DIR.mkdir(parents=True, exist_ok=True)
     ADVANCED_DIR.mkdir(parents=True, exist_ok=True)
     RANKING_DIR.mkdir(parents=True, exist_ok=True)
+    SPRINT_MODELS_DIR.mkdir(parents=True, exist_ok=True)
     (MODELS_DIR / "backtest").mkdir(parents=True, exist_ok=True)
     SENTIMENT_DIR.mkdir(parents=True, exist_ok=True)
     SENTIMENT_CACHE_DIR.mkdir(parents=True, exist_ok=True)

@@ -38,6 +38,10 @@ FEATURE_COLUMNS: tuple[str, ...] = (
     "grid_to_position_ratio",
     "championship_position",
     "points_cumul_season",
+    "sprint_form_3",
+    "sprint_grid",
+    "sprint_finish",
+    "sprint_to_race_delta",
 )
 
 # Clé normalisée (minuscule) -> nom d'affichage (sentiment, extraction substring).
@@ -70,6 +74,20 @@ F1_DRIVERS: dict[str, str] = {
     "hadjar": "Isack Hadjar",
     "bortoleto": "Gabriel Bortoleto",
 }
+
+# Circuits avec weekend sprint (calendrier 2026 — ids Jolpica / Ergast).
+SPRINT_CIRCUITS_2026: frozenset[str] = frozenset(
+    {
+        "shanghai",
+        "miami",
+        "spa",
+        "americas",
+        "austin",
+        "interlagos",
+        "losail",
+        "lusail",
+    }
+)
 
 F1_TEAMS: frozenset[str] = frozenset(
     {
