@@ -20,6 +20,8 @@ from f1bets.data.fetch import (
     normalize_qualifying,
     normalize_races,
     normalize_results,
+    normalize_sprint_qualifying,
+    normalize_sprint_results,
 )
 from f1bets.data.jolpica_client import JolpicaClient
 from f1bets.data.schemas import REQUIRED_COLUMNS
@@ -212,7 +214,8 @@ def fetch_driver_standings_table(client: JolpicaClient, season: int) -> pd.DataF
 
 
 def fetch_constructor_standings_table(client: JolpicaClient, season: int) -> pd.DataFrame:
-    data = client.get_json(f"{season}/constructorstandings.json", {"limit": 1000})
+    data = client.get_json(
+        f"{season}/constructorstandings.json", {"limit": 1000})
     lists_ = (
         data.get("MRData", {})
         .get("StandingsTable", {})
@@ -272,7 +275,8 @@ def fastf1_weather_for_round(season: int, round_: int) -> dict[str, Any] | None:
     try:
         import fastf1
     except ImportError:
-        logger.warning("FastF1 non installé — météo ignorée (pip install -e \".[fetch]\")")
+        logger.warning(
+            "FastF1 non installé — météo ignorée (pip install -e \".[fetch]\")")
         return None
     try:
         fastf1.Cache.enable_cache(Path.home() / ".cache" / "fastf1")
@@ -319,7 +323,8 @@ def fastf1_weather_for_round(season: int, round_: int) -> dict[str, Any] | None:
             "rain_bool": rain,
         }
     except Exception as e:
-        logger.warning("FastF1 météo échouée (s=%s r=%s): %s", season, round_, e)
+        logger.warning("FastF1 météo échouée (s=%s r=%s): %s",
+                       season, round_, e)
         return None
 
 
@@ -341,10 +346,12 @@ def run_fetch_season(
     sched = cli.get_json(f"{season}.json", {"limit": 1000})
     races_raw = _race_table_races(sched)
     if not races_raw:
-        logger.warning("Aucune course dans le calendrier Jolpica pour la saison %s", season)
+        logger.warning(
+            "Aucune course dans le calendrier Jolpica pour la saison %s", season)
         return
 
-    df_races_new, df_circuits_new = schedule_to_races_circuits(season, races_raw)
+    df_races_new, df_circuits_new = schedule_to_races_circuits(
+        season, races_raw)
 
     results_parts: list[pd.DataFrame] = []
     qual_parts: list[pd.DataFrame] = []
@@ -361,21 +368,25 @@ def run_fetch_season(
 
         if fetch_q:
             try:
-                qd = cli.get_json(f"{season}/{rnd}/qualifying.json", {"limit": 1000})
+                qd = cli.get_json(
+                    f"{season}/{rnd}/qualifying.json", {"limit": 1000})
                 qdf = parse_qualifying_round(season, rnd, qd)
                 if not qdf.empty:
                     qual_parts.append(qdf)
             except Exception as e:
-                logger.debug("Qualifying indisponible s=%s r=%s: %s", season, rnd, e)
+                logger.debug(
+                    "Qualifying indisponible s=%s r=%s: %s", season, rnd, e)
 
         if r_deadline is not None and r_deadline < now:
             try:
-                rd = cli.get_json(f"{season}/{rnd}/results.json", {"limit": 1000})
+                rd = cli.get_json(
+                    f"{season}/{rnd}/results.json", {"limit": 1000})
                 rdf = parse_results_round(season, rnd, rd)
                 if not rdf.empty:
                     results_parts.append(rdf)
             except Exception as e:
-                logger.warning("Résultats indisponibles s=%s r=%s: %s", season, rnd, e)
+                logger.warning(
+                    "Résultats indisponibles s=%s r=%s: %s", season, rnd, e)
 
             if use_fastf1:
                 wrow = fastf1_weather_for_round(season, rnd)
@@ -398,21 +409,26 @@ def run_fetch_season(
         else pd.DataFrame(columns=REQUIRED_COLUMNS["weather"])
     )
 
-    df_circuits = _merge_circuits(_load_raw_table_optional("circuits"), df_circuits_new)
+    df_circuits = _merge_circuits(
+        _load_raw_table_optional("circuits"), df_circuits_new)
     df_races = pd.concat(
-        [_strip_season(_load_raw_table_optional("races"), season), df_races_new],
+        [_strip_season(_load_raw_table_optional(
+            "races"), season), df_races_new],
         ignore_index=True,
     )
     df_results = pd.concat(
-        [_strip_season(_load_raw_table_optional("results"), season), df_results_new],
+        [_strip_season(_load_raw_table_optional(
+            "results"), season), df_results_new],
         ignore_index=True,
     )
     df_qual = pd.concat(
-        [_strip_season(_load_raw_table_optional("qualifying"), season), df_qual_new],
+        [_strip_season(_load_raw_table_optional(
+            "qualifying"), season), df_qual_new],
         ignore_index=True,
     )
     df_weather = pd.concat(
-        [_strip_season(_load_raw_table_optional("weather"), season), df_weather_new],
+        [_strip_season(_load_raw_table_optional(
+            "weather"), season), df_weather_new],
         ignore_index=True,
     )
 
@@ -439,3 +455,117 @@ def run_fetch_season(
         len(df_qual_new),
         len(df_weather_new),
     )
+
+
+def sprint_rounds_for_season(client: JolpicaClient, season: int) -> list[int]:
+    """Rounds avec clé ``Sprint`` dans le calendrier Jolpica (weekend sprint)."""
+    data = client.get_json(f"{int(season)}.json", {"limit": 1000})
+    out: list[int] = []
+    for race in _race_table_races(data):
+        if not race.get("Sprint"):
+            continue
+        try:
+            out.append(int(race["round"]))
+        except (TypeError, ValueError):
+            continue
+    return sorted(set(out))
+
+
+def fetch_sprint_seasons(
+    seasons: list[int] | None = None,
+    *,
+    client: JolpicaClient | None = None,
+) -> None:
+    """
+    Fetche tous les sprints disponibles pour les saisons données (défaut 2021–2026)
+    et écrit ``sprint_results.csv`` / ``sprint_qualifying.csv``.
+    """
+    ensure_directories()
+    cli = client or JolpicaClient()
+    if seasons is None:
+        seasons = list(range(2021, 2027))
+
+    existing_res = _load_raw_table_optional("sprint_results")
+    existing_qual = _load_raw_table_optional("sprint_qualifying")
+    for s in seasons:
+        existing_res = _strip_season(existing_res, s)
+        existing_qual = _strip_season(existing_qual, s)
+
+    res_parts: list[pd.DataFrame] = []
+    qual_parts: list[pd.DataFrame] = []
+    for season in seasons:
+        for rnd in sprint_rounds_for_season(cli, season):
+            raw_r = cli.get_sprint_results(season, rnd)
+            if not raw_r.empty:
+                n = normalize_sprint_results(raw_r)
+                n["position"] = n["position"].map(_safe_int)
+                n["grid"] = n["grid"].map(_safe_int)
+                n["points"] = n["points"].map(_safe_float)
+                n["fastest_lap"] = n["fastest_lap"].map(_safe_int)
+                res_parts.append(n)
+            raw_q = cli.get_sprint_qualifying(season, rnd)
+            if not raw_q.empty:
+                q = normalize_sprint_qualifying(raw_q)
+                q["sq_pos"] = q["sq_pos"].map(_safe_int)
+                qual_parts.append(q)
+
+    df_new_res = (
+        pd.concat(res_parts, ignore_index=True)
+        if res_parts
+        else pd.DataFrame(columns=REQUIRED_COLUMNS["sprint_results"])
+    )
+    df_new_qual = (
+        pd.concat(qual_parts, ignore_index=True)
+        if qual_parts
+        else pd.DataFrame(columns=REQUIRED_COLUMNS["sprint_qualifying"])
+    )
+
+    df_res = pd.concat([existing_res, df_new_res], ignore_index=True)
+    df_qual = pd.concat([existing_qual, df_new_qual], ignore_index=True)
+
+    write_csv(df_res, RAW_DIR / "sprint_results.csv")
+    write_csv(df_qual, RAW_DIR / "sprint_qualifying.csv")
+
+    n_events = (
+        df_new_res.groupby(["season", "round"]
+                           ).ngroups if not df_new_res.empty else 0
+    )
+    logger.info(
+        "Fetch sprints saisons=%s : nouvelles_lignes_sprint=%s weekends_sprint=%s qualifs_sprint=%s",
+        seasons,
+        len(df_new_res),
+        n_events,
+        len(df_new_qual),
+    )
+
+
+if __name__ == "__main__":
+    import argparse
+    import sys
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    p = argparse.ArgumentParser(
+        description="Fetch données F1 (sprints Jolpica)")
+    p.add_argument(
+        "--sprints",
+        action="store_true",
+        help="Télécharger sprint_results + sprint_qualifying (2021–2026 par défaut).",
+    )
+    p.add_argument(
+        "--season",
+        type=int,
+        default=None,
+        action="append",
+        dest="seasons",
+        help="Saison à inclure (répétable). Sans --season : 2021–2026.",
+    )
+    args = p.parse_args()
+    if not args.sprints:
+        p.print_help()
+        sys.exit(2)
+    seasons = args.seasons if args.seasons else None
+    fetch_sprint_seasons(seasons=seasons)
+    sys.exit(0)

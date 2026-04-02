@@ -22,7 +22,46 @@
   "bearman": { "code": "BEA", "name": "Oliver Bearman", "team": "Haas" },
   "doohan": { "code": "DOO", "name": "Jack Doohan", "team": "Alpine" },
   "lawson": { "code": "LAW", "name": "Liam Lawson", "team": "Red Bull" },
-  "bortoleto": { "code": "BOR", "name": "Gabriel Bortoleto", "team": "Sauber/Audi" },
+  "bortoleto": {
+    "code": "BOR",
+    "name": "Gabriel Bortoleto",
+    "team": "Sauber/Audi"
+  },
   "hadjar": { "code": "HAD", "name": "Isack Hadjar", "team": "VCARB" },
-  "colapinto": { "code": "COL", "name": "Franco Colapinto", "team": "Williams" }
+  "colapinto": {
+    "code": "COL",
+    "name": "Franco Colapinto",
+    "team": "Williams"
+  },
+  "albon": { "code": "ALB", "name": "Alexander Albon", "team": "Williams" },
+  "alonso": {
+    "code": "ALO",
+    "name": "Fernando Alonso",
+    "team": "Aston Martin"
+  },
+  "arvid_lindblad": {
+    "code": "LIN",
+    "name": "Arvid Lindblad",
+    "team": "VCARB"
+  },
+  "bottas": { "code": "BOT", "name": "Valtteri Bottas", "team": "Sauber/Audi" },
+  "gasly": { "code": "GAS", "name": "Pierre Gasly", "team": "Alpine" },
+  "hamilton": { "code": "HAM", "name": "Lewis Hamilton", "team": "Ferrari" },
+  "hulkenberg": {
+    "code": "HUL",
+    "name": "Nico Hulkenberg",
+    "team": "Sauber/Audi"
+  },
+  "leclerc": { "code": "LEC", "name": "Charles Leclerc", "team": "Ferrari" },
+  "max_verstappen": {
+    "code": "VER",
+    "name": "Max Verstappen",
+    "team": "Red Bull"
+  },
+  "norris": { "code": "NOR", "name": "Lando Norris", "team": "McLaren" },
+  "ocon": { "code": "OCO", "name": "Esteban Ocon", "team": "Haas" },
+  "perez": { "code": "PER", "name": "Sergio Perez", "team": "Red Bull" },
+  "piastri": { "code": "PIA", "name": "Oscar Piastri", "team": "McLaren" },
+  "russell": { "code": "RUS", "name": "George Russell", "team": "Mercedes" },
+  "sainz": { "code": "SAI", "name": "Carlos Sainz", "team": "Williams" }
 }
