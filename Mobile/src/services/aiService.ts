@@ -37,30 +37,15 @@ export async function fetchAISuggestions(
   round: number,
   raceName: string,
   topN: number = 5,
-  timeoutMs: number = 30000
+  timeoutMs: number = 30000,
 ): Promise<AISuggestions | null> {
   const aiUrl = getAiApiUrl();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  console.log(`[aiService] Starting fetch to ${aiUrl}/suggest/advanced for season=${season} round=${round} race_name="${raceName}"`);
-
-  const isFutureSeason = season > 2024;
-
-  const mockEntries = isFutureSeason
-    ? [
-        { driver_id: "830", qual_pos: 1, grid: 1 }, // Verstappen
-        { driver_id: "846", qual_pos: 2, grid: 2 }, // Norris
-        { driver_id: "844", qual_pos: 3, grid: 3 }, // Leclerc
-        { driver_id: "832", qual_pos: 4, grid: 4 }, // Sainz
-        { driver_id: "1", qual_pos: 5, grid: 5 },   // Hamilton
-        { driver_id: "847", qual_pos: 6, grid: 6 }, // Russell
-        { driver_id: "857", qual_pos: 7, grid: 7 }, // Piastri
-        { driver_id: "815", qual_pos: 8, grid: 8 }, // Perez
-        { driver_id: "4", qual_pos: 9, grid: 9 },   // Alonso
-        { driver_id: "840", qual_pos: 10, grid: 10 },// Stroll
-      ]
-    : undefined;
+  console.log(
+    `[aiService] Starting fetch to ${aiUrl}/suggest/advanced for season=${season} round=${round} race_name="${raceName}"`,
+  );
 
   try {
     const res = await fetch(`${aiUrl}/suggest/advanced`, {
@@ -71,7 +56,6 @@ export async function fetchAISuggestions(
         season: season,
         round: round,
         top_n: topN,
-        entries: mockEntries,
         race_name: raceName,
       }),
       signal: controller.signal,
