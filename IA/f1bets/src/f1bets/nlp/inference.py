@@ -63,6 +63,11 @@ Analyse:"""
 
         return self.generate_narrative(context)
 
+    def generate_race_brief(self, predictions: dict) -> str:
+        from f1bets.nlp.inference_simple import F1NarrativeGenerator as SimpleNarrative
+
+        return SimpleNarrative().generate_race_brief(predictions)
+
 
 def run() -> None:
     import argparse

@@ -16,6 +16,9 @@ COPY data/ ./data/
 COPY models/ ./models/
 
 ENV PYTHONPATH=/app/src
+# Cohérent avec la copie WORKDIR (overridable par -e au run)
+ENV F1BETS_DATA_DIR=/app/data
+ENV F1BETS_MODELS_DIR=/app/models
 
 CMD ["uvicorn", "f1bets.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
 

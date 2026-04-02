@@ -1,7 +1,6 @@
-from typing import Iterable
-import json
-import urllib.request
 import pandas as pd
+
+from f1bets.data.jolpica_client import JolpicaClient
 
 
 def get_drivers_fastf1(season: int, round_: int, session: str = "R") -> pd.DataFrame:
@@ -23,15 +22,18 @@ def get_drivers_fastf1(season: int, round_: int, session: str = "R") -> pd.DataF
 
 
 def get_drivers_jolpica(season: int, round_: int) -> pd.DataFrame:
-    url = f"https://api.jolpi.ca/ergast/f1/{int(season)}/{int(round_)}/drivers.json?limit=1000"
-    with urllib.request.urlopen(url) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    client = JolpicaClient()
+    data = client.get_json(
+        f"{int(season)}/{int(round_)}/drivers.json", {"limit": 1000}
+    )
     drivers = (
         data
         .get("MRData", {})
         .get("DriverTable", {})
         .get("Drivers", [])
     )
+    if isinstance(drivers, dict):
+        drivers = [drivers]
     rows = []
     for d in drivers:
         driver_id = str(d.get("driverId", ""))

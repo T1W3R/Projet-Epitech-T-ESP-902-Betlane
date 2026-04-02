@@ -10,7 +10,7 @@ export const getApiUrl = (): string => {
     if (hostUri && !isTunnel) {
       const host = hostUri.split(":")[0];
       console.log(`http://${host}:3001`);
-      return `http://${host}:3001`;
+      return `http://127.0.0.1:3001`;
     }
     return "http://10.17.72.83:3001";
   }

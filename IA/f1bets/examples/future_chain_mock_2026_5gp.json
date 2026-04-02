@@ -1,0 +1,2056 @@
+{
+  "meta": {
+    "season": 2026,
+    "description": "Chaîne /predict/future sur 5 GP ; champs win/DNF/expected_position complétés par heuristiques (voir meta.derived_fields).",
+    "methodology": {
+      "basic": "0.6 * proba_top10 + 0.4 * proba_podium",
+      "hybrid": "basic + bonus grille (21-g)*0.004 - 0.2 * proba_dnf",
+      "advanced": "basic - 0.35*dnf - 0.12*volatilité_scénario"
+    },
+    "derived_fields": "proba_win: softmax(log(proba_podium), T=1.35). proba_dnf: heuristique écurie + queue de grille + pluie + rookies. expected_position: clamp(1,20, 0.5*rang_podium + 0.5*grille + 2*(1-p_top10)).",
+    "source": "mock",
+    "note": "Grille suivante : evolve_grid(expected_position) comme simulation_2026_5gp.json."
+  },
+  "races": [
+    {
+      "race": "Bahreïn",
+      "round": 1,
+      "circuit_id": "3",
+      "weather": "dry",
+      "rain_bool": 0,
+      "incidents_note": "Safety car lap 32-36; DNF: bottas (surpression frein), hadjar (contact)",
+      "predictions": [
+        {
+          "driver_id": "max_verstappen",
+          "name": "Max Verstappen",
+          "grid": 1,
+          "proba_win": 0.0883,
+          "proba_podium": 0.8178,
+          "proba_top10": 0.94,
+          "proba_dnf": 0.045,
+          "expected_position": 1.12
+        },
+        {
+          "driver_id": "norris",
+          "name": "Lando Norris",
+          "grid": 2,
+          "proba_win": 0.0837,
+          "proba_podium": 0.7616,
+          "proba_top10": 0.904,
+          "proba_dnf": 0.048,
+          "expected_position": 2.19
+        },
+        {
+          "driver_id": "leclerc",
+          "name": "Charles Leclerc",
+          "grid": 3,
+          "proba_win": 0.0793,
+          "proba_podium": 0.7074,
+          "proba_top10": 0.868,
+          "proba_dnf": 0.055,
+          "expected_position": 3.26
+        },
+        {
+          "driver_id": "piastri",
+          "name": "Oscar Piastri",
+          "grid": 4,
+          "proba_win": 0.0749,
+          "proba_podium": 0.6552,
+          "proba_top10": 0.832,
+          "proba_dnf": 0.048,
+          "expected_position": 4.34
+        },
+        {
+          "driver_id": "russell",
+          "name": "George Russell",
+          "grid": 5,
+          "proba_win": 0.0706,
+          "proba_podium": 0.605,
+          "proba_top10": 0.796,
+          "proba_dnf": 0.05,
+          "expected_position": 5.41
+        },
+        {
+          "driver_id": "hamilton",
+          "name": "Lewis Hamilton",
+          "grid": 6,
+          "proba_win": 0.0664,
+          "proba_podium": 0.5567,
+          "proba_top10": 0.76,
+          "proba_dnf": 0.055,
+          "expected_position": 6.48
+        },
+        {
+          "driver_id": "antonelli",
+          "name": "Kimi Antonelli",
+          "grid": 7,
+          "proba_win": 0.0622,
+          "proba_podium": 0.5104,
+          "proba_top10": 0.724,
+          "proba_dnf": 0.075,
+          "expected_position": 7.55
+        },
+        {
+          "driver_id": "lawson",
+          "name": "Liam Lawson",
+          "grid": 8,
+          "proba_win": 0.0582,
+          "proba_podium": 0.4661,
+          "proba_top10": 0.688,
+          "proba_dnf": 0.09,
+          "expected_position": 8.62
+        },
+        {
+          "driver_id": "albon",
+          "name": "Alexander Albon",
+          "grid": 9,
+          "proba_win": 0.0542,
+          "proba_podium": 0.4238,
+          "proba_top10": 0.652,
+          "proba_dnf": 0.1,
+          "expected_position": 9.7
+        },
+        {
+          "driver_id": "stroll",
+          "name": "Lance Stroll",
+          "grid": 10,
+          "proba_win": 0.0504,
+          "proba_podium": 0.3835,
+          "proba_top10": 0.616,
+          "proba_dnf": 0.08,
+          "expected_position": 10.77
+        },
+        {
+          "driver_id": "hulkenberg",
+          "name": "Nico Hulkenberg",
+          "grid": 11,
+          "proba_win": 0.0466,
+          "proba_podium": 0.3451,
+          "proba_top10": 0.58,
+          "proba_dnf": 0.085,
+          "expected_position": 11.84
+        },
+        {
+          "driver_id": "ocon",
+          "name": "Esteban Ocon",
+          "grid": 12,
+          "proba_win": 0.0429,
+          "proba_podium": 0.3087,
+          "proba_top10": 0.544,
+          "proba_dnf": 0.095,
+          "expected_position": 12.91
+        },
+        {
+          "driver_id": "gasly",
+          "name": "Pierre Gasly",
+          "grid": 13,
+          "proba_win": 0.0393,
+          "proba_podium": 0.2743,
+          "proba_top10": 0.508,
+          "proba_dnf": 0.094,
+          "expected_position": 13.98
+        },
+        {
+          "driver_id": "hadjar",
+          "name": "Isack Hadjar",
+          "grid": 14,
+          "proba_win": 0.0358,
+          "proba_podium": 0.2419,
+          "proba_top10": 0.472,
+          "proba_dnf": 0.078,
+          "expected_position": 15.06
+        },
+        {
+          "driver_id": "bearman",
+          "name": "Oliver Bearman",
+          "grid": 15,
+          "proba_win": 0.0324,
+          "proba_podium": 0.2115,
+          "proba_top10": 0.436,
+          "proba_dnf": 0.132,
+          "expected_position": 16.13
+        },
+        {
+          "driver_id": "bortoleto",
+          "name": "Gabriel Bortoleto",
+          "grid": 16,
+          "proba_win": 0.0291,
+          "proba_podium": 0.183,
+          "proba_top10": 0.4,
+          "proba_dnf": 0.126,
+          "expected_position": 17.2
+        },
+        {
+          "driver_id": "sainz",
+          "name": "Carlos Sainz",
+          "grid": 17,
+          "proba_win": 0.0259,
+          "proba_podium": 0.1565,
+          "proba_top10": 0.364,
+          "proba_dnf": 0.12,
+          "expected_position": 18.27
+        },
+        {
+          "driver_id": "colapinto",
+          "name": "Franco Colapinto",
+          "grid": 18,
+          "proba_win": 0.0229,
+          "proba_podium": 0.132,
+          "proba_top10": 0.328,
+          "proba_dnf": 0.114,
+          "expected_position": 19.34
+        },
+        {
+          "driver_id": "alonso",
+          "name": "Fernando Alonso",
+          "grid": 19,
+          "proba_win": 0.0199,
+          "proba_podium": 0.1095,
+          "proba_top10": 0.292,
+          "proba_dnf": 0.108,
+          "expected_position": 20.0
+        },
+        {
+          "driver_id": "bottas",
+          "name": "Valtteri Bottas",
+          "grid": 20,
+          "proba_win": 0.0171,
+          "proba_podium": 0.089,
+          "proba_top10": 0.256,
+          "proba_dnf": 0.142,
+          "expected_position": 20.0
+        }
+      ],
+      "top_picks": {
+        "basic": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.8911
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.847
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8038
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7613
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7196
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6787
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6386
+          },
+          {
+            "driver_id": "lawson",
+            "score": 0.5992
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5607
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.523
+          }
+        ],
+        "hybrid": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.9621
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.9134
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8648
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.8197
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7736
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.7277
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6796
+          },
+          {
+            "driver_id": "lawson",
+            "score": 0.6332
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5887
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.551
+          }
+        ],
+        "advanced": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.87
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.8242
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.7779
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7373
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.6943
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6511
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6033
+          },
+          {
+            "driver_id": "lawson",
+            "score": 0.5581
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5155
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.4842
+          }
+        ]
+      },
+      "dnf_risk": [
+        {
+          "driver_id": "bottas",
+          "proba_dnf": 0.142,
+          "rationale": "Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "bearman",
+          "proba_dnf": 0.132,
+          "rationale": "Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "bortoleto",
+          "proba_dnf": 0.126,
+          "rationale": "Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "sainz",
+          "proba_dnf": 0.12,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "colapinto",
+          "proba_dnf": 0.114,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "alonso",
+          "proba_dnf": 0.108,
+          "rationale": "Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "albon",
+          "proba_dnf": 0.1,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "ocon",
+          "proba_dnf": 0.095,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        }
+      ],
+      "sentiment": {
+        "headline": "Mercedes confirme le rythme en qualifs; question marks sur la course longue.",
+        "winner_narrative_focus": "max_verstappen",
+        "driver_sentiment_score": {
+          "max_verstappen": 0.818,
+          "norris": 0.795,
+          "leclerc": 0.772,
+          "piastri": 0.752,
+          "russell": 0.732,
+          "hamilton": 0.712,
+          "antonelli": 0.689,
+          "lawson": 0.668,
+          "albon": 0.65,
+          "stroll": 0.637,
+          "hulkenberg": 0.621,
+          "ocon": 0.604,
+          "gasly": 0.591,
+          "hadjar": 0.581,
+          "bearman": 0.558,
+          "bortoleto": 0.548,
+          "sainz": 0.539,
+          "colapinto": 0.53,
+          "alonso": 0.522,
+          "bottas": 0.507
+        },
+        "next_race_impact": "Ajustement à la marge des priors podium (+/- 0.02) selon exposition média et confiance équipe."
+      },
+      "summary": "[Favori modèle basic : max_verstappen] Résumé : course au rythme contrôlé, undercut sur SC. Analyse : dégradation pneus arrière clé. Surprise : remontée McLaren depuis le milieu de grille. Déception : Ferrari en sous-équilibre méca. Conseil suivant : privilégier pilotes avec bon historique thermique. Événements notés : Safety car lap 32-36; DNF: bottas (surpression frein), hadjar (contact)."
+    },
+    {
+      "race": "Arabie saoudite",
+      "round": 2,
+      "circuit_id": "77",
+      "weather": "dry",
+      "rain_bool": 0,
+      "incidents_note": "Mur des champions activé; DNF: stroll (accrochage), ocon (fuite hydraulique)",
+      "predictions": [
+        {
+          "driver_id": "max_verstappen",
+          "name": "Max Verstappen",
+          "grid": 1,
+          "proba_win": 0.0883,
+          "proba_podium": 0.8178,
+          "proba_top10": 0.94,
+          "proba_dnf": 0.045,
+          "expected_position": 1.12
+        },
+        {
+          "driver_id": "norris",
+          "name": "Lando Norris",
+          "grid": 2,
+          "proba_win": 0.0837,
+          "proba_podium": 0.7616,
+          "proba_top10": 0.904,
+          "proba_dnf": 0.048,
+          "expected_position": 2.19
+        },
+        {
+          "driver_id": "leclerc",
+          "name": "Charles Leclerc",
+          "grid": 3,
+          "proba_win": 0.0793,
+          "proba_podium": 0.7074,
+          "proba_top10": 0.868,
+          "proba_dnf": 0.055,
+          "expected_position": 3.26
+        },
+        {
+          "driver_id": "piastri",
+          "name": "Oscar Piastri",
+          "grid": 4,
+          "proba_win": 0.0749,
+          "proba_podium": 0.6552,
+          "proba_top10": 0.832,
+          "proba_dnf": 0.048,
+          "expected_position": 4.34
+        },
+        {
+          "driver_id": "russell",
+          "name": "George Russell",
+          "grid": 5,
+          "proba_win": 0.0706,
+          "proba_podium": 0.605,
+          "proba_top10": 0.796,
+          "proba_dnf": 0.05,
+          "expected_position": 5.41
+        },
+        {
+          "driver_id": "hamilton",
+          "name": "Lewis Hamilton",
+          "grid": 6,
+          "proba_win": 0.0664,
+          "proba_podium": 0.5567,
+          "proba_top10": 0.76,
+          "proba_dnf": 0.055,
+          "expected_position": 6.48
+        },
+        {
+          "driver_id": "antonelli",
+          "name": "Kimi Antonelli",
+          "grid": 7,
+          "proba_win": 0.0622,
+          "proba_podium": 0.5104,
+          "proba_top10": 0.724,
+          "proba_dnf": 0.075,
+          "expected_position": 7.55
+        },
+        {
+          "driver_id": "lawson",
+          "name": "Liam Lawson",
+          "grid": 8,
+          "proba_win": 0.0582,
+          "proba_podium": 0.4661,
+          "proba_top10": 0.688,
+          "proba_dnf": 0.09,
+          "expected_position": 8.62
+        },
+        {
+          "driver_id": "albon",
+          "name": "Alexander Albon",
+          "grid": 9,
+          "proba_win": 0.0542,
+          "proba_podium": 0.4238,
+          "proba_top10": 0.652,
+          "proba_dnf": 0.1,
+          "expected_position": 9.7
+        },
+        {
+          "driver_id": "stroll",
+          "name": "Lance Stroll",
+          "grid": 10,
+          "proba_win": 0.0504,
+          "proba_podium": 0.3835,
+          "proba_top10": 0.616,
+          "proba_dnf": 0.08,
+          "expected_position": 10.77
+        },
+        {
+          "driver_id": "hulkenberg",
+          "name": "Nico Hulkenberg",
+          "grid": 11,
+          "proba_win": 0.0466,
+          "proba_podium": 0.3451,
+          "proba_top10": 0.58,
+          "proba_dnf": 0.085,
+          "expected_position": 11.84
+        },
+        {
+          "driver_id": "ocon",
+          "name": "Esteban Ocon",
+          "grid": 12,
+          "proba_win": 0.0429,
+          "proba_podium": 0.3087,
+          "proba_top10": 0.544,
+          "proba_dnf": 0.095,
+          "expected_position": 12.91
+        },
+        {
+          "driver_id": "gasly",
+          "name": "Pierre Gasly",
+          "grid": 13,
+          "proba_win": 0.0393,
+          "proba_podium": 0.2743,
+          "proba_top10": 0.508,
+          "proba_dnf": 0.094,
+          "expected_position": 13.98
+        },
+        {
+          "driver_id": "hadjar",
+          "name": "Isack Hadjar",
+          "grid": 14,
+          "proba_win": 0.0358,
+          "proba_podium": 0.2419,
+          "proba_top10": 0.472,
+          "proba_dnf": 0.078,
+          "expected_position": 15.06
+        },
+        {
+          "driver_id": "bearman",
+          "name": "Oliver Bearman",
+          "grid": 15,
+          "proba_win": 0.0324,
+          "proba_podium": 0.2115,
+          "proba_top10": 0.436,
+          "proba_dnf": 0.132,
+          "expected_position": 16.13
+        },
+        {
+          "driver_id": "bortoleto",
+          "name": "Gabriel Bortoleto",
+          "grid": 16,
+          "proba_win": 0.0291,
+          "proba_podium": 0.183,
+          "proba_top10": 0.4,
+          "proba_dnf": 0.126,
+          "expected_position": 17.2
+        },
+        {
+          "driver_id": "sainz",
+          "name": "Carlos Sainz",
+          "grid": 17,
+          "proba_win": 0.0259,
+          "proba_podium": 0.1565,
+          "proba_top10": 0.364,
+          "proba_dnf": 0.12,
+          "expected_position": 18.27
+        },
+        {
+          "driver_id": "colapinto",
+          "name": "Franco Colapinto",
+          "grid": 18,
+          "proba_win": 0.0229,
+          "proba_podium": 0.132,
+          "proba_top10": 0.328,
+          "proba_dnf": 0.114,
+          "expected_position": 19.34
+        },
+        {
+          "driver_id": "alonso",
+          "name": "Fernando Alonso",
+          "grid": 19,
+          "proba_win": 0.0199,
+          "proba_podium": 0.1095,
+          "proba_top10": 0.292,
+          "proba_dnf": 0.108,
+          "expected_position": 20.0
+        },
+        {
+          "driver_id": "bottas",
+          "name": "Valtteri Bottas",
+          "grid": 20,
+          "proba_win": 0.0171,
+          "proba_podium": 0.089,
+          "proba_top10": 0.256,
+          "proba_dnf": 0.142,
+          "expected_position": 20.0
+        }
+      ],
+      "top_picks": {
+        "basic": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.8911
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.847
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8038
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7613
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7196
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6787
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6386
+          },
+          {
+            "driver_id": "lawson",
+            "score": 0.5992
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5607
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.523
+          }
+        ],
+        "hybrid": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.9621
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.9134
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8648
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.8197
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7736
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.7277
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6796
+          },
+          {
+            "driver_id": "lawson",
+            "score": 0.6332
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5887
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.551
+          }
+        ],
+        "advanced": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.87
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.8242
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.7779
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7373
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.6943
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6511
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6033
+          },
+          {
+            "driver_id": "lawson",
+            "score": 0.5581
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5155
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.4842
+          }
+        ]
+      },
+      "dnf_risk": [
+        {
+          "driver_id": "bottas",
+          "proba_dnf": 0.142,
+          "rationale": "Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "bearman",
+          "proba_dnf": 0.132,
+          "rationale": "Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "bortoleto",
+          "proba_dnf": 0.126,
+          "rationale": "Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "sainz",
+          "proba_dnf": 0.12,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "colapinto",
+          "proba_dnf": 0.114,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "alonso",
+          "proba_dnf": 0.108,
+          "rationale": "Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "albon",
+          "proba_dnf": 0.1,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "ocon",
+          "proba_dnf": 0.095,
+          "rationale": "Circuit muraille + trafic qualif"
+        }
+      ],
+      "sentiment": {
+        "headline": "McLaren maximise les updates aéro à Jeddah; Verstappen limite les dégâts.",
+        "winner_narrative_focus": "max_verstappen",
+        "driver_sentiment_score": {
+          "max_verstappen": 0.818,
+          "norris": 0.795,
+          "leclerc": 0.772,
+          "piastri": 0.752,
+          "russell": 0.732,
+          "hamilton": 0.712,
+          "antonelli": 0.689,
+          "lawson": 0.668,
+          "albon": 0.65,
+          "stroll": 0.637,
+          "hulkenberg": 0.621,
+          "ocon": 0.604,
+          "gasly": 0.591,
+          "hadjar": 0.581,
+          "bearman": 0.558,
+          "bortoleto": 0.548,
+          "sainz": 0.539,
+          "colapinto": 0.53,
+          "alonso": 0.522,
+          "bottas": 0.507
+        },
+        "next_race_impact": "Ajustement à la marge des priors podium (+/- 0.02) selon exposition média et confiance équipe."
+      },
+      "summary": "[Favori modèle basic : max_verstappen] Résumé : qualifs serrées, DNF multiples au milieu. Stratégie : 1 arrêt dominant, risque SC faible. Surprise : Piastri en pole de confiance bookmaker. Déception : Aston en panne de rythme pur. Conseil : augmenter poids hybrid sur McLaren pour Melbourne. Événements notés : Mur des champions activé; DNF: stroll (accrochage), ocon (fuite hydraulique)."
+    },
+    {
+      "race": "Australie",
+      "round": 3,
+      "circuit_id": "1",
+      "weather": "mixed",
+      "rain_bool": 0,
+      "incidents_note": "Qualifs humides, course sèche; DNF: alonso (MGU-K), bortoleto (sortie de piste)",
+      "predictions": [
+        {
+          "driver_id": "max_verstappen",
+          "name": "Max Verstappen",
+          "grid": 1,
+          "proba_win": 0.0883,
+          "proba_podium": 0.8178,
+          "proba_top10": 0.94,
+          "proba_dnf": 0.045,
+          "expected_position": 1.12
+        },
+        {
+          "driver_id": "norris",
+          "name": "Lando Norris",
+          "grid": 2,
+          "proba_win": 0.0837,
+          "proba_podium": 0.7616,
+          "proba_top10": 0.904,
+          "proba_dnf": 0.048,
+          "expected_position": 2.19
+        },
+        {
+          "driver_id": "leclerc",
+          "name": "Charles Leclerc",
+          "grid": 3,
+          "proba_win": 0.0793,
+          "proba_podium": 0.7074,
+          "proba_top10": 0.868,
+          "proba_dnf": 0.055,
+          "expected_position": 3.26
+        },
+        {
+          "driver_id": "piastri",
+          "name": "Oscar Piastri",
+          "grid": 4,
+          "proba_win": 0.0749,
+          "proba_podium": 0.6552,
+          "proba_top10": 0.832,
+          "proba_dnf": 0.048,
+          "expected_position": 4.34
+        },
+        {
+          "driver_id": "russell",
+          "name": "George Russell",
+          "grid": 5,
+          "proba_win": 0.0706,
+          "proba_podium": 0.605,
+          "proba_top10": 0.796,
+          "proba_dnf": 0.05,
+          "expected_position": 5.41
+        },
+        {
+          "driver_id": "hamilton",
+          "name": "Lewis Hamilton",
+          "grid": 6,
+          "proba_win": 0.0664,
+          "proba_podium": 0.5567,
+          "proba_top10": 0.76,
+          "proba_dnf": 0.055,
+          "expected_position": 6.48
+        },
+        {
+          "driver_id": "antonelli",
+          "name": "Kimi Antonelli",
+          "grid": 7,
+          "proba_win": 0.0622,
+          "proba_podium": 0.5104,
+          "proba_top10": 0.724,
+          "proba_dnf": 0.075,
+          "expected_position": 7.55
+        },
+        {
+          "driver_id": "albon",
+          "name": "Alexander Albon",
+          "grid": 8,
+          "proba_win": 0.0582,
+          "proba_podium": 0.4661,
+          "proba_top10": 0.688,
+          "proba_dnf": 0.1,
+          "expected_position": 8.62
+        },
+        {
+          "driver_id": "stroll",
+          "name": "Lance Stroll",
+          "grid": 9,
+          "proba_win": 0.0542,
+          "proba_podium": 0.4238,
+          "proba_top10": 0.652,
+          "proba_dnf": 0.08,
+          "expected_position": 9.7
+        },
+        {
+          "driver_id": "hulkenberg",
+          "name": "Nico Hulkenberg",
+          "grid": 10,
+          "proba_win": 0.0504,
+          "proba_podium": 0.3835,
+          "proba_top10": 0.616,
+          "proba_dnf": 0.085,
+          "expected_position": 10.77
+        },
+        {
+          "driver_id": "ocon",
+          "name": "Esteban Ocon",
+          "grid": 11,
+          "proba_win": 0.0466,
+          "proba_podium": 0.3451,
+          "proba_top10": 0.58,
+          "proba_dnf": 0.095,
+          "expected_position": 11.84
+        },
+        {
+          "driver_id": "gasly",
+          "name": "Pierre Gasly",
+          "grid": 12,
+          "proba_win": 0.0429,
+          "proba_podium": 0.3087,
+          "proba_top10": 0.544,
+          "proba_dnf": 0.09,
+          "expected_position": 12.91
+        },
+        {
+          "driver_id": "hadjar",
+          "name": "Isack Hadjar",
+          "grid": 13,
+          "proba_win": 0.0393,
+          "proba_podium": 0.2743,
+          "proba_top10": 0.508,
+          "proba_dnf": 0.074,
+          "expected_position": 13.98
+        },
+        {
+          "driver_id": "lawson",
+          "name": "Liam Lawson",
+          "grid": 14,
+          "proba_win": 0.0358,
+          "proba_podium": 0.2419,
+          "proba_top10": 0.472,
+          "proba_dnf": 0.098,
+          "expected_position": 15.06
+        },
+        {
+          "driver_id": "bearman",
+          "name": "Oliver Bearman",
+          "grid": 15,
+          "proba_win": 0.0324,
+          "proba_podium": 0.2115,
+          "proba_top10": 0.436,
+          "proba_dnf": 0.132,
+          "expected_position": 16.13
+        },
+        {
+          "driver_id": "bortoleto",
+          "name": "Gabriel Bortoleto",
+          "grid": 16,
+          "proba_win": 0.0291,
+          "proba_podium": 0.183,
+          "proba_top10": 0.4,
+          "proba_dnf": 0.126,
+          "expected_position": 17.2
+        },
+        {
+          "driver_id": "sainz",
+          "name": "Carlos Sainz",
+          "grid": 17,
+          "proba_win": 0.0259,
+          "proba_podium": 0.1565,
+          "proba_top10": 0.364,
+          "proba_dnf": 0.12,
+          "expected_position": 18.27
+        },
+        {
+          "driver_id": "colapinto",
+          "name": "Franco Colapinto",
+          "grid": 18,
+          "proba_win": 0.0229,
+          "proba_podium": 0.132,
+          "proba_top10": 0.328,
+          "proba_dnf": 0.114,
+          "expected_position": 19.34
+        },
+        {
+          "driver_id": "alonso",
+          "name": "Fernando Alonso",
+          "grid": 19,
+          "proba_win": 0.0199,
+          "proba_podium": 0.1095,
+          "proba_top10": 0.292,
+          "proba_dnf": 0.108,
+          "expected_position": 20.0
+        },
+        {
+          "driver_id": "bottas",
+          "name": "Valtteri Bottas",
+          "grid": 20,
+          "proba_win": 0.0171,
+          "proba_podium": 0.089,
+          "proba_top10": 0.256,
+          "proba_dnf": 0.142,
+          "expected_position": 20.0
+        }
+      ],
+      "top_picks": {
+        "basic": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.8911
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.847
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8038
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7613
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7196
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6787
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6386
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5992
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.5607
+          },
+          {
+            "driver_id": "hulkenberg",
+            "score": 0.523
+          }
+        ],
+        "hybrid": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.9621
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.9134
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8648
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.8197
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7736
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.7277
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6796
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.6312
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.5927
+          },
+          {
+            "driver_id": "hulkenberg",
+            "score": 0.55
+          }
+        ],
+        "advanced": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.8675
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.8218
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.7755
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7349
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.6919
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6486
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6009
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5522
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.5201
+          },
+          {
+            "driver_id": "hulkenberg",
+            "score": 0.4801
+          }
+        ]
+      },
+      "dnf_risk": [
+        {
+          "driver_id": "bottas",
+          "proba_dnf": 0.142,
+          "rationale": "Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "bearman",
+          "proba_dnf": 0.132,
+          "rationale": "Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "bortoleto",
+          "proba_dnf": 0.126,
+          "rationale": "Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "sainz",
+          "proba_dnf": 0.12,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "colapinto",
+          "proba_dnf": 0.114,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "alonso",
+          "proba_dnf": 0.108,
+          "rationale": "Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "albon",
+          "proba_dnf": 0.1,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "lawson",
+          "proba_dnf": 0.098,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        }
+      ],
+      "sentiment": {
+        "headline": "Piastri capitalise sur une fenêtre météo en qualif; consensus analystes bullish.",
+        "winner_narrative_focus": "max_verstappen",
+        "driver_sentiment_score": {
+          "max_verstappen": 0.818,
+          "norris": 0.795,
+          "leclerc": 0.772,
+          "piastri": 0.752,
+          "russell": 0.732,
+          "hamilton": 0.712,
+          "antonelli": 0.689,
+          "albon": 0.666,
+          "stroll": 0.654,
+          "hulkenberg": 0.636,
+          "ocon": 0.619,
+          "gasly": 0.605,
+          "hadjar": 0.595,
+          "lawson": 0.577,
+          "bearman": 0.558,
+          "bortoleto": 0.548,
+          "sainz": 0.539,
+          "colapinto": 0.53,
+          "alonso": 0.522,
+          "bottas": 0.507
+        },
+        "next_race_impact": "Ajustement à la marge des priors podium (+/- 0.02) selon exposition média et confiance équipe."
+      },
+      "summary": "[Favori modèle basic : max_verstappen] Résumé : grip évolutif, fenêtre qualif décisive. Stratégie : gestion pneus inter/slick. Surprise : Piastri leader attendu. Déception : Alonso retiré pour fiabilité. Conseil : réduire exposition DNF Alpine/Aston avant Suzuka. Événements notés : Qualifs humides, course sèche; DNF: alonso (MGU-K), bortoleto (sortie de piste)."
+    },
+    {
+      "race": "Japon",
+      "round": 4,
+      "circuit_id": "22",
+      "weather": "dry",
+      "rain_bool": 0,
+      "incidents_note": "DNF rare; pressure élevée sur dépassements",
+      "predictions": [
+        {
+          "driver_id": "max_verstappen",
+          "name": "Max Verstappen",
+          "grid": 1,
+          "proba_win": 0.0883,
+          "proba_podium": 0.8178,
+          "proba_top10": 0.94,
+          "proba_dnf": 0.045,
+          "expected_position": 1.12
+        },
+        {
+          "driver_id": "norris",
+          "name": "Lando Norris",
+          "grid": 2,
+          "proba_win": 0.0837,
+          "proba_podium": 0.7616,
+          "proba_top10": 0.904,
+          "proba_dnf": 0.048,
+          "expected_position": 2.19
+        },
+        {
+          "driver_id": "leclerc",
+          "name": "Charles Leclerc",
+          "grid": 3,
+          "proba_win": 0.0793,
+          "proba_podium": 0.7074,
+          "proba_top10": 0.868,
+          "proba_dnf": 0.055,
+          "expected_position": 3.26
+        },
+        {
+          "driver_id": "piastri",
+          "name": "Oscar Piastri",
+          "grid": 4,
+          "proba_win": 0.0749,
+          "proba_podium": 0.6552,
+          "proba_top10": 0.832,
+          "proba_dnf": 0.048,
+          "expected_position": 4.34
+        },
+        {
+          "driver_id": "russell",
+          "name": "George Russell",
+          "grid": 5,
+          "proba_win": 0.0706,
+          "proba_podium": 0.605,
+          "proba_top10": 0.796,
+          "proba_dnf": 0.05,
+          "expected_position": 5.41
+        },
+        {
+          "driver_id": "hamilton",
+          "name": "Lewis Hamilton",
+          "grid": 6,
+          "proba_win": 0.0664,
+          "proba_podium": 0.5567,
+          "proba_top10": 0.76,
+          "proba_dnf": 0.055,
+          "expected_position": 6.48
+        },
+        {
+          "driver_id": "antonelli",
+          "name": "Kimi Antonelli",
+          "grid": 7,
+          "proba_win": 0.0622,
+          "proba_podium": 0.5104,
+          "proba_top10": 0.724,
+          "proba_dnf": 0.075,
+          "expected_position": 7.55
+        },
+        {
+          "driver_id": "albon",
+          "name": "Alexander Albon",
+          "grid": 8,
+          "proba_win": 0.0582,
+          "proba_podium": 0.4661,
+          "proba_top10": 0.688,
+          "proba_dnf": 0.1,
+          "expected_position": 8.62
+        },
+        {
+          "driver_id": "stroll",
+          "name": "Lance Stroll",
+          "grid": 9,
+          "proba_win": 0.0542,
+          "proba_podium": 0.4238,
+          "proba_top10": 0.652,
+          "proba_dnf": 0.08,
+          "expected_position": 9.7
+        },
+        {
+          "driver_id": "hulkenberg",
+          "name": "Nico Hulkenberg",
+          "grid": 10,
+          "proba_win": 0.0504,
+          "proba_podium": 0.3835,
+          "proba_top10": 0.616,
+          "proba_dnf": 0.085,
+          "expected_position": 10.77
+        },
+        {
+          "driver_id": "ocon",
+          "name": "Esteban Ocon",
+          "grid": 11,
+          "proba_win": 0.0466,
+          "proba_podium": 0.3451,
+          "proba_top10": 0.58,
+          "proba_dnf": 0.095,
+          "expected_position": 11.84
+        },
+        {
+          "driver_id": "gasly",
+          "name": "Pierre Gasly",
+          "grid": 12,
+          "proba_win": 0.0429,
+          "proba_podium": 0.3087,
+          "proba_top10": 0.544,
+          "proba_dnf": 0.09,
+          "expected_position": 12.91
+        },
+        {
+          "driver_id": "hadjar",
+          "name": "Isack Hadjar",
+          "grid": 13,
+          "proba_win": 0.0393,
+          "proba_podium": 0.2743,
+          "proba_top10": 0.508,
+          "proba_dnf": 0.074,
+          "expected_position": 13.98
+        },
+        {
+          "driver_id": "lawson",
+          "name": "Liam Lawson",
+          "grid": 14,
+          "proba_win": 0.0358,
+          "proba_podium": 0.2419,
+          "proba_top10": 0.472,
+          "proba_dnf": 0.098,
+          "expected_position": 15.06
+        },
+        {
+          "driver_id": "bearman",
+          "name": "Oliver Bearman",
+          "grid": 15,
+          "proba_win": 0.0324,
+          "proba_podium": 0.2115,
+          "proba_top10": 0.436,
+          "proba_dnf": 0.132,
+          "expected_position": 16.13
+        },
+        {
+          "driver_id": "bortoleto",
+          "name": "Gabriel Bortoleto",
+          "grid": 16,
+          "proba_win": 0.0291,
+          "proba_podium": 0.183,
+          "proba_top10": 0.4,
+          "proba_dnf": 0.126,
+          "expected_position": 17.2
+        },
+        {
+          "driver_id": "sainz",
+          "name": "Carlos Sainz",
+          "grid": 17,
+          "proba_win": 0.0259,
+          "proba_podium": 0.1565,
+          "proba_top10": 0.364,
+          "proba_dnf": 0.12,
+          "expected_position": 18.27
+        },
+        {
+          "driver_id": "colapinto",
+          "name": "Franco Colapinto",
+          "grid": 18,
+          "proba_win": 0.0229,
+          "proba_podium": 0.132,
+          "proba_top10": 0.328,
+          "proba_dnf": 0.114,
+          "expected_position": 19.34
+        },
+        {
+          "driver_id": "alonso",
+          "name": "Fernando Alonso",
+          "grid": 19,
+          "proba_win": 0.0199,
+          "proba_podium": 0.1095,
+          "proba_top10": 0.292,
+          "proba_dnf": 0.108,
+          "expected_position": 20.0
+        },
+        {
+          "driver_id": "bottas",
+          "name": "Valtteri Bottas",
+          "grid": 20,
+          "proba_win": 0.0171,
+          "proba_podium": 0.089,
+          "proba_top10": 0.256,
+          "proba_dnf": 0.142,
+          "expected_position": 20.0
+        }
+      ],
+      "top_picks": {
+        "basic": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.8911
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.847
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8038
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7613
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7196
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6787
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6386
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5992
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.5607
+          },
+          {
+            "driver_id": "hulkenberg",
+            "score": 0.523
+          }
+        ],
+        "hybrid": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.9621
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.9134
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8648
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.8197
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7736
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.7277
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6796
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.6312
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.5927
+          },
+          {
+            "driver_id": "hulkenberg",
+            "score": 0.55
+          }
+        ],
+        "advanced": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.87
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.8242
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.7779
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7373
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.6943
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6511
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6033
+          },
+          {
+            "driver_id": "albon",
+            "score": 0.5546
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.5225
+          },
+          {
+            "driver_id": "hulkenberg",
+            "score": 0.4825
+          }
+        ]
+      },
+      "dnf_risk": [
+        {
+          "driver_id": "bottas",
+          "proba_dnf": 0.142,
+          "rationale": "Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "bearman",
+          "proba_dnf": 0.132,
+          "rationale": "Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "bortoleto",
+          "proba_dnf": 0.126,
+          "rationale": "Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "sainz",
+          "proba_dnf": 0.12,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "colapinto",
+          "proba_dnf": 0.114,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "alonso",
+          "proba_dnf": 0.108,
+          "rationale": "Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "albon",
+          "proba_dnf": 0.1,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        },
+        {
+          "driver_id": "lawson",
+          "proba_dnf": 0.098,
+          "rationale": "Exposition statistique incidents / dégâts mineurs"
+        }
+      ],
+      "sentiment": {
+        "headline": "Red Bull retrouve l'équilibre haute vitesse à Suzuka.",
+        "winner_narrative_focus": "max_verstappen",
+        "driver_sentiment_score": {
+          "max_verstappen": 0.818,
+          "norris": 0.795,
+          "leclerc": 0.772,
+          "piastri": 0.752,
+          "russell": 0.732,
+          "hamilton": 0.712,
+          "antonelli": 0.689,
+          "albon": 0.666,
+          "stroll": 0.654,
+          "hulkenberg": 0.636,
+          "ocon": 0.619,
+          "gasly": 0.605,
+          "hadjar": 0.595,
+          "lawson": 0.577,
+          "bearman": 0.558,
+          "bortoleto": 0.548,
+          "sainz": 0.539,
+          "colapinto": 0.53,
+          "alonso": 0.522,
+          "bottas": 0.507
+        },
+        "next_race_impact": "Ajustement à la marge des priors podium (+/- 0.02) selon exposition média et confiance équipe."
+      },
+      "summary": "[Favori modèle basic : max_verstappen] Résumé : Red Bull redevient référence 130R/Spoon. Stratégie : minimum d'arrêts, trafic R1. Surprise : Leclerc proche mais pas suffisant. Déception : Williams hors points. Conseil : Chine = loterie pluie → baisser levier sur favoris sec. Événements notés : DNF rare; pressure élevée sur dépassements."
+    },
+    {
+      "race": "Chine",
+      "round": 5,
+      "circuit_id": "17",
+      "weather": "wet",
+      "rain_bool": 1,
+      "incidents_note": "Pluie intermédiaire; SC virtuelle; DNF: gasly (aquaplaning), lawson (erreur pilote)",
+      "predictions": [
+        {
+          "driver_id": "max_verstappen",
+          "name": "Max Verstappen",
+          "grid": 1,
+          "proba_win": 0.0883,
+          "proba_podium": 0.8178,
+          "proba_top10": 0.94,
+          "proba_dnf": 0.08,
+          "expected_position": 1.12
+        },
+        {
+          "driver_id": "norris",
+          "name": "Lando Norris",
+          "grid": 2,
+          "proba_win": 0.0837,
+          "proba_podium": 0.7616,
+          "proba_top10": 0.904,
+          "proba_dnf": 0.083,
+          "expected_position": 2.19
+        },
+        {
+          "driver_id": "leclerc",
+          "name": "Charles Leclerc",
+          "grid": 3,
+          "proba_win": 0.0793,
+          "proba_podium": 0.7074,
+          "proba_top10": 0.868,
+          "proba_dnf": 0.09,
+          "expected_position": 3.26
+        },
+        {
+          "driver_id": "piastri",
+          "name": "Oscar Piastri",
+          "grid": 4,
+          "proba_win": 0.0749,
+          "proba_podium": 0.6552,
+          "proba_top10": 0.832,
+          "proba_dnf": 0.083,
+          "expected_position": 4.34
+        },
+        {
+          "driver_id": "russell",
+          "name": "George Russell",
+          "grid": 5,
+          "proba_win": 0.0706,
+          "proba_podium": 0.605,
+          "proba_top10": 0.796,
+          "proba_dnf": 0.085,
+          "expected_position": 5.41
+        },
+        {
+          "driver_id": "hamilton",
+          "name": "Lewis Hamilton",
+          "grid": 6,
+          "proba_win": 0.0664,
+          "proba_podium": 0.5567,
+          "proba_top10": 0.76,
+          "proba_dnf": 0.09,
+          "expected_position": 6.48
+        },
+        {
+          "driver_id": "antonelli",
+          "name": "Kimi Antonelli",
+          "grid": 7,
+          "proba_win": 0.0622,
+          "proba_podium": 0.5104,
+          "proba_top10": 0.724,
+          "proba_dnf": 0.11,
+          "expected_position": 7.55
+        },
+        {
+          "driver_id": "stroll",
+          "name": "Lance Stroll",
+          "grid": 8,
+          "proba_win": 0.0582,
+          "proba_podium": 0.4661,
+          "proba_top10": 0.688,
+          "proba_dnf": 0.115,
+          "expected_position": 8.62
+        },
+        {
+          "driver_id": "hulkenberg",
+          "name": "Nico Hulkenberg",
+          "grid": 9,
+          "proba_win": 0.0542,
+          "proba_podium": 0.4238,
+          "proba_top10": 0.652,
+          "proba_dnf": 0.12,
+          "expected_position": 9.7
+        },
+        {
+          "driver_id": "ocon",
+          "name": "Esteban Ocon",
+          "grid": 10,
+          "proba_win": 0.0504,
+          "proba_podium": 0.3835,
+          "proba_top10": 0.616,
+          "proba_dnf": 0.13,
+          "expected_position": 10.77
+        },
+        {
+          "driver_id": "gasly",
+          "name": "Pierre Gasly",
+          "grid": 11,
+          "proba_win": 0.0466,
+          "proba_podium": 0.3451,
+          "proba_top10": 0.58,
+          "proba_dnf": 0.125,
+          "expected_position": 11.84
+        },
+        {
+          "driver_id": "hadjar",
+          "name": "Isack Hadjar",
+          "grid": 12,
+          "proba_win": 0.0429,
+          "proba_podium": 0.3087,
+          "proba_top10": 0.544,
+          "proba_dnf": 0.105,
+          "expected_position": 12.91
+        },
+        {
+          "driver_id": "lawson",
+          "name": "Liam Lawson",
+          "grid": 13,
+          "proba_win": 0.0393,
+          "proba_podium": 0.2743,
+          "proba_top10": 0.508,
+          "proba_dnf": 0.129,
+          "expected_position": 13.98
+        },
+        {
+          "driver_id": "albon",
+          "name": "Alexander Albon",
+          "grid": 14,
+          "proba_win": 0.0358,
+          "proba_podium": 0.2419,
+          "proba_top10": 0.472,
+          "proba_dnf": 0.143,
+          "expected_position": 15.06
+        },
+        {
+          "driver_id": "bearman",
+          "name": "Oliver Bearman",
+          "grid": 15,
+          "proba_win": 0.0324,
+          "proba_podium": 0.2115,
+          "proba_top10": 0.436,
+          "proba_dnf": 0.167,
+          "expected_position": 16.13
+        },
+        {
+          "driver_id": "bortoleto",
+          "name": "Gabriel Bortoleto",
+          "grid": 16,
+          "proba_win": 0.0291,
+          "proba_podium": 0.183,
+          "proba_top10": 0.4,
+          "proba_dnf": 0.161,
+          "expected_position": 17.2
+        },
+        {
+          "driver_id": "sainz",
+          "name": "Carlos Sainz",
+          "grid": 17,
+          "proba_win": 0.0259,
+          "proba_podium": 0.1565,
+          "proba_top10": 0.364,
+          "proba_dnf": 0.155,
+          "expected_position": 18.27
+        },
+        {
+          "driver_id": "colapinto",
+          "name": "Franco Colapinto",
+          "grid": 18,
+          "proba_win": 0.0229,
+          "proba_podium": 0.132,
+          "proba_top10": 0.328,
+          "proba_dnf": 0.149,
+          "expected_position": 19.34
+        },
+        {
+          "driver_id": "alonso",
+          "name": "Fernando Alonso",
+          "grid": 19,
+          "proba_win": 0.0199,
+          "proba_podium": 0.1095,
+          "proba_top10": 0.292,
+          "proba_dnf": 0.143,
+          "expected_position": 20.0
+        },
+        {
+          "driver_id": "bottas",
+          "name": "Valtteri Bottas",
+          "grid": 20,
+          "proba_win": 0.0171,
+          "proba_podium": 0.089,
+          "proba_top10": 0.256,
+          "proba_dnf": 0.177,
+          "expected_position": 20.0
+        }
+      ],
+      "top_picks": {
+        "basic": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.8911
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.847
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8038
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7613
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7196
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6787
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6386
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.5992
+          },
+          {
+            "driver_id": "hulkenberg",
+            "score": 0.5607
+          },
+          {
+            "driver_id": "ocon",
+            "score": 0.523
+          }
+        ],
+        "hybrid": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.9551
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.9064
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.8578
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.8127
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.7666
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.7207
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.6726
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.6282
+          },
+          {
+            "driver_id": "hulkenberg",
+            "score": 0.5847
+          },
+          {
+            "driver_id": "ocon",
+            "score": 0.541
+          }
+        ],
+        "advanced": [
+          {
+            "driver_id": "max_verstappen",
+            "score": 0.8505
+          },
+          {
+            "driver_id": "norris",
+            "score": 0.8047
+          },
+          {
+            "driver_id": "leclerc",
+            "score": 0.7585
+          },
+          {
+            "driver_id": "piastri",
+            "score": 0.7178
+          },
+          {
+            "driver_id": "russell",
+            "score": 0.6749
+          },
+          {
+            "driver_id": "hamilton",
+            "score": 0.6316
+          },
+          {
+            "driver_id": "antonelli",
+            "score": 0.5839
+          },
+          {
+            "driver_id": "stroll",
+            "score": 0.5421
+          },
+          {
+            "driver_id": "hulkenberg",
+            "score": 0.5013
+          },
+          {
+            "driver_id": "ocon",
+            "score": 0.4595
+          }
+        ]
+      },
+      "dnf_risk": [
+        {
+          "driver_id": "bottas",
+          "proba_dnf": 0.177,
+          "rationale": "Météo humide → erreurs et aquaplaning; Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "bearman",
+          "proba_dnf": 0.167,
+          "rationale": "Météo humide → erreurs et aquaplaning; Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "bortoleto",
+          "proba_dnf": 0.161,
+          "rationale": "Météo humide → erreurs et aquaplaning; Pression rookie / équipe en courbe d'apprentissage"
+        },
+        {
+          "driver_id": "sainz",
+          "proba_dnf": 0.155,
+          "rationale": "Météo humide → erreurs et aquaplaning"
+        },
+        {
+          "driver_id": "colapinto",
+          "proba_dnf": 0.149,
+          "rationale": "Météo humide → erreurs et aquaplaning"
+        },
+        {
+          "driver_id": "albon",
+          "proba_dnf": 0.143,
+          "rationale": "Météo humide → erreurs et aquaplaning"
+        },
+        {
+          "driver_id": "alonso",
+          "proba_dnf": 0.143,
+          "rationale": "Météo humide → erreurs et aquaplaning; Fiabilité power unit historiquement plus exposée en course longue"
+        },
+        {
+          "driver_id": "ocon",
+          "proba_dnf": 0.13,
+          "rationale": "Météo humide → erreurs et aquaplaning"
+        }
+      ],
+      "sentiment": {
+        "headline": "Ferrari surclasse en intermédiaires; narratif média très positif pour Leclerc.",
+        "winner_narrative_focus": "max_verstappen",
+        "driver_sentiment_score": {
+          "max_verstappen": 0.811,
+          "norris": 0.788,
+          "leclerc": 0.765,
+          "piastri": 0.745,
+          "russell": 0.725,
+          "hamilton": 0.705,
+          "antonelli": 0.682,
+          "stroll": 0.663,
+          "hulkenberg": 0.646,
+          "ocon": 0.627,
+          "gasly": 0.613,
+          "hadjar": 0.602,
+          "lawson": 0.584,
+          "albon": 0.568,
+          "bearman": 0.551,
+          "bortoleto": 0.541,
+          "sainz": 0.532,
+          "colapinto": 0.523,
+          "alonso": 0.515,
+          "bottas": 0.5
+        },
+        "next_race_impact": "Ajustement à la marge des priors podium (+/- 0.02) selon exposition média et confiance équipe."
+      },
+      "summary": "[Favori modèle basic : max_verstappen] Résumé : pluie intermittente, SC virtuelle. Stratégie : timing inters. Surprise : Ferrari meilleure lecture météo. Déception : Gasly et Lawson hors cadre. Conseil : Miami = reset aéro; ré-équilibrer basic vs advanced. Événements notés : Pluie intermédiaire; SC virtuelle; DNF: gasly (aquaplaning), lawson (erreur pilote)."
+    }
+  ]
+}

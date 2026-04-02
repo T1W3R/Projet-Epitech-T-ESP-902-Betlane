@@ -1,3 +1,11 @@
+"""
+Fetch **Kaggle** (historique) → ``data/raw/*.csv``.
+
+Attention : ``run()`` avec la source Kaggle **réécrit tout** le dossier raw.
+Pour ajouter ou rafraîchir une saison récente sans toucher aux autres années,
+utiliser : ``python -m f1bets fetch --season <année>`` (voir ``fetch_season``).
+"""
+
 from pathlib import Path
 import pandas as pd
 import os
@@ -77,6 +85,49 @@ def normalize_results(df: pd.DataFrame) -> pd.DataFrame:
         if c not in out.columns:
             out[c] = pd.NA
     return out[REQUIRED_COLUMNS["results"]]
+
+
+def normalize_sprint_results(df: pd.DataFrame) -> pd.DataFrame:
+    """Aligne les sprints sur le schéma ``results`` + ``session_type``."""
+    if df.empty:
+        return pd.DataFrame(columns=REQUIRED_COLUMNS["sprint_results"])
+    w = df.copy()
+    w["year"] = w["season"]
+    w["driverId"] = w["driver_id"]
+    w["constructorId"] = w["constructor_id"]
+    if "rank" not in w.columns:
+        w["rank"] = pd.NA
+    base = normalize_results(w)
+    base["session_type"] = (
+        w["session_type"].astype(str)
+        if "session_type" in w.columns
+        else pd.Series(["sprint"] * len(base), dtype=str)
+    )
+    for c in REQUIRED_COLUMNS["sprint_results"]:
+        if c not in base.columns:
+            base[c] = pd.NA
+    return base[REQUIRED_COLUMNS["sprint_results"]]
+
+
+def normalize_sprint_qualifying(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return pd.DataFrame(columns=REQUIRED_COLUMNS["sprint_qualifying"])
+    out = pd.DataFrame()
+    out["season"] = df.get("season", pd.Series(dtype="Int64"))
+    out["round"] = df.get("round", pd.Series(dtype="Int64"))
+    out["driver_id"] = df.get("driver_id", pd.Series(dtype=str)).astype(str)
+    out["sq1"] = df.get("sq1", pd.Series(dtype=str))
+    out["sq2"] = df.get("sq2", pd.Series(dtype=str))
+    out["sq3"] = df.get("sq3", pd.Series(dtype=str))
+    out["sq_pos"] = df.get("sq_pos", pd.Series(dtype="Int64"))
+    out["session_type"] = df.get(
+        "session_type",
+        pd.Series(["sprint_qualifying"] * len(df), dtype=str),
+    )
+    for c in REQUIRED_COLUMNS["sprint_qualifying"]:
+        if c not in out.columns:
+            out[c] = pd.NA
+    return out[REQUIRED_COLUMNS["sprint_qualifying"]]
 
 
 def import_kaggle_formula1() -> None:
