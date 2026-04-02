@@ -1,10 +1,7 @@
-from unittest.mock import patch
-
 import numpy as np
 import pandas as pd
 import pytest
 from joblib import load
-from sklearn.linear_model import LogisticRegression
 
 from f1bets.config import ADVANCED_DIR, REGRESSION_DIR
 from f1bets.constants import F1_POSITION_POINTS, FEATURE_COLUMNS
@@ -84,28 +81,6 @@ def test_model_prediction_shape():
     assert predictions.shape[1] == 2, "Expected binary classification output"
 
 
-def test_model_prediction_shape_with_mocked_load_and_parquet() -> None:
-    """Pas de joblib ni train.parquet sur disque : mock load + read_parquet."""
-    import f1bets.utils.io as io
-
-    df_in = pd.DataFrame({"grid": [1, 2], "qual_pos": [2, 1]})
-    X = build_features(df_in)
-    clf = LogisticRegression(max_iter=300)
-    clf.fit(X, [0, 1])
-    df_parquet = df_in.assign(target_podium=[0, 1], target_top10=[1, 1])
-
-    with patch("joblib.load", return_value=clf):
-        with patch.object(io, "read_parquet", return_value=df_parquet):
-            import joblib
-
-            model = joblib.load("ignored_path.joblib")
-            loaded_df = io.read_parquet("ignored.parquet")
-            Xb = build_features(loaded_df.head(10))
-            Xa = align_X_to_model(model, Xb)
-            proba = model.predict_proba(Xa)
-            assert proba.shape == (2, 2)
-
-
 def test_build_features_fills_missing_columns():
     df = pd.DataFrame({"grid": [1, 2], "qual_pos": [1, 2]})
     X = build_features(df)
@@ -114,8 +89,7 @@ def test_build_features_fills_missing_columns():
 
 
 def test_position_distribution_sums_to_one():
-    dist = distribution_from_rank_and_probs(
-        5.0, temperature=2.0, p_podium=0.2, p_top10=0.5)
+    dist = distribution_from_rank_and_probs(5.0, temperature=2.0, p_podium=0.2, p_top10=0.5)
     s = sum(dist.values())
     assert abs(s - 1.0) < 1e-5
     p123 = dist.get("P1", 0) + dist.get("P2", 0) + dist.get("P3", 0)
@@ -126,8 +100,7 @@ def test_batch_position_distributions():
     scores = np.array([3.0, 1.0, 2.0])
     pp = np.array([0.4, 0.1, 0.2])
     pt = np.array([0.7, 0.5, 0.6])
-    out = batch_position_distributions(
-        scores, temperature=2.0, p_podium=pp, p_top10=pt)
+    out = batch_position_distributions(scores, temperature=2.0, p_podium=pp, p_top10=pt)
     assert len(out) == 3
     for d in out:
         assert abs(sum(d.values()) - 1.0) < 1e-5

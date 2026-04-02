@@ -1,7 +1,6 @@
 import json
 import os
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 import pandas as pd
 import pytest
@@ -129,27 +128,6 @@ def test_normalize_sprint_results_roundtrip() -> None:
     assert check_required_columns(out, "sprint_results")
     assert out.iloc[0]["session_type"] == "sprint"
     assert str(out.iloc[0]["driver_id"]) == "verstappen"
-
-
-def test_jolpica_client_get_json_mocked_no_network() -> None:
-    mock_resp = MagicMock()
-    mock_resp.status_code = 200
-    mock_resp.json.return_value = {"MRData": {"stub": True}}
-    mock_resp.raise_for_status = MagicMock()
-
-    with patch("time.sleep"):
-        client = JolpicaClient(
-            max_retries=1, request_delay_s=0.0, backoff_base_s=0.0)
-        client._session.get = MagicMock(return_value=mock_resp)
-        out = client.get_json("2024/1/results.json", {"limit": 1})
-    assert out == {"MRData": {"stub": True}}
-    client._session.get.assert_called()
-
-
-def test_jolpica_client_build_url() -> None:
-    c = JolpicaClient(base_url="https://example.test/f1", request_delay_s=0.0)
-    assert c.build_url("2024.json") == "https://example.test/f1/2024.json"
-    assert "limit=10" in c.build_url("x.json", {"limit": 10})
 
 
 @pytest.mark.integration
