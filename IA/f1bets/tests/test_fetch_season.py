@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from f1bets.data.fetch import normalize_sprint_results
 from f1bets.data.fetch_season import (
     _merge_circuits,
     _race_table_races,
@@ -12,6 +13,7 @@ from f1bets.data.fetch_season import (
     parse_qualifying_round,
     parse_results_round,
     schedule_to_races_circuits,
+    sprint_rounds_for_season,
 )
 from f1bets.data.jolpica_client import JolpicaClient
 from f1bets.data.schemas import assert_required_columns, check_required_columns
@@ -83,6 +85,49 @@ def test_strip_season_and_merge_circuits() -> None:
     )
     m = _merge_circuits(ex, new)
     assert len(m) == 2
+
+
+def test_sprint_rounds_for_season_detects_sprint_key() -> None:
+    class _Fake:
+        def get_json(self, path: str, params: dict | None = None) -> dict:
+            assert path == "2026.json"
+            return {
+                "MRData": {
+                    "RaceTable": {
+                        "Races": [
+                            {"round": "1", "Sprint": {"date": "2026-03-01"}},
+                            {"round": "2"},
+                            {"round": "5", "Sprint": {"date": "2026-05-01"}},
+                        ]
+                    }
+                }
+            }
+
+    rnds = sprint_rounds_for_season(_Fake(), 2026)
+    assert rnds == [1, 5]
+
+
+def test_normalize_sprint_results_roundtrip() -> None:
+    raw = pd.DataFrame(
+        [
+            {
+                "driver_id": "verstappen",
+                "constructor_id": "red_bull",
+                "grid": "1",
+                "position": "1",
+                "points": "8",
+                "status": "Finished",
+                "rank": "1",
+                "season": 2023,
+                "round": 4,
+                "session_type": "sprint",
+            }
+        ]
+    )
+    out = normalize_sprint_results(raw)
+    assert check_required_columns(out, "sprint_results")
+    assert out.iloc[0]["session_type"] == "sprint"
+    assert str(out.iloc[0]["driver_id"]) == "verstappen"
 
 
 @pytest.mark.integration
