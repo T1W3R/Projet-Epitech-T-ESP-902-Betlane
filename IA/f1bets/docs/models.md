@@ -322,3 +322,13 @@ proba = model.predict_proba(X)[:, 1]
 - Utiliser SHAP sur RandomForest
 - Analyser les courbes de calibration
 - Visualiser les résidus (régression)
+
+## Déploiement production (API)
+
+En production, l’API ne charge **pas** les baselines `models/baselines/` pour `/predict` : elle privilégie **`models/advanced/<cible>/stacking/stack_cal.joblib`**, puis **`lgbm/lgbm_cal.joblib`** (voir `load_app_resources` dans `f1bets.api.dependencies`).
+
+- **Artefacts** : placer les `.joblib` calibrés sous `models/advanced/` et vérifier avec `python scripts/verify_prod_models.py`.
+- **Données** : `data/processed/train.parquet` doit accompagner le déploiement (ou volume monté).
+- **Santé** : `GET /health/ready` expose l’état de chargement (503 si prédictions indisponibles).
+
+Guide détaillé : [deployment.md](deployment.md).

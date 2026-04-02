@@ -146,6 +146,8 @@ incidents["dnf_bool"] = dnf.fillna(False)
 **Entrées** : `merged_enriched.parquet`
 **Sorties** : `train.parquet` dans `data/processed/`
 
+**Mise à jour en cours de saison (API prod)** : régénérer `train.parquet` après nouveaux résultats avec `python -m f1bets fetch --season <ANNÉE> --through train` ou `./scripts/regenerate_processed_train.sh <ANNÉE>`, puis ré-entraîner et redéployer les `.joblib`. Détails : [deployment.md](deployment.md).
+
 **Features calculées** :
 
 - `driver_form_3` : moyenne points sur 3 dernières courses
