@@ -183,6 +183,7 @@ class SuggestNarrativeRequest(BaseModel):
     driver_name: str
     season: int
     round: int
+    entries: list[FutureEntry] | None = None
     proba_podium: float | None = None
     proba_top10: float | None = None
 
@@ -192,6 +193,12 @@ class SuggestNarrativeResponse(BaseModel):
     commentary: str
     sentiment_score: float
     sentiment_label: str
+    driver_id: str | None = None
+    ml_proba_podium: float | None = None
+    ml_proba_top10: float | None = None
+    ml_predicted_rank: int | None = None
+    feature_source: str | None = None
+    ml_models_note: str | None = None
 
 
 class RecommendationScores(BaseModel):
