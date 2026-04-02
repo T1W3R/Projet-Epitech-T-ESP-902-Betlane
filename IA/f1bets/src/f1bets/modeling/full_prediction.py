@@ -11,6 +11,8 @@ import numpy as np
 import pandas as pd
 from joblib import load
 
+from pathlib import Path
+
 from f1bets.config import RANKING_DIR
 from f1bets.modeling.common import align_X_to_model
 from f1bets.modeling.evaluate import compute_shap_local
@@ -110,7 +112,8 @@ def compute_win_probability_vector(
         except Exception:
             pass
     p1 = np.array(
-        [float(d.get("P1", 0.0)) for d in pos_dist_list] if pos_dist_list else [],
+        [float(d.get("P1", 0.0))
+         for d in pos_dist_list] if pos_dist_list else [],
         dtype=float,
     )
     if p1.size != n:
@@ -243,7 +246,8 @@ def build_full_prediction_bundle(
     hybrid_df = compute_hybrid_scores(
         sub, p_podium, p_top10, p_dnf=p_dnf, sentiment_scores=sent_arr
     )
-    adv_df = compute_advanced_ev_scores(sub, pos_dist_list, p_dnf, lambda_risk=0.5)
+    adv_df = compute_advanced_ev_scores(
+        sub, pos_dist_list, p_dnf, lambda_risk=0.5)
 
     drivers: list[dict[str, Any]] = []
     driver_ids = sub["driver_id"].astype(str).to_numpy()
@@ -261,7 +265,8 @@ def build_full_prediction_bundle(
         if sentiment_by_driver:
             inf = sentiment_by_driver.get(did, {})
             sent_i = float(
-                inf.get("sentiment_score_normalized", inf.get("weighted_sentiment", 0.0))
+                inf.get("sentiment_score_normalized",
+                        inf.get("weighted_sentiment", 0.0))
             )
             mom = inf.get("momentum")
 
@@ -301,8 +306,8 @@ def build_full_prediction_bundle(
     }
 
 
-def load_ranker_bundle() -> dict[str, Any] | None:
-    path = RANKING_DIR / "lgbm_ranker.joblib"
-    if not path.exists():
+def load_ranker_bundle(path: Path | None = None) -> dict[str, Any] | None:
+    p = path if path is not None else RANKING_DIR / "lgbm_ranker.joblib"
+    if not p.exists():
         return None
-    return load(path)
+    return load(p)
