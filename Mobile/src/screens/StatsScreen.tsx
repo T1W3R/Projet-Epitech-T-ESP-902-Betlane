@@ -4,7 +4,6 @@ import {
   StyleSheet,
   View,
   Text,
-  Pressable,
   RefreshControl,
 } from "react-native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
@@ -21,36 +20,33 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { Ionicons } from "@expo/vector-icons";
-import { mockTeams, teamMembers } from "../../src/data/mockData";
+import { getPersonalStats } from "../services/personalStaatsService";
+import { PersonalStats } from "../types/stats";
 
 const StatsScreen = () => {
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const [refreshing, setRefreshing] = React.useState(false);
+  const [stats, setStats] = React.useState<PersonalStats | null>(null);
+
+  const loadStats = React.useCallback(async () => {
+    const data = await getPersonalStats();
+    setStats(data);
+  }, []);
+
+  React.useEffect(() => {
+    loadStats();
+  }, [loadStats]);
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
-    // Simuler un délai de rafraîchissement (les données sont mockées)
-    await new Promise((r) => setTimeout(r, 500));
+    await loadStats();
     setRefreshing(false);
-  }, []);
+  }, [loadStats]);
 
-  const currentUserId = "user1";
-  const currentUserTeamId = "red_bull";
-  const userData = teamMembers[currentUserTeamId]?.find(
-    (m) => m.id === currentUserId,
-  ) || {
-    username: "hbrs_",
-    identifier: "BAR",
-    todayPoints: 0,
-    weekPoints: 53,
-    monthPoints: 180,
-  };
-  const currentTeam = mockTeams.find((t) => t.id === currentUserTeamId);
-
-  const totalBets = 28;
-  const wonBets = 19;
-  const winRate = Math.round((wonBets / totalBets) * 100);
-  const currentStreak = 4;
+  const winRate =
+    stats && stats.totalBets > 0
+      ? Math.round((stats.wonBets / stats.totalBets) * 100)
+      : 0;
 
   return (
     <View style={styles.container}>
@@ -63,10 +59,7 @@ const StatsScreen = () => {
       />
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: 12 },
-        ]}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: 12 }]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -82,17 +75,19 @@ const StatsScreen = () => {
         <View style={styles.content}>
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Mes performances</Text>
+
             <View style={styles.statCard}>
               <View style={styles.statRow}>
                 <Ionicons name="trophy" size={24} color={Color.colorGold} />
                 <View style={styles.statInfo}>
                   <Text style={styles.statLabel}>Paris gagnés</Text>
                   <Text style={styles.statValue}>
-                    {wonBets} / {totalBets}
+                    {stats?.wonBets ?? 0} / {stats?.totalBets ?? 0}
                   </Text>
                 </View>
               </View>
             </View>
+
             <View style={styles.statCard}>
               <View style={styles.statRow}>
                 <Ionicons
@@ -106,13 +101,14 @@ const StatsScreen = () => {
                 </View>
               </View>
             </View>
+
             <View style={styles.statCard}>
               <View style={styles.statRow}>
                 <Ionicons name="flame" size={24} color={Color.colorGold} />
                 <View style={styles.statInfo}>
                   <Text style={styles.statLabel}>Série en cours</Text>
                   <Text style={styles.statValue}>
-                    {currentStreak} victoires
+                    {stats?.currentStreak ?? 0} victoires
                   </Text>
                 </View>
               </View>
@@ -121,35 +117,38 @@ const StatsScreen = () => {
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Mes points</Text>
+
             <View style={styles.statCard}>
               <View style={styles.statRow}>
                 <Ionicons name="star" size={24} color={Color.colorGold} />
                 <View style={styles.statInfo}>
                   <Text style={styles.statLabel}>Cette semaine</Text>
                   <Text style={styles.statValue}>
-                    +{userData.weekPoints} points
+                    +{stats?.weekPoints ?? 0} points
                   </Text>
                 </View>
               </View>
             </View>
+
             <View style={styles.statCard}>
               <View style={styles.statRow}>
                 <Ionicons name="calendar" size={24} color={Color.colorGold} />
                 <View style={styles.statInfo}>
                   <Text style={styles.statLabel}>Ce mois</Text>
                   <Text style={styles.statValue}>
-                    +{userData.monthPoints} points
+                    +{stats?.monthPoints ?? 0} points
                   </Text>
                 </View>
               </View>
             </View>
+
             <View style={styles.statCard}>
               <View style={styles.statRow}>
                 <Ionicons name="podium" size={24} color={Color.colorGold} />
                 <View style={styles.statInfo}>
                   <Text style={styles.statLabel}>Total saison</Text>
                   <Text style={styles.statValue}>
-                    +{userData.monthPoints * 2} points
+                    +{stats?.seasonPoints ?? 0} points
                   </Text>
                 </View>
               </View>
@@ -158,31 +157,34 @@ const StatsScreen = () => {
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Mon écurie</Text>
+
             <View style={styles.statCard}>
               <View style={styles.statRow}>
                 <View
                   style={[
                     styles.teamBadge,
                     {
-                      backgroundColor: currentTeam?.color || Color.colorGray400,
+                      backgroundColor:
+                        stats?.teamColor || Color.colorGray400,
                     },
                   ]}
                 />
                 <View style={styles.statInfo}>
                   <Text style={styles.statLabel}>Nom de l'écurie</Text>
                   <Text style={styles.statValue}>
-                    {currentTeam?.name || "Aucune écurie"}
+                    {stats?.teamName || "Aucune écurie"}
                   </Text>
                 </View>
               </View>
             </View>
+
             <View style={styles.statCard}>
               <View style={styles.statRow}>
                 <Ionicons name="people" size={24} color={Color.colorGold} />
                 <View style={styles.statInfo}>
                   <Text style={styles.statLabel}>Membres de l'écurie</Text>
                   <Text style={styles.statValue}>
-                    {currentTeam?.members || 0} membres
+                    {stats?.teamMembersCount ?? 0} membres
                   </Text>
                 </View>
               </View>
@@ -190,7 +192,9 @@ const StatsScreen = () => {
           </View>
         </View>
       </ScrollView>
+
       <CustomRefreshLoader refreshing={refreshing} />
+
       <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={2} />
       </View>
