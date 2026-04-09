@@ -2,7 +2,6 @@ import * as React from "react";
 import { StyleSheet, View, Text, Animated } from "react-native";
 import { Image } from "expo-image";
 import {
-  Color,
   Border,
   Width,
   Padding,
@@ -12,6 +11,7 @@ import {
   LetterSpacing,
   Gap,
 } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 import { Race } from "../../src/data/mockData";
 import type { RaceStage } from "../../src/data/mockData";
 import StageDropdown from "./StageDropdown";
@@ -104,6 +104,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
   totalLaps,
   circuitInfo,
 }) => {
+  const { colors } = useTheme();
   const pulseAnim = React.useRef(new Animated.Value(1)).current;
   React.useEffect(() => {
     if (race.status !== "live") return;
@@ -174,7 +175,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
 
   return (
     <View style={styles.frameParent}>
-      <View style={[styles.rectangleParent, styles.frameChildLayout]}>
+      <View style={[styles.rectangleParent, styles.frameChildLayout, { backgroundColor: colors.colorGray200 }]}>
         <View style={[styles.frameChild, styles.frameChildLayout]} />
         <View style={styles.imageRaceContainer}>
           <Image
@@ -192,7 +193,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
               stageLabels={stageLabels}
             />
           ) : (
-            <Text style={[styles.race, styles.raceFlexBox]}>COURSE</Text>
+            <Text style={[styles.race, styles.raceFlexBox, { color: colors.colorWhite }]}>COURSE</Text>
           )}
           {race.status === "live" && (
             <View style={styles.liveBadge}>
@@ -202,9 +203,9 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
           )}
         </View>
       </View>
-      <View style={[styles.courseDetails, styles.courseLayout]}>
+      <View style={[styles.courseDetails, styles.courseLayout, { backgroundColor: colors.colorGray400 }]}>
         <View style={[styles.courseDetailsChild, styles.courseLayout]} />
-        <Text style={[styles.km, styles.lapsFlexBox, styles.boldText]}>
+        <Text style={[styles.km, styles.lapsFlexBox, styles.boldText, { color: colors.colorWhite }]}>
           {hasDistanceInfo ? `${displayDistance.toFixed(1)}KM` : "—"}
         </Text>
         <View style={styles.infosCourse}>
@@ -221,7 +222,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
                   No. of laps
                 </Text>
               </View>
-              <Text style={[styles.lapsValue, styles.km2Typo]}>
+              <Text style={[styles.lapsValue, styles.km2Typo, { color: colors.colorWhite }]}>
                 {hasDistanceInfo ? displayLaps : "—"}
               </Text>
             </View>
@@ -236,7 +237,7 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
                 {isSprintStage ? "Sprint distance" : "Race distance"}
               </Text>
             </View>
-            <Text style={[styles.km2, styles.km2Layout]}>
+            <Text style={[styles.km2, styles.km2Layout, { color: colors.colorWhite }]}>
               {hasDistanceInfo ? `${lapDistance.toFixed(3)} km` : "—"}
             </Text>
           </View>
@@ -247,14 +248,14 @@ const RaceInfoCard: React.FC<RaceInfoCardProps> = ({
           />
         </View>
         <View style={styles.countryParent}>
-          <Text style={[styles.country, styles.lapsFlexBox, styles.boldText]}>
+          <Text style={[styles.country, styles.lapsFlexBox, styles.boldText, { color: colors.colorWhite }]}>
             {displayCountry}
           </Text>
           <View style={styles.locationIndicator}>
             <Text style={styles.flagEmoji}>{countryFlag}</Text>
           </View>
         </View>
-        <Text style={[styles.circuitName, styles.raceFlexBox]}>
+        <Text style={[styles.circuitName, styles.raceFlexBox, { color: colors.colorWhite }]}>
           {displayCircuit}
         </Text>
       </View>
@@ -267,7 +268,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.ntfGrantBold,
   },
   frameChildLayout: {
-    backgroundColor: Color.colorGray200,
     alignItems: "center",
     borderTopRightRadius: Border.br_20,
     borderTopLeftRadius: Border.br_20,
@@ -276,10 +276,8 @@ const styles = StyleSheet.create({
   },
   raceFlexBox: {
     textAlign: "left",
-    color: Color.colorWhite,
   },
   courseLayout: {
-    backgroundColor: Color.colorGray400,
     borderBottomLeftRadius: Border.br_20,
     borderBottomRightRadius: Border.br_20,
     height: 150,
@@ -287,7 +285,6 @@ const styles = StyleSheet.create({
   },
   lapsFlexBox: {
     textAlign: "left",
-    color: Color.colorWhite,
   },
   containerSpaceBlock: {
     paddingBottom: Padding.padding_0,
@@ -309,7 +306,6 @@ const styles = StyleSheet.create({
   km2Layout: {
     width: 102,
     textAlign: "left",
-    color: Color.colorWhite,
   },
   frameParent: {
     height: 204,
@@ -390,14 +386,12 @@ const styles = StyleSheet.create({
   },
   noOfLaps: {
     textAlign: "left",
-    color: Color.colorWhite,
     width: 70,
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.ntfGrant,
   },
   lapsValue: {
     textAlign: "left",
-    color: Color.colorWhite,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
     fontFamily: FontFamily.ntfGrant,
@@ -430,7 +424,6 @@ const styles = StyleSheet.create({
     top: -45,
     position: "absolute",
     zIndex: 2,
-    color: Color.colorWhite,
   },
   countryParent: {
     width: 170,
@@ -476,13 +469,13 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: Color.colorWhite,
+    backgroundColor: "#ffffff",
     opacity: 0.95,
   },
   liveText: {
     fontSize: 10,
     fontFamily: FontFamily.interBold,
-    color: Color.colorWhite,
+    color: "#ffffff",
     letterSpacing: 0.5,
   },
 });

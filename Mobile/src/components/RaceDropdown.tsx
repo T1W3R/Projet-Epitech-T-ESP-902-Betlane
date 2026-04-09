@@ -9,12 +9,12 @@ import {
   Modal,
 } from "react-native";
 import {
-  Color,
   FontFamily,
   FontSize,
   Padding,
   Border,
 } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 import { useHeaderHeight } from "../utils/responsive";
 import { Race, EMULATOR_TEST_RACE_ID } from "../../src/data/mockData";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
@@ -34,6 +34,7 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
   onRaceSelect,
   liveRace,
 }) => {
+  const { colors } = useTheme();
   const { allRaces } = useF1SeasonData();
   const racesList = React.useMemo(() => {
     if (!liveRace) return allRaces;
@@ -162,19 +163,20 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
     <Pressable
       style={[
         styles.raceItem,
-        selectedRace.id === item.id && styles.selectedRaceItem,
+        { borderBottomColor: colors.colorGray400 },
+        selectedRace.id === item.id && { backgroundColor: colors.colorGray200 },
       ]}
       onPress={() => selectRace(item)}
     >
       <Text
         style={[
-          styles.raceItemText,
-          selectedRace.id === item.id && styles.selectedRaceItemText,
+          { fontSize: FontSize.fs_17, fontFamily: FontFamily.ntfGrantBold, alignSelf: "center", textAlign: "center", color: colors.colorWhite },
+          selectedRace.id === item.id && { color: colors.colorGold },
         ]}
       >
         {item.name}
       </Text>
-      <Text style={styles.raceItemCountry}>{item.country}</Text>
+      <Text style={{ fontSize: FontSize.fs_14, fontFamily: FontFamily.ntfGrant, color: colors.colorWhite, opacity: 0.7, marginTop: 2 }}>{item.country}</Text>
     </Pressable>
   );
 
@@ -188,9 +190,9 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
                 transform: [{ rotate: rotateInterpolate }],
               }}
             >
-              <ChevronDown size={24} color={Color.colorWhite} />
+              <ChevronDown size={24} color={colors.colorWhite} />
             </Animated.View>
-            <Text style={styles.dropdownText}>{selectedRace.name}</Text>
+            <Text style={[{ fontSize: FontSize.fs_20, fontFamily: FontFamily.ntfGrantBold, color: colors.colorWhite, fontWeight: "600" }]}>{selectedRace.name}</Text>
           </View>
         </Pressable>
       </View>
@@ -209,7 +211,17 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
             <Animated.View
               ref={dropdownRef}
               style={[
-                styles.dropdownList,
+                {
+                  backgroundColor: colors.colorGray200,
+                  borderRadius: Border.br_6,
+                  width: 300,
+                  maxHeight: MAX_HEIGHT,
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 4,
+                  elevation: 8,
+                },
                 {
                   opacity: opacity,
                   overflow: "hidden",
@@ -248,17 +260,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  dropdownText: {
-    fontSize: FontSize.fs_20,
-    fontFamily: FontFamily.ntfGrantBold,
-    color: Color.colorWhite,
-    fontWeight: "600",
-  },
-  dropdownArrow: {
-    fontSize: FontSize.fs_12,
-    color: Color.colorWhite,
-    opacity: 0.7,
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.5)",
@@ -269,20 +270,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     width: "100%",
   },
-  dropdownList: {
-    backgroundColor: Color.colorGray200,
-    borderRadius: Border.br_6,
-    width: 300,
-    maxHeight: MAX_HEIGHT,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 8,
-  },
   flatList: {
     padding: Padding.padding_8,
   },
@@ -290,28 +277,7 @@ const styles = StyleSheet.create({
     paddingVertical: Padding.padding_12,
     paddingHorizontal: Padding.padding_16,
     borderBottomWidth: 1,
-    borderBottomColor: Color.colorGray400,
     alignItems: "center",
-  },
-  selectedRaceItem: {
-    backgroundColor: Color.colorGray200,
-  },
-  raceItemText: {
-    fontSize: FontSize.fs_17,
-    color: Color.colorWhite,
-    fontFamily: FontFamily.ntfGrantBold,
-    alignSelf: "center",
-    textAlign: "center",
-  },
-  selectedRaceItemText: {
-    color: Color.colorGold,
-  },
-  raceItemCountry: {
-    fontSize: FontSize.fs_14,
-    fontFamily: FontFamily.ntfGrant,
-    color: Color.colorWhite,
-    opacity: 0.7,
-    marginTop: 2,
   },
 });
 

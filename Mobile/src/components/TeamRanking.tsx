@@ -16,7 +16,6 @@ import DraggableFlatList, {
   RenderItemParams,
 } from "react-native-draggable-flatlist";
 import {
-  Color,
   FontFamily,
   FontSize,
   Width,
@@ -24,6 +23,7 @@ import {
   Padding,
   Border,
 } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 import { Ionicons } from "@expo/vector-icons";
 import {
   QualifyingDriver,
@@ -189,6 +189,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   teamId,
   teams: teamsProp,
 }) => {
+  const { colors } = useTheme();
   const [selectedCategory, setSelectedCategory] =
     React.useState<string>("race");
   const [selectedBet, setSelectedBet] = React.useState<string>("gp-winner");
@@ -212,6 +213,159 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     new Set(),
   );
   const [rankingLoading, setRankingLoading] = React.useState(true);
+
+  const dynamicStyles = React.useMemo(() => ({
+    container: {
+      backgroundColor: colors.colorGray100,
+    },
+    title: {
+      color: colors.colorWhite,
+    },
+    subtitle: {
+      color: colors.colorGray500,
+    },
+    categorySelector: {
+      backgroundColor: colors.colorGray200,
+      borderColor: colors.colorGray400,
+    },
+    categorySelectorActive: {
+      backgroundColor: colors.colorGray300,
+      borderColor: colors.colorGold,
+      shadowColor: colors.colorGold,
+    },
+    categorySelectorText: {
+      color: colors.colorGray500,
+    },
+    categorySelectorTextActive: {
+      color: colors.colorGold,
+    },
+    betSelector: {
+      backgroundColor: colors.colorGray200,
+      borderColor: colors.colorGray400,
+    },
+    betSelectorActive: {
+      backgroundColor: colors.colorGray300,
+      borderColor: colors.colorGold,
+    },
+    betSelectorText: {
+      color: colors.colorGray500,
+    },
+    betSelectorTextActive: {
+      color: colors.colorGold,
+    },
+    savedIndicator: {
+      backgroundColor: colors.colorGray100,
+    },
+    saveButton: {
+      backgroundColor: colors.colorGold,
+    },
+    saveButtonText: {
+      color: colors.colorGray100,
+    },
+    marketChip: {
+      backgroundColor: colors.colorGray200,
+      borderColor: colors.colorGray400,
+    },
+    marketChipActive: {
+      backgroundColor: colors.colorGray300,
+      borderColor: colors.colorGold,
+    },
+    marketChipText: {
+      color: colors.colorGray500,
+    },
+    marketChipTextActive: {
+      color: colors.colorGold,
+    },
+    counterText: {
+      color: colors.colorGray500,
+    },
+    placeBetButton: {
+      backgroundColor: colors.colorGold,
+    },
+    placeBetButtonText: {
+      color: colors.colorGray100,
+    },
+    driverRow: {
+      backgroundColor: colors.colorGray200,
+      borderColor: colors.colorGray400,
+    },
+    driverRowDragging: {
+      backgroundColor: colors.colorGray300,
+    },
+    driverRowSelected: {
+      backgroundColor: colors.colorGray300,
+      borderColor: colors.colorGold,
+    },
+    positionContainer: {
+      backgroundColor: colors.colorGray400,
+    },
+    positionText: {
+      color: colors.colorWhite,
+    },
+    sessionBadge: {
+      backgroundColor: colors.colorGray400,
+    },
+    sessionText: {
+      color: colors.colorWhite,
+    },
+    driverName: {
+      color: colors.colorWhite,
+    },
+    teamName: {
+      color: colors.colorGray500,
+    },
+    oddsText: {
+      color: colors.colorGold,
+    },
+    loadingText: {
+      color: colors.colorGray500,
+    },
+    closedBetsFullText: {
+      color: colors.colorGray500,
+    },
+    closedBetsFullSubtext: {
+      color: colors.colorGray500,
+    },
+    emptyStateText: {
+      color: colors.colorGray500,
+    },
+    sectionTitle: {
+      color: colors.colorWhite,
+    },
+    sectionHint: {
+      color: colors.colorGray500,
+    },
+    selectButton: {
+      backgroundColor: colors.colorGold,
+    },
+    selectButtonText: {
+      color: colors.colorGray100,
+    },
+    emptySelectionText: {
+      color: colors.colorGray500,
+    },
+    modalContent: {
+      backgroundColor: colors.colorGray300,
+    },
+    modalHeader: {
+      borderBottomColor: colors.colorGray400,
+    },
+    modalTitle: {
+      color: colors.colorWhite,
+    },
+    modalCount: {
+      color: colors.colorGold,
+    },
+    confirmButton: {
+      backgroundColor: colors.colorGold,
+    },
+    confirmButtonDisabled: {
+      backgroundColor: colors.colorGray400,
+    },
+    confirmButtonText: {
+      color: colors.colorGray100,
+    },
+  }), [colors]);
 
   const getCurrentBetKey = () => {
     return `${selectedCategory}-${selectedBet}-${nextStage ?? "race"}`;
@@ -628,20 +782,21 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         <Pressable
           style={[
             styles.driverRow,
-            styles.driverRowSelected,
-            isActive && styles.driverRowDragging,
+            dynamicStyles.driverRow,
+            dynamicStyles.driverRowSelected,
+            isActive && dynamicStyles.driverRowDragging,
           ]}
           onLongPress={drag}
           delayLongPress={100}
           disabled={isActive}
         >
           <View style={styles.driverContent}>
-            <View style={styles.positionContainer}>
-              <Text style={styles.positionText}>
+            <View style={[styles.positionContainer, dynamicStyles.positionContainer]}>
+              <Text style={[styles.positionText, dynamicStyles.positionText]}>
                 {index < 3 ? ["🥇", "🥈", "🥉"][index] : index + 1}
               </Text>
             </View>
-            <View style={styles.sessionBadge}>
+            <View style={[styles.sessionBadge, dynamicStyles.sessionBadge]}>
               {teamLogoSource ? (
                 <Image
                   style={styles.teamLogo}
@@ -649,15 +804,15 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   source={teamLogoSource}
                 />
               ) : (
-                <Text style={styles.sessionText}>{item.teamName}</Text>
+                <Text style={[styles.sessionText, dynamicStyles.sessionText]}>{item.teamName}</Text>
               )}
             </View>
             <Text style={styles.flagEmoji}>{getCountryFlag(item.country)}</Text>
             <View style={styles.driverInfo}>
-              <Text style={styles.driverName}>{item.fullName}</Text>
-              <Text style={styles.teamName}>{item.teamName}</Text>
+              <Text style={[styles.driverName, dynamicStyles.driverName]}>{item.fullName}</Text>
+              <Text style={[styles.teamName, dynamicStyles.teamName]}>{item.teamName}</Text>
               {oddsByDriver[item.id] !== undefined && (
-                <Text style={styles.oddsText}>{`@ ${Number(
+                <Text style={[styles.oddsText, dynamicStyles.oddsText]}>{`@ ${Number(
                   oddsByDriver[item.id],
                 ).toFixed(2)}`}</Text>
               )}
@@ -667,7 +822,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             <Ionicons
               name="reorder-three-outline"
               size={24}
-              color={Color.colorGray500}
+              color={colors.colorGray500}
             />
           </View>
         </Pressable>
@@ -686,14 +841,14 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     return (
       <ScaleDecorator>
         <Pressable
-          style={[styles.driverRow, isActive && styles.driverRowDragging]}
+          style={[styles.driverRow, dynamicStyles.driverRow, isActive && dynamicStyles.driverRowDragging]}
           onLongPress={drag}
           delayLongPress={100}
           disabled={isActive}
         >
           <View style={styles.driverContent}>
-            <View style={styles.positionContainer}>
-              <Text style={styles.positionText}>
+            <View style={[styles.positionContainer, dynamicStyles.positionContainer]}>
+              <Text style={[styles.positionText, dynamicStyles.positionText]}>
                 {index < 3 ? ["🥇", "🥈", "🥉"][index] : index + 1}
               </Text>
             </View>
@@ -703,13 +858,13 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   styles.teamColorBadge,
                   {
                     backgroundColor:
-                      (item as any).teamColor || Color.colorGray400,
+                      (item as any).teamColor || colors.colorGray400,
                   },
                 ]}
               />
             ) : (
               <>
-                <View style={styles.sessionBadge}>
+                <View style={[styles.sessionBadge, dynamicStyles.sessionBadge]}>
                   {teamLogoSource ? (
                     <Image
                       style={styles.teamLogo}
@@ -717,7 +872,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                       source={teamLogoSource}
                     />
                   ) : (
-                    <Text style={styles.sessionText}>{item.teamName}</Text>
+                    <Text style={[styles.sessionText, dynamicStyles.sessionText]}>{item.teamName}</Text>
                   )}
                 </View>
                 <Text style={styles.flagEmoji}>
@@ -726,15 +881,15 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               </>
             )}
             <View style={styles.driverInfo}>
-              <Text style={styles.driverName}>
+              <Text style={[styles.driverName, dynamicStyles.driverName]}>
                 {currentBet?.showTeams ? item.teamName : item.fullName}
               </Text>
               {!currentBet?.showTeams && (
-                <Text style={styles.teamName}>{item.teamName}</Text>
+                <Text style={[styles.teamName, dynamicStyles.teamName]}>{item.teamName}</Text>
               )}
               {!currentBet?.showTeams &&
                 oddsByDriver[item.id] !== undefined && (
-                  <Text style={styles.oddsText}>{`@ ${Number(
+                  <Text style={[styles.oddsText, dynamicStyles.oddsText]}>{`@ ${Number(
                     oddsByDriver[item.id],
                   ).toFixed(2)}`}</Text>
                 )}
@@ -744,7 +899,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             <Ionicons
               name="reorder-three-outline"
               size={24}
-              color={Color.colorGray500}
+              color={colors.colorGray500}
             />
           </View>
         </Pressable>
@@ -753,10 +908,10 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   };
 
   return (
-    <GestureHandlerRootView style={styles.container}>
+    <GestureHandlerRootView style={[styles.container, dynamicStyles.container]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Classement : {nextRace.name}</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, dynamicStyles.title]}>Classement : {nextRace.name}</Text>
+        <Text style={[styles.subtitle, dynamicStyles.subtitle]}>
           {nextStage
             ? `Pari sur la prochaine étape : ${STAGE_LABELS[nextStage]}`
             : "Plus de paris disponibles pour ce weekend"}
@@ -769,15 +924,17 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             <Pressable
               style={[
                 styles.marketChip,
-                marketTypeOverride === "winner" && styles.marketChipActive,
+                dynamicStyles.marketChip,
+                marketTypeOverride === "winner" && dynamicStyles.marketChipActive,
               ]}
               onPress={() => setMarketTypeOverride("winner")}
             >
               <Text
                 style={[
                   styles.marketChipText,
+                  dynamicStyles.marketChipText,
                   marketTypeOverride === "winner" &&
-                    styles.marketChipTextActive,
+                    dynamicStyles.marketChipTextActive,
                 ]}
               >
                 Vainqueur
@@ -786,15 +943,17 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             <Pressable
               style={[
                 styles.marketChip,
-                marketTypeOverride === "podium" && styles.marketChipActive,
+                dynamicStyles.marketChip,
+                marketTypeOverride === "podium" && dynamicStyles.marketChipActive,
               ]}
               onPress={() => setMarketTypeOverride("podium")}
             >
               <Text
                 style={[
                   styles.marketChipText,
+                  dynamicStyles.marketChipText,
                   marketTypeOverride === "podium" &&
-                    styles.marketChipTextActive,
+                    dynamicStyles.marketChipTextActive,
                 ]}
               >
                 Top 3
@@ -803,14 +962,16 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             <Pressable
               style={[
                 styles.marketChip,
-                marketTypeOverride === "top10" && styles.marketChipActive,
+                dynamicStyles.marketChip,
+                marketTypeOverride === "top10" && dynamicStyles.marketChipActive,
               ]}
               onPress={() => setMarketTypeOverride("top10")}
             >
               <Text
                 style={[
                   styles.marketChipText,
-                  marketTypeOverride === "top10" && styles.marketChipTextActive,
+                  dynamicStyles.marketChipText,
+                  marketTypeOverride === "top10" && dynamicStyles.marketChipTextActive,
                 ]}
               >
                 Top 10
@@ -819,7 +980,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
           </View>
           {currentBet?.maxItems ? (
             <View style={styles.counterRow}>
-              <Text style={styles.counterText}>
+              <Text style={[styles.counterText, dynamicStyles.counterText]}>
                 {`Sélectionnés: ${Math.min(
                   rankedDrivers.length,
                   currentBet.maxItems,
@@ -827,7 +988,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               </Text>
               {isMultipleSelection && (
                 <Text
-                  style={[styles.counterText, { fontSize: 11, opacity: 0.8 }]}
+                  style={[styles.counterText, dynamicStyles.counterText, { fontSize: 11, opacity: 0.8 }]}
                 >
                   Glisse pour classer
                 </Text>
@@ -838,18 +999,18 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
       )}
       {!canBet && currentCategory?.id === "race" ? (
         <View style={styles.closedBetsFull}>
-          <Ionicons name="lock-closed" size={48} color={Color.colorGray500} />
-          <Text style={styles.closedBetsFullText}>
+          <Ionicons name="lock-closed" size={48} color={colors.colorGray500} />
+          <Text style={[styles.closedBetsFullText, dynamicStyles.closedBetsFullText]}>
             Les paris sont fermés pour ce weekend
           </Text>
-          <Text style={styles.closedBetsFullSubtext}>
+          <Text style={[styles.closedBetsFullSubtext, dynamicStyles.closedBetsFullSubtext]}>
             Reviens pour parier sur le prochain Grand Prix
           </Text>
         </View>
       ) : rankingLoading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Color.colorGold} />
-          <Text style={styles.loadingText}>Chargement du classement...</Text>
+          <ActivityIndicator size="large" color={colors.colorGold} />
+          <Text style={[styles.loadingText, dynamicStyles.loadingText]}>Chargement du classement...</Text>
         </View>
       ) : displayItems.length > 0 || isMultipleSelection ? (
         isSingleSelection ? (
@@ -873,7 +1034,8 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   key={item.id}
                   style={[
                     styles.driverRow,
-                    isSelected && styles.driverRowSelected,
+                    dynamicStyles.driverRow,
+                    isSelected && dynamicStyles.driverRowSelected,
                   ]}
                   onPress={() => handleDriverSelect(item.id)}
                 >
@@ -882,7 +1044,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                       number={driverNum}
                       teamColor={teamColor}
                     />
-                    <View style={styles.sessionBadge}>
+                    <View style={[styles.sessionBadge, dynamicStyles.sessionBadge]}>
                       {teamLogoSource ? (
                         <Image
                           style={styles.teamLogo}
@@ -890,15 +1052,15 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                           source={teamLogoSource}
                         />
                       ) : (
-                        <Text style={styles.sessionText}>{item.teamName}</Text>
+                        <Text style={[styles.sessionText, dynamicStyles.sessionText]}>{item.teamName}</Text>
                       )}
                     </View>
                     <Text style={styles.flagEmoji}>
                       {getCountryFlag(item.country)}
                     </Text>
                     <View style={styles.driverInfo}>
-                      <Text style={styles.driverName}>{item.fullName}</Text>
-                      <Text style={styles.teamName}>{item.teamName}</Text>
+                      <Text style={[styles.driverName, dynamicStyles.driverName]}>{item.fullName}</Text>
+                      <Text style={[styles.teamName, dynamicStyles.teamName]}>{item.teamName}</Text>
                     </View>
                   </View>
                   <View style={styles.selectIndicator}>
@@ -906,7 +1068,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                       <Ionicons
                         name="checkmark-circle"
                         size={24}
-                        color={Color.colorGold}
+                        color={colors.colorGold}
                       />
                     )}
                   </View>
@@ -916,13 +1078,13 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
           </ScrollView>
         ) : isMultipleSelection ? (
           <View style={styles.multiSelectContainer}>
-            <Pressable style={styles.selectButton} onPress={openSelectionModal}>
+            <Pressable style={[styles.selectButton, dynamicStyles.selectButton]} onPress={openSelectionModal}>
               <Ionicons
                 name="people-outline"
                 size={20}
-                color={Color.colorGray100}
+                color={colors.colorGray100}
               />
-              <Text style={styles.selectButtonText}>
+              <Text style={[styles.selectButtonText, dynamicStyles.selectButtonText]}>
                 {selectedDrivers.length > 0
                   ? `Modifier la sélection (${selectedDrivers.length} / ${currentBet?.maxItems})`
                   : `Sélectionner ${currentBet?.maxItems} pilotes`}
@@ -978,7 +1140,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               />
             ) : (
               <View style={styles.emptySelectionHint}>
-                <Text style={styles.emptySelectionText}>
+                <Text style={[styles.emptySelectionText, dynamicStyles.emptySelectionText]}>
                   Appuie sur le bouton pour choisir tes {currentBet?.maxItems}{" "}
                   pilotes
                 </Text>
@@ -991,12 +1153,12 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
               onRequestClose={() => setSelectionModalVisible(false)}
             >
               <View style={styles.modalOverlay}>
-                <View style={styles.modalContent}>
-                  <View style={styles.modalHeader}>
-                    <Text style={styles.modalTitle}>
+                <View style={[styles.modalContent, dynamicStyles.modalContent]}>
+                  <View style={[styles.modalHeader, dynamicStyles.modalHeader]}>
+                    <Text style={[styles.modalTitle, dynamicStyles.modalTitle]}>
                       Sélectionne {currentBet?.maxItems} pilotes
                     </Text>
-                    <Text style={styles.modalCount}>
+                    <Text style={[styles.modalCount, dynamicStyles.modalCount]}>
                       {modalSelectionIds.size} / {currentBet?.maxItems}
                     </Text>
                     <Pressable
@@ -1006,7 +1168,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                       <Ionicons
                         name="close"
                         size={24}
-                        color={Color.colorWhite}
+                        color={colors.colorWhite}
                       />
                     </Pressable>
                   </View>
@@ -1035,7 +1197,8 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                           key={item.id}
                           style={[
                             styles.driverRow,
-                            isSelected && styles.driverRowSelected,
+                            dynamicStyles.driverRow,
+                            isSelected && dynamicStyles.driverRowSelected,
                             !canSelect && styles.driverRowDisabled,
                           ]}
                           onPress={() =>
@@ -1050,7 +1213,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                                 teamColor={teamColor}
                               />
                             ) : (
-                              <View style={styles.sessionBadge}>
+                              <View style={[styles.sessionBadge, dynamicStyles.sessionBadge]}>
                                 {teamLogoSource ? (
                                   <Image
                                     style={styles.teamLogo}
@@ -1058,7 +1221,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                                     source={teamLogoSource}
                                   />
                                 ) : (
-                                  <Text style={styles.sessionText}>
+                                  <Text style={[styles.sessionText, dynamicStyles.sessionText]}>
                                     {item.teamName}
                                   </Text>
                                 )}
@@ -1068,10 +1231,10 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                               {getCountryFlag(item.country)}
                             </Text>
                             <View style={styles.driverInfo}>
-                              <Text style={styles.driverName}>
+                              <Text style={[styles.driverName, dynamicStyles.driverName]}>
                                 {item.fullName}
                               </Text>
-                              <Text style={styles.teamName}>
+                              <Text style={[styles.teamName, dynamicStyles.teamName]}>
                                 {item.teamName}
                               </Text>
                             </View>
@@ -1081,7 +1244,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                               <Ionicons
                                 name="checkmark-circle"
                                 size={24}
-                                color={Color.colorGold}
+                                color={colors.colorGold}
                               />
                             )}
                           </View>
@@ -1092,15 +1255,16 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   <Pressable
                     style={[
                       styles.confirmButton,
+                      dynamicStyles.confirmButton,
                       modalSelectionIds.size !== (currentBet?.maxItems ?? 0) &&
-                        styles.confirmButtonDisabled,
+                        dynamicStyles.confirmButtonDisabled,
                     ]}
                     onPress={confirmSelectionModal}
                     disabled={
                       modalSelectionIds.size !== (currentBet?.maxItems ?? 0)
                     }
                   >
-                    <Text style={styles.confirmButtonText}>Valider</Text>
+                    <Text style={[styles.confirmButtonText, dynamicStyles.confirmButtonText]}>Valider</Text>
                   </Pressable>
                 </View>
               </View>
@@ -1155,7 +1319,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         )
       ) : (
         <View style={styles.emptyState}>
-          <Text style={styles.emptyStateText}>
+          <Text style={[styles.emptyStateText, dynamicStyles.emptyStateText]}>
             Ce pari ne nécessite pas de classement
           </Text>
         </View>
@@ -1168,7 +1332,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     width: "100%",
-    backgroundColor: Color.colorGray100,
   },
   header: {
     paddingHorizontal: Padding.padding_16,
@@ -1180,13 +1343,11 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_24,
     fontFamily: FontFamily.interBold,
     fontWeight: "700",
-    color: Color.colorWhite,
   },
   subtitle: {
     marginTop: 4,
     fontSize: FontSize.fs_12,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
   },
   categoriesScrollView: {
     maxHeight: 70,
@@ -1203,18 +1364,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Padding.padding_16,
     paddingVertical: Padding.padding_12,
     borderRadius: Border.br_20,
-    backgroundColor: Color.colorGray200,
     borderWidth: 1,
-    borderColor: Color.colorGray400,
     marginRight: Padding.padding_12,
     minWidth: 120,
     alignItems: "center",
   },
   categorySelectorActive: {
-    backgroundColor: Color.colorGray300,
-    borderColor: Color.colorGold,
     borderWidth: 2,
-    shadowColor: Color.colorGold,
     shadowOffset: {
       width: 0,
       height: 2,
@@ -1226,12 +1382,10 @@ const styles = StyleSheet.create({
   categorySelectorText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
     fontWeight: "400",
     textAlign: "center",
   },
   categorySelectorTextActive: {
-    color: Color.colorGold,
     fontFamily: FontFamily.interSemiBold,
     fontWeight: "600",
   },
@@ -1254,23 +1408,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: Padding.padding_12,
     paddingVertical: Padding.padding_8,
     borderRadius: Border.br_20,
-    backgroundColor: Color.colorGray200,
     borderWidth: 1,
-    borderColor: Color.colorGray400,
   },
   betSelectorActive: {
-    backgroundColor: Color.colorGray300,
-    borderColor: Color.colorGold,
     borderWidth: 2,
   },
   betSelectorText: {
     fontSize: FontSize.fs_12,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
     fontWeight: "400",
   },
   betSelectorTextActive: {
-    color: Color.colorGold,
     fontFamily: FontFamily.interSemiBold,
     fontWeight: "600",
   },
@@ -1278,7 +1426,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: -4,
     right: -4,
-    backgroundColor: Color.colorGray100,
     borderRadius: 10,
   },
   saveButtonContainer: {
@@ -1290,7 +1437,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: Color.colorGold,
     paddingHorizontal: Padding.padding_16,
     paddingVertical: Padding.padding_12,
     borderRadius: Border.br_20,
@@ -1308,7 +1454,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interSemiBold,
     fontWeight: "600",
-    color: Color.colorGray100,
   },
   marketChipsRow: {
     flexDirection: "row",
@@ -1321,22 +1466,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: Padding.padding_12,
     paddingVertical: Padding.padding_8,
     borderRadius: Border.br_20,
-    backgroundColor: Color.colorGray200,
     borderWidth: 1,
-    borderColor: Color.colorGray400,
   },
   marketChipActive: {
-    backgroundColor: Color.colorGray300,
-    borderColor: Color.colorGold,
     borderWidth: 2,
   },
   marketChipText: {
-    color: Color.colorGray500,
     fontFamily: FontFamily.interRegular,
     fontSize: FontSize.fs_12,
   },
   marketChipTextActive: {
-    color: Color.colorGold,
     fontFamily: FontFamily.interSemiBold,
   },
   counterRow: {
@@ -1344,7 +1483,6 @@ const styles = StyleSheet.create({
     paddingBottom: Padding.padding_8,
   },
   counterText: {
-    color: Color.colorGray500,
     fontFamily: FontFamily.interRegular,
     fontSize: FontSize.fs_12,
   },
@@ -1359,13 +1497,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: Padding.padding_6,
-    backgroundColor: Color.colorGold,
     paddingHorizontal: Padding.padding_16,
     paddingVertical: Padding.padding_12,
     borderRadius: Border.br_20,
   },
   placeBetButtonText: {
-    color: Color.colorGray100,
     fontFamily: FontFamily.interSemiBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
@@ -1381,19 +1517,14 @@ const styles = StyleSheet.create({
     paddingVertical: Padding.padding_12,
     paddingHorizontal: Padding.padding_12,
     marginBottom: Padding.padding_8,
-    backgroundColor: Color.colorGray200,
     borderRadius: Border.br_6,
     borderWidth: 1,
-    borderColor: Color.colorGray400,
   },
   driverRowDragging: {
     opacity: 0.7,
-    backgroundColor: Color.colorGray300,
     transform: [{ scale: 1.05 }],
   },
   driverRowSelected: {
-    backgroundColor: Color.colorGray300,
-    borderColor: Color.colorGold,
     borderWidth: 2,
   },
   selectIndicator: {
@@ -1415,7 +1546,6 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: Color.colorGray400,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1423,10 +1553,8 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interBold,
     fontWeight: "700",
-    color: Color.colorWhite,
   },
   sessionBadge: {
-    backgroundColor: Color.colorGray400,
     borderRadius: Border.br_6,
     paddingHorizontal: Padding.padding_6,
     paddingVertical: Padding.padding_4,
@@ -1439,7 +1567,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_12,
     fontFamily: FontFamily.interSemiBold,
     fontWeight: "600",
-    color: Color.colorWhite,
   },
   teamLogo: {
     width: 28,
@@ -1456,7 +1583,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interBold,
     fontWeight: "700",
-    color: Color.colorWhite,
     textTransform: "uppercase",
     marginBottom: Padding.padding_2,
   },
@@ -1464,12 +1590,10 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_11,
     fontFamily: FontFamily.interRegular,
     fontWeight: "400",
-    color: Color.colorGray500,
   },
   oddsText: {
     fontSize: FontSize.fs_12,
     fontFamily: FontFamily.interSemiBold,
-    color: Color.colorGold,
   },
   dragHandle: {
     padding: Padding.padding_4,
@@ -1490,7 +1614,6 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
   },
   closedBetsFull: {
     flex: 1,
@@ -1502,13 +1625,11 @@ const styles = StyleSheet.create({
   closedBetsFullText: {
     fontSize: FontSize.fs_16,
     fontFamily: FontFamily.interSemiBold,
-    color: Color.colorGray500,
     textAlign: "center",
   },
   closedBetsFullSubtext: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
     textAlign: "center",
     opacity: 0.8,
   },
@@ -1522,7 +1643,6 @@ const styles = StyleSheet.create({
   emptyStateText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
     textAlign: "center",
   },
   sectionHeader: {
@@ -1533,12 +1653,10 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interSemiBold,
-    color: Color.colorWhite,
   },
   sectionHint: {
     fontSize: FontSize.fs_11,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
     marginTop: 2,
   },
   driverRowDisabled: {
@@ -1552,7 +1670,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: Padding.padding_8,
-    backgroundColor: Color.colorGold,
     paddingHorizontal: Padding.padding_16,
     paddingVertical: Padding.padding_12,
     borderRadius: Border.br_20,
@@ -1562,7 +1679,6 @@ const styles = StyleSheet.create({
   selectButtonText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interSemiBold,
-    color: Color.colorGray100,
   },
   emptySelectionHint: {
     padding: Padding.padding_24,
@@ -1571,7 +1687,6 @@ const styles = StyleSheet.create({
   emptySelectionText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
     textAlign: "center",
   },
   modalOverlay: {
@@ -1580,7 +1695,6 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: Color.colorGray300,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: "80%",
@@ -1591,17 +1705,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: Padding.padding_16,
     borderBottomWidth: 1,
-    borderBottomColor: Color.colorGray400,
   },
   modalTitle: {
     fontSize: FontSize.fs_17,
     fontFamily: FontFamily.interBold,
-    color: Color.colorWhite,
   },
   modalCount: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interSemiBold,
-    color: Color.colorGold,
   },
   modalCloseButton: {
     padding: Padding.padding_4,
@@ -1614,20 +1725,17 @@ const styles = StyleSheet.create({
     paddingBottom: Padding.padding_24,
   },
   confirmButton: {
-    backgroundColor: Color.colorGold,
     margin: Padding.padding_16,
     paddingVertical: Padding.padding_12,
     borderRadius: Border.br_20,
     alignItems: "center",
   },
   confirmButtonDisabled: {
-    backgroundColor: Color.colorGray400,
     opacity: 0.7,
   },
   confirmButtonText: {
     fontSize: FontSize.fs_16,
     fontFamily: FontFamily.interSemiBold,
-    color: Color.colorGray100,
   },
 });
 

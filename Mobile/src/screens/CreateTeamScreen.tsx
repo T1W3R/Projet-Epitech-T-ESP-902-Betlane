@@ -14,7 +14,7 @@ import {
   Platform,
 } from "react-native";
 import { Image } from "expo-image";
-import { Color, FontFamily, FontSize, Padding } from "../../GlobalStyles";
+import { FontFamily, FontSize, Padding } from "../../GlobalStyles";
 import Header from "../components/Header";
 import { ChevronLeft } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -25,6 +25,7 @@ import { createTeam } from "../services/teamService";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import { getTeamLogoSource } from "../utils/teamLogos";
 import type { Team } from "../../src/data/mockData";
+import { useTheme } from "../store/theme/ThemeContext";
 
 type LogoOption = {
   id: string;
@@ -47,6 +48,7 @@ const FALLBACK_LOGOS: LogoOption[] = [
 
 const CreateTeamScreen = () => {
   const { teams } = useF1SeasonData();
+  const { colors } = useTheme();
   const logos: LogoOption[] = React.useMemo(() => {
     if (teams && teams.length > 0) {
       return teams
@@ -90,57 +92,121 @@ const CreateTeamScreen = () => {
     }
   };
 
+  const dynamicStyles = React.useMemo(() => StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.colorGray100,
+    },
+    title: {
+      fontSize: FontSize.fs_26,
+      fontFamily: FontFamily.ntfGrantBold,
+      fontWeight: "700",
+      textAlign: "center",
+      color: colors.colorWhite,
+      letterSpacing: 1.2,
+    },
+    label: {
+      color: colors.colorWhite,
+      fontSize: FontSize.fs_14,
+      marginBottom: Padding.padding_8,
+      fontFamily: FontFamily.interRegular,
+      letterSpacing: 1.2,
+    },
+    input: {
+      backgroundColor: colors.colorGray200,
+      borderWidth: 1,
+      borderColor: colors.colorGray400,
+      borderRadius: 8,
+      color: colors.colorWhite,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      marginBottom: 16,
+      fontFamily: FontFamily.interRegular,
+    },
+    logoItem: {
+      width: "31%",
+      backgroundColor: colors.colorGray200,
+      borderWidth: 1,
+      borderColor: colors.colorGray400,
+      borderRadius: 8,
+      padding: 8,
+      marginHorizontal: 2,
+      marginVertical: 4,
+      alignItems: "center",
+    },
+    logoItemSelected: {
+      borderColor: colors.colorGold,
+    },
+    logoText: {
+      color: colors.colorGray500,
+      fontSize: 12,
+      fontFamily: FontFamily.interRegular,
+      textAlign: "center",
+    },
+    submitButton: {
+      backgroundColor: colors.colorGold,
+      paddingVertical: 12,
+      borderRadius: 8,
+      alignItems: "center",
+    },
+    submitText: {
+      color: colors.colorGray100,
+      fontSize: 16,
+      fontFamily: FontFamily.interBold,
+    },
+  }), [colors]);
+
   return (
-    <View style={styles.screen}>
+    <View style={dynamicStyles.screen}>
       <Header
         leftButton={
           <Pressable onPress={() => navigation.goBack()}>
-            <ChevronLeft size={24} color={Color.colorWhite} />
+            <ChevronLeft size={24} color={colors.colorWhite} />
           </Pressable>
         }
-        centerContent={<Text style={styles.title}>Créer une écurie</Text>}
+        centerContent={<Text style={dynamicStyles.title}>Créer une écurie</Text>}
       />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.keyboardAvoid}
+        style={staticStyles.keyboardAvoid}
         keyboardVerticalOffset={100}
       >
         <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.container}
+          style={staticStyles.scroll}
+          contentContainerStyle={staticStyles.container}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.label}>Nom</Text>
+          <Text style={dynamicStyles.label}>Nom</Text>
           <TextInput
-            placeholder="Nom de l’écurie"
+            placeholder="Nom de l'écurie"
             value={name}
             onChangeText={setName}
-            style={styles.input}
-            placeholderTextColor={Color.colorGray500}
+            style={dynamicStyles.input}
+            placeholderTextColor={colors.colorGray500}
           />
 
-          <Text style={styles.label}>Description</Text>
+          <Text style={dynamicStyles.label}>Description</Text>
           <TextInput
             placeholder="Décrivez votre écurie"
             value={description}
             onChangeText={setDescription}
-            style={[styles.input, styles.multiline]}
-            placeholderTextColor={Color.colorGray500}
+            style={[dynamicStyles.input, staticStyles.multiline]}
+            placeholderTextColor={colors.colorGray500}
             multiline
             numberOfLines={4}
           />
 
-          <View style={styles.switchRow}>
-            <Text style={styles.label}>Groupe ouvert</Text>
+          <View style={staticStyles.switchRow}>
+            <Text style={dynamicStyles.label}>Groupe ouvert</Text>
             <Switch value={isOpenGroup} onValueChange={setIsOpenGroup} />
           </View>
 
-          <Text style={styles.label}>Logo</Text>
+          <Text style={dynamicStyles.label}>Logo</Text>
           <FlatList
             data={logos}
             keyExtractor={(item) => item.id}
             numColumns={3}
-            columnWrapperStyle={styles.logoRow}
+            columnWrapperStyle={staticStyles.logoRow}
             scrollEnabled={false}
             renderItem={({ item }) => {
               const isSelected = selectedLogo === item.id;
@@ -148,17 +214,17 @@ const CreateTeamScreen = () => {
                 <TouchableOpacity
                   onPress={() => setSelectedLogo(item.id)}
                   style={[
-                    styles.logoItem,
-                    isSelected && styles.logoItemSelected,
+                    dynamicStyles.logoItem,
+                    isSelected && dynamicStyles.logoItemSelected,
                   ]}
                   activeOpacity={0.8}
                 >
                   <Image
                     source={item.source}
-                    style={styles.logoImage}
+                    style={staticStyles.logoImage}
                     contentFit="contain"
                   />
-                  <Text style={styles.logoText}>{item.label}</Text>
+                  <Text style={dynamicStyles.logoText}>{item.label}</Text>
                 </TouchableOpacity>
               );
             }}
@@ -167,13 +233,13 @@ const CreateTeamScreen = () => {
           <TouchableOpacity
             onPress={handleSubmit}
             style={[
-              styles.submitButton,
-              !canSubmit && styles.submitButtonDisabled,
+              dynamicStyles.submitButton,
+              !canSubmit && staticStyles.submitButtonDisabled,
             ]}
             disabled={!canSubmit}
             activeOpacity={0.8}
           >
-            <Text style={styles.submitText}>
+            <Text style={dynamicStyles.submitText}>
               {submitting ? "Création..." : "Créer"}
             </Text>
           </TouchableOpacity>
@@ -183,11 +249,7 @@ const CreateTeamScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Color.colorGray100,
-  },
+const staticStyles = StyleSheet.create({
   keyboardAvoid: {
     flex: 1,
   },
@@ -199,32 +261,6 @@ const styles = StyleSheet.create({
     paddingTop: 0,
     paddingBottom: 40,
   },
-  title: {
-    fontSize: FontSize.fs_26,
-    fontFamily: FontFamily.ntfGrantBold,
-    fontWeight: "700",
-    textAlign: "center",
-    color: Color.colorWhite,
-    letterSpacing: 1.2,
-  },
-  label: {
-    color: Color.colorWhite,
-    fontSize: FontSize.fs_14,
-    marginBottom: Padding.padding_8,
-    fontFamily: FontFamily.interRegular,
-    letterSpacing: 1.2,
-  },
-  input: {
-    backgroundColor: Color.colorGray200,
-    borderWidth: 1,
-    borderColor: Color.colorGray400,
-    borderRadius: 8,
-    color: Color.colorWhite,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
-    fontFamily: FontFamily.interRegular,
-  },
   multiline: {
     minHeight: 100,
     textAlignVertical: "top",
@@ -233,30 +269,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  logoItem: {
-    width: "31%",
-    backgroundColor: Color.colorGray200,
-    borderWidth: 1,
-    borderColor: Color.colorGray400,
-    borderRadius: 8,
-    padding: 8,
-    marginHorizontal: 2,
-    marginVertical: 4,
-    alignItems: "center",
-  },
-  logoItemSelected: {
-    borderColor: Color.colorGold,
-  },
   logoImage: {
     width: 64,
     height: 48,
     marginBottom: 6,
-  },
-  logoText: {
-    color: Color.colorGray500,
-    fontSize: 12,
-    fontFamily: FontFamily.interRegular,
-    textAlign: "center",
   },
   switchRow: {
     flexDirection: "row",
@@ -264,19 +280,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 20,
   },
-  submitButton: {
-    backgroundColor: Color.colorGold,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: "center",
-  },
   submitButtonDisabled: {
     opacity: 0.6,
-  },
-  submitText: {
-    color: Color.colorGray100,
-    fontSize: 16,
-    fontFamily: FontFamily.interBold,
   },
 });
 

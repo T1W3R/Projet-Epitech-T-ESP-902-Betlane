@@ -5,13 +5,13 @@ import Arrow from "../../assets/right-arrow.svg";
 import { getTeamLogoSource } from "../utils/teamLogos";
 import {
   Padding,
-  Color,
   Border,
   Width,
   Height,
   FontSize,
   FontFamily,
 } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 
 export type ComponentType = {
   showImage1Icon?: boolean;
@@ -50,6 +50,7 @@ const TeamCard = ({
   desc,
   hasUnread,
 }: ComponentType) => {
+  const { colors } = useTheme();
   const logoSource = getTeamLogoSource(logoId);
   const showLogo =
     logoSource ??
@@ -64,10 +65,10 @@ const TeamCard = ({
 
   return (
     <Pressable
-      style={[styles.card, component2Style]}
+      style={[styles.card, { backgroundColor: colors.colorGray200, borderColor: colors.colorGray400 }, component2Style]}
       onPress={onComponent2Press}
     >
-      {hasUnread && <View style={styles.unreadBadge} />}
+      {hasUnread && <View style={[styles.unreadBadge, { backgroundColor: colors.colorCrimson }]} />}
       <View style={styles.cardRow}>
         {!!showLogo && (
           <View style={styles.logoContainer}>
@@ -87,23 +88,23 @@ const TeamCard = ({
               }}
               style={styles.namePressable}
             >
-              <Text style={[styles.cardName, !desc && styles.cardNameNoDesc]}>
+              <Text style={[styles.cardName, { color: colors.colorWhite }, !desc && styles.cardNameNoDesc]}>
                 {name1}
               </Text>
             </Pressable>
           ) : (
-            <Text style={[styles.cardName, !desc && styles.cardNameNoDesc]}>
+            <Text style={[styles.cardName, { color: colors.colorWhite }, !desc && styles.cardNameNoDesc]}>
               {name1}
             </Text>
           )}
           {desc ? (
-            <Text style={styles.cardDesc} numberOfLines={1}>
+            <Text style={[styles.cardDesc, { color: colors.colorGray500 }]} numberOfLines={1}>
               {desc}
             </Text>
           ) : null}
         </View>
         <Arrow
-          style={styles.arrow}
+          style={[styles.arrow, { color: colors.colorWhite }]}
           width={Width.width_24}
           height={Height.height_24}
         />
@@ -114,11 +115,9 @@ const TeamCard = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Color.colorGray200,
     borderRadius: Border.br_6,
     padding: Padding.padding_16,
     borderWidth: 1,
-    borderColor: Color.colorGray400,
     position: "relative",
   },
   cardRow: {
@@ -147,7 +146,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_17,
     fontFamily: FontFamily.interBold,
     fontWeight: "700",
-    color: Color.colorWhite,
     marginBottom: Padding.padding_4,
   },
   cardNameNoDesc: {
@@ -156,12 +154,10 @@ const styles = StyleSheet.create({
   cardDesc: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
   },
   arrow: {
     height: Height.height_24,
     width: Width.width_24,
-    color: Color.colorWhite,
   },
   unreadBadge: {
     position: "absolute",
@@ -170,7 +166,6 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: Color.colorCrimson,
     zIndex: 10,
   },
 });

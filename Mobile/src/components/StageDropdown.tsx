@@ -8,12 +8,12 @@ import {
   Animated,
 } from "react-native";
 import {
-  Color,
   FontFamily,
   FontSize,
   Padding,
   Border,
 } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 import { useHeaderHeight } from "../utils/responsive";
 import { RaceStage } from "../data/mockData";
 import { ChevronDown } from "lucide-react-native";
@@ -31,6 +31,7 @@ const StageDropdown: React.FC<StageDropdownProps> = ({
   stages,
   stageLabels,
 }) => {
+  const { colors } = useTheme();
   const headerHeight = useHeaderHeight();
   const [isVisible, setIsVisible] = React.useState(false);
   const [opacity] = React.useState(new Animated.Value(0));
@@ -54,13 +55,13 @@ const StageDropdown: React.FC<StageDropdownProps> = ({
       <View style={styles.container}>
         <Pressable style={styles.dropdownButton} onPress={toggleDropdown}>
           <View style={styles.dropdownContent}>
-            <Text style={styles.dropdownText}>
+            <Text style={{ fontSize: FontSize.fs_16, fontFamily: FontFamily.ntfGrantBold, color: colors.colorWhite, fontWeight: "600" }}>
               {stageLabels[selectedStage]}
             </Text>
             <View
               style={{ transform: [{ rotate: isVisible ? "180deg" : "0deg" }] }}
             >
-              <ChevronDown size={18} color={Color.colorWhite} />
+              <ChevronDown size={18} color={colors.colorWhite} />
             </View>
           </View>
         </Pressable>
@@ -78,7 +79,7 @@ const StageDropdown: React.FC<StageDropdownProps> = ({
         >
           <View style={styles.dropdownWrapper}>
             <Animated.View
-              style={[styles.dropdownList, { opacity }]}
+              style={[{ backgroundColor: colors.colorGray200, borderRadius: Border.br_6, width: 110, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 4, elevation: 8, overflow: "hidden" }, { opacity }]}
               onStartShouldSetResponder={() => true}
             >
               {stages.map((stage) => (
@@ -86,14 +87,15 @@ const StageDropdown: React.FC<StageDropdownProps> = ({
                   key={stage}
                   style={[
                     styles.stageItem,
-                    selectedStage === stage && styles.selectedStageItem,
+                    { borderBottomColor: colors.colorGray400 },
+                    selectedStage === stage && { backgroundColor: colors.colorGray400 },
                   ]}
                   onPress={() => selectStage(stage)}
                 >
                   <Text
                     style={[
-                      styles.stageItemText,
-                      selectedStage === stage && styles.selectedStageItemText,
+                      { fontSize: FontSize.fs_16, fontFamily: FontFamily.ntfGrantBold, color: colors.colorWhite },
+                      selectedStage === stage && { color: colors.colorGold },
                     ]}
                   >
                     {stageLabels[stage]}
@@ -123,12 +125,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
-  dropdownText: {
-    fontSize: FontSize.fs_16,
-    fontFamily: FontFamily.ntfGrantBold,
-    color: Color.colorWhite,
-    fontWeight: "600",
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.5)",
@@ -139,35 +135,12 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     width: "100%",
   },
-  dropdownList: {
-    backgroundColor: Color.colorGray200,
-    borderRadius: Border.br_6,
-    width: 110,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 8,
-    overflow: "hidden",
-  },
   stageItem: {
     paddingVertical: Padding.padding_12,
     paddingHorizontal: Padding.padding_16,
     borderBottomWidth: 1,
-    borderBottomColor: Color.colorGray400,
     alignItems: "flex-end",
     paddingRight: 30,
-  },
-  selectedStageItem: {
-    backgroundColor: Color.colorGray400,
-  },
-  stageItemText: {
-    fontSize: FontSize.fs_16,
-    color: Color.colorWhite,
-    fontFamily: FontFamily.ntfGrantBold,
-  },
-  selectedStageItemText: {
-    color: Color.colorGold,
   },
 });
 
