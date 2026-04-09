@@ -20,7 +20,7 @@ import {
   Border,
 } from "../../GlobalStyles";
 import { Ionicons } from "@expo/vector-icons";
-import { getPersonalStats } from "../services/personalStatsService";
+import { getPersonalStats } from "../services/personalStaatsService";
 import { PersonalStats } from "../types/stats";
 
 const StatsScreen = () => {
