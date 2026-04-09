@@ -13,13 +13,14 @@ import Header from "../components/Header";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
 import BottomNavigation from "../components/BottomNavigation";
 import {
+  Color,
   FontFamily,
   FontSize,
   Padding,
   Border,
 } from "../../GlobalStyles";
 import { Ionicons } from "@expo/vector-icons";
-import { getPersonalStats } from "../services/personalStaatsService";
+import { getPersonalStats } from "../services/personalStatsService";
 import { PersonalStats } from "../types/stats";
 
 const StatsScreen = () => {
@@ -47,68 +48,22 @@ const StatsScreen = () => {
       ? Math.round((stats.wonBets / stats.totalBets) * 100)
       : 0;
 
-  const dynamicStyles = React.useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.colorGray100,
-    },
-    title: {
-      fontSize: FontSize.fs_26,
-      fontFamily: FontFamily.ntfGrantBold,
-      fontWeight: "700",
-      textAlign: "center",
-      color: colors.colorWhite,
-    },
-    sectionTitle: {
-      fontSize: FontSize.fs_20,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-      marginBottom: Padding.padding_8,
-    },
-    statCard: {
-      backgroundColor: colors.colorGray200,
-      borderRadius: Border.br_6,
-      padding: Padding.padding_16,
-      borderWidth: 1,
-      borderColor: colors.colorGray400,
-    },
-    statLabel: {
-      fontSize: FontSize.fs_14,
-      fontFamily: FontFamily.interRegular,
-      color: colors.colorGray500,
-      marginBottom: Padding.padding_4,
-    },
-    statValue: {
-      fontSize: FontSize.fs_17,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-    },
-  }), [colors]);
-
   return (
-    <View style={dynamicStyles.container}>
+    <View style={styles.container}>
       <Header
         centerContent={
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={dynamicStyles.title}>Statistiques</Text>
+            <Text style={styles.title}>Statistiques</Text>
           </View>
         }
       />
+
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={[styles.scrollContent, { paddingTop: 12 }]}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor="transparent"
-            colors={["transparent"]}
-            progressBackgroundColor="transparent"
-            progressViewOffset={0}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
         <View style={styles.content}>
@@ -132,11 +87,11 @@ const StatsScreen = () => {
                 <Ionicons
                   name="trending-up"
                   size={24}
-                  color={colors.colorGold}
+                  color={Color.colorGold}
                 />
-                <View style={staticStyles.statInfo}>
-                  <Text style={dynamicStyles.statLabel}>Taux de réussite</Text>
-                  <Text style={dynamicStyles.statValue}>{winRate}%</Text>
+                <View style={styles.statInfo}>
+                  <Text style={styles.statLabel}>Taux de réussite</Text>
+                  <Text style={styles.statValue}>{winRate}%</Text>
                 </View>
               </View>
             </View>
@@ -201,7 +156,7 @@ const StatsScreen = () => {
               <View style={styles.statRow}>
                 <View
                   style={[
-                    staticStyles.teamBadge,
+                    styles.teamBadge,
                     {
                       backgroundColor:
                         stats?.teamColor || Color.colorGray400,
@@ -232,16 +187,17 @@ const StatsScreen = () => {
         </View>
       </ScrollView>
 
+      <BottomNavigation activeIcon={2} />
       <CustomRefreshLoader refreshing={refreshing} />
-
-      <View style={styles.navbarContainer}>
-        <BottomNavigation activeIcon={2} />
-      </View>
     </View>
   );
 };
 
-const staticStyles = StyleSheet.create({
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Color.colorGray100,
+  },
   scrollView: {
     flex: 1,
   },
@@ -252,8 +208,29 @@ const staticStyles = StyleSheet.create({
   content: {
     gap: Padding.padding_24,
   },
+  title: {
+    fontSize: FontSize.fs_26,
+    fontFamily: FontFamily.ntfGrantBold,
+    fontWeight: "700",
+    textAlign: "center",
+    color: Color.colorWhite,
+  },
   section: {
     gap: Padding.padding_12,
+  },
+  sectionTitle: {
+    fontSize: FontSize.fs_20,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
+    marginBottom: Padding.padding_8,
+  },
+  statCard: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: Border.br_6,
+    padding: Padding.padding_16,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
   },
   statRow: {
     flexDirection: "row",
@@ -263,16 +240,22 @@ const staticStyles = StyleSheet.create({
   statInfo: {
     flex: 1,
   },
+  statLabel: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+    marginBottom: Padding.padding_4,
+  },
+  statValue: {
+    fontSize: FontSize.fs_17,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
+  },
   teamBadge: {
     width: 32,
     height: 32,
     borderRadius: Border.br_6,
-  },
-  navbarContainer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
   },
 });
 
