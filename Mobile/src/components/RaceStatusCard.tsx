@@ -2,7 +2,6 @@ import * as React from "react";
 import { StyleSheet, View, Text } from "react-native";
 import { Image } from "expo-image";
 import {
-  Color,
   Border,
   Width,
   FontFamily,
@@ -10,6 +9,7 @@ import {
   Height,
   FontSize,
 } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 import { Background } from "@react-navigation/elements";
 
 interface RaceStatusCardProps {
@@ -29,6 +29,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
   raceName,
   raceTime,
 }) => {
+  const { colors } = useTheme();
   // Si une date est fournie, on affiche le mode "date" au lieu du mode "status"
   const isDateMode = !!raceDate;
 
@@ -41,7 +42,6 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
         month: "long",
         year: "numeric",
       });
-      // Utilise le time fourni ou calcule depuis la date
       const displayTime =
         raceTime ||
         date.toLocaleTimeString("fr-FR", {
@@ -51,7 +51,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
       return {
         flagText: formattedDate.toUpperCase(),
         statusText: `${displayTime} UTC`,
-        backgroundColor: Color.colorWhite,
+        backgroundColor: "#ffffff",
       };
     }
     switch (status) {
@@ -59,7 +59,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
         return {
           flagText: "YELLOW FLAG",
           statusText: "Course ralentie",
-          backgroundColor: Color.colorGold,
+          backgroundColor: colors.colorGold,
         };
       case "red":
         return {
@@ -83,14 +83,14 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
         return {
           flagText: "CHECKERED FLAG",
           statusText: "Course terminée",
-          backgroundColor: Color.colorWhite,
+          backgroundColor: "#ffffff",
           image: require("../../assets/finished.png"),
         };
       default:
         return {
           flagText: "GREEN FLAG",
           statusText: "Track Clear",
-          backgroundColor: Color.colorMediumseagreen,
+          backgroundColor: colors.colorMediumseagreen,
         };
     }
   };
@@ -98,7 +98,7 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
   const config = getStatusConfig();
   return (
     <View style={styles.flagContainerParent}>
-      <View style={[styles.flagContainer, styles.flagContainerLayout]}>
+      <View style={[styles.flagContainer, styles.flagContainerLayout, { backgroundColor: colors.colorGray200 }]}>
         <View style={[styles.flagContainerChild, styles.flagContainerLayout]} />
         <View style={styles.image17Wrapper}>
           <Image
@@ -125,10 +125,10 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
         )}
         <View style={[styles.flagInfoChild, styles.flagLayout]} />
         <View style={styles.greenFlagParent}>
-          <Text style={[styles.greenFlag, styles.greenFlagFlexBox]}>
+          <Text style={[styles.greenFlag, styles.greenFlagFlexBox, { color: colors.colorGray200 }]}>
             {config.flagText}
           </Text>
-          <Text style={[styles.trackClear, styles.greenFlagFlexBox]}>
+          <Text style={[styles.trackClear, styles.greenFlagFlexBox, { color: colors.colorGray200 }]}>
             {reason || config.statusText}
           </Text>
         </View>
@@ -150,7 +150,6 @@ const RaceStatusCard: React.FC<RaceStatusCardProps> = ({
 
 const styles = StyleSheet.create({
   flagContainerLayout: {
-    backgroundColor: Color.colorGray200,
     borderTopRightRadius: Border.br_20,
     borderTopLeftRadius: Border.br_20,
     height: 55,
@@ -164,7 +163,6 @@ const styles = StyleSheet.create({
   },
   greenFlagFlexBox: {
     textAlign: "left",
-    color: Color.colorGray200,
     fontFamily: FontFamily.ntfGrantBold,
   },
   flagContainerParent: {
@@ -199,7 +197,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     fontFamily: FontFamily.ntfGrant,
     zIndex: 1,
-    color: Color.colorWhite,
+    color: "#ffffff",
     textAlign: "center",
     fontWeight: "600",
   },

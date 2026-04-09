@@ -9,12 +9,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  Color,
   FontFamily,
   FontSize,
   Border,
   Padding,
 } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 
 type TermsModalProps = {
   visible: boolean;
@@ -166,6 +166,7 @@ const TERMS_SECTION_GROUPS: TermsSectionGroup[] = [
 ];
 
 export default function TermsModal({ visible, onClose }: TermsModalProps) {
+  const { colors } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const insets = useSafeAreaInsets();
@@ -179,11 +180,27 @@ export default function TermsModal({ visible, onClose }: TermsModalProps) {
       presentationStyle="fullScreen"
       onRequestClose={onClose}
     >
-      <View style={[styles.container, { paddingTop: topInset }]}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Conditions d'utilisation</Text>
-          <Pressable onPress={onClose} style={styles.closeButton}>
-            <Text style={styles.closeButtonText}>Fermer</Text>
+      <View style={[{ flex: 1, backgroundColor: colors.colorGray100, paddingTop: topInset }]}>
+        <View style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingHorizontal: Padding.padding_16,
+          paddingVertical: Padding.padding_12,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.colorGray400,
+          gap: Padding.padding_12,
+        }}>
+          <Text style={{ flex: 1, color: colors.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_20 }}>Conditions d'utilisation</Text>
+          <Pressable onPress={onClose} style={{
+            backgroundColor: colors.colorGray200,
+            borderWidth: 1,
+            borderColor: colors.colorGray400,
+            borderRadius: Border.br_6,
+            paddingVertical: Padding.padding_8,
+            paddingHorizontal: Padding.padding_12,
+          }}>
+            <Text style={{ color: colors.colorWhite, fontFamily: FontFamily.interSemiBold, fontSize: FontSize.fs_14 }}>Fermer</Text>
           </Pressable>
         </View>
 
@@ -200,20 +217,27 @@ export default function TermsModal({ visible, onClose }: TermsModalProps) {
           }}
           scrollEventThrottle={16}
         >
-          <Text style={styles.intro}>
+          <Text style={{ color: colors.colorGray500, fontFamily: FontFamily.interRegular, fontSize: FontSize.fs_14, lineHeight: 21 }}>
             En créant un compte et en utilisant l'application, vous acceptez les
             présentes conditions.
           </Text>
           {TERMS_SECTION_GROUPS.map((group) => (
             <View key={group.title} style={styles.sectionGroup}>
-              <Text style={styles.groupTitle}>{group.title}</Text>
+              <Text style={{ color: colors.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_17 }}>{group.title}</Text>
               {group.sections.map((section) => (
                 <View
                   key={`${group.title}-${section.title}`}
-                  style={styles.section}
+                  style={{
+                    backgroundColor: colors.colorGray200,
+                    borderWidth: 1,
+                    borderColor: colors.colorGray400,
+                    borderRadius: Border.br_6,
+                    padding: Padding.padding_12,
+                    gap: Padding.padding_8,
+                  }}
                 >
-                  <Text style={styles.sectionTitle}>{section.title}</Text>
-                  <Text style={styles.sectionText}>{section.body}</Text>
+                  <Text style={{ color: colors.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>{section.title}</Text>
+                  <Text style={{ color: colors.colorGray500, fontFamily: FontFamily.interRegular, fontSize: FontSize.fs_14, lineHeight: 20 }}>{section.body}</Text>
                 </View>
               ))}
             </View>
@@ -222,9 +246,9 @@ export default function TermsModal({ visible, onClose }: TermsModalProps) {
         {showScrollTop ? (
           <Pressable
             onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
-            style={[styles.scrollTopButton, { bottom: bottomInset + 12 }]}
+            style={[styles.scrollTopButton, { bottom: bottomInset + 12, backgroundColor: colors.colorGray200, borderColor: colors.colorGray400 }]}
           >
-            <Text style={styles.scrollTopButtonText}>↑</Text>
+            <Text style={{ color: colors.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_20, lineHeight: 22 }}>↑</Text>
           </Pressable>
         ) : null}
       </View>
@@ -233,39 +257,6 @@ export default function TermsModal({ visible, onClose }: TermsModalProps) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Color.colorGray100,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: Padding.padding_16,
-    paddingVertical: Padding.padding_12,
-    borderBottomWidth: 1,
-    borderBottomColor: Color.colorGray400,
-    gap: Padding.padding_12,
-  },
-  title: {
-    flex: 1,
-    color: Color.colorWhite,
-    fontFamily: FontFamily.interBold,
-    fontSize: FontSize.fs_20,
-  },
-  closeButton: {
-    backgroundColor: Color.colorGray200,
-    borderWidth: 1,
-    borderColor: Color.colorGray400,
-    borderRadius: Border.br_6,
-    paddingVertical: Padding.padding_8,
-    paddingHorizontal: Padding.padding_12,
-  },
-  closeButtonText: {
-    color: Color.colorWhite,
-    fontFamily: FontFamily.interSemiBold,
-    fontSize: FontSize.fs_14,
-  },
   scroll: {
     flex: 1,
   },
@@ -274,39 +265,9 @@ const styles = StyleSheet.create({
     gap: Padding.padding_12,
     paddingBottom: Padding.padding_24 + 72,
   },
-  intro: {
-    color: Color.colorGray500,
-    fontFamily: FontFamily.interRegular,
-    fontSize: FontSize.fs_14,
-    lineHeight: 21,
-  },
   sectionGroup: {
     marginTop: Padding.padding_8,
     gap: Padding.padding_12,
-  },
-  groupTitle: {
-    color: Color.colorWhite,
-    fontFamily: FontFamily.interBold,
-    fontSize: FontSize.fs_17,
-  },
-  section: {
-    backgroundColor: Color.colorGray200,
-    borderWidth: 1,
-    borderColor: Color.colorGray400,
-    borderRadius: Border.br_6,
-    padding: Padding.padding_12,
-    gap: Padding.padding_8,
-  },
-  sectionTitle: {
-    color: Color.colorWhite,
-    fontFamily: FontFamily.interBold,
-    fontSize: FontSize.fs_16,
-  },
-  sectionText: {
-    color: Color.colorGray500,
-    fontFamily: FontFamily.interRegular,
-    fontSize: FontSize.fs_14,
-    lineHeight: 20,
   },
   scrollTopButton: {
     position: "absolute",
@@ -314,16 +275,8 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: Color.colorGray200,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: Color.colorGray400,
-  },
-  scrollTopButtonText: {
-    color: Color.colorWhite,
-    fontFamily: FontFamily.interBold,
-    fontSize: FontSize.fs_20,
-    lineHeight: 22,
   },
 });

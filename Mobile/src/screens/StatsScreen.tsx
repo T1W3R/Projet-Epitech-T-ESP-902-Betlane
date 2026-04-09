@@ -13,7 +13,6 @@ import Header from "../components/Header";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
 import BottomNavigation from "../components/BottomNavigation";
 import {
-  Color,
   FontFamily,
   FontSize,
   Padding,
@@ -48,12 +47,52 @@ const StatsScreen = () => {
       ? Math.round((stats.wonBets / stats.totalBets) * 100)
       : 0;
 
+  const dynamicStyles = React.useMemo(() => StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.colorGray100,
+    },
+    title: {
+      fontSize: FontSize.fs_26,
+      fontFamily: FontFamily.ntfGrantBold,
+      fontWeight: "700",
+      textAlign: "center",
+      color: colors.colorWhite,
+    },
+    sectionTitle: {
+      fontSize: FontSize.fs_20,
+      fontFamily: FontFamily.interBold,
+      fontWeight: "700",
+      color: colors.colorWhite,
+      marginBottom: Padding.padding_8,
+    },
+    statCard: {
+      backgroundColor: colors.colorGray200,
+      borderRadius: Border.br_6,
+      padding: Padding.padding_16,
+      borderWidth: 1,
+      borderColor: colors.colorGray400,
+    },
+    statLabel: {
+      fontSize: FontSize.fs_14,
+      fontFamily: FontFamily.interRegular,
+      color: colors.colorGray500,
+      marginBottom: Padding.padding_4,
+    },
+    statValue: {
+      fontSize: FontSize.fs_17,
+      fontFamily: FontFamily.interBold,
+      fontWeight: "700",
+      color: colors.colorWhite,
+    },
+  }), [colors]);
+
   return (
-    <View style={styles.container}>
+    <View style={dynamicStyles.container}>
       <Header
         centerContent={
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={styles.title}>Statistiques</Text>
+            <Text style={dynamicStyles.title}>Statistiques</Text>
           </View>
         }
       />
@@ -93,11 +132,11 @@ const StatsScreen = () => {
                 <Ionicons
                   name="trending-up"
                   size={24}
-                  color={Color.colorGold}
+                  color={colors.colorGold}
                 />
-                <View style={styles.statInfo}>
-                  <Text style={styles.statLabel}>Taux de réussite</Text>
-                  <Text style={styles.statValue}>{winRate}%</Text>
+                <View style={staticStyles.statInfo}>
+                  <Text style={dynamicStyles.statLabel}>Taux de réussite</Text>
+                  <Text style={dynamicStyles.statValue}>{winRate}%</Text>
                 </View>
               </View>
             </View>
@@ -162,7 +201,7 @@ const StatsScreen = () => {
               <View style={styles.statRow}>
                 <View
                   style={[
-                    styles.teamBadge,
+                    staticStyles.teamBadge,
                     {
                       backgroundColor:
                         stats?.teamColor || Color.colorGray400,
@@ -202,11 +241,7 @@ const StatsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Color.colorGray100,
-  },
+const staticStyles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
@@ -217,29 +252,8 @@ const styles = StyleSheet.create({
   content: {
     gap: Padding.padding_24,
   },
-  title: {
-    fontSize: FontSize.fs_26,
-    fontFamily: FontFamily.ntfGrantBold,
-    fontWeight: "700",
-    textAlign: "center",
-    color: Color.colorWhite,
-  },
   section: {
     gap: Padding.padding_12,
-  },
-  sectionTitle: {
-    fontSize: FontSize.fs_20,
-    fontFamily: FontFamily.interBold,
-    fontWeight: "700",
-    color: Color.colorWhite,
-    marginBottom: Padding.padding_8,
-  },
-  statCard: {
-    backgroundColor: Color.colorGray200,
-    borderRadius: Border.br_6,
-    padding: Padding.padding_16,
-    borderWidth: 1,
-    borderColor: Color.colorGray400,
   },
   statRow: {
     flexDirection: "row",
@@ -248,18 +262,6 @@ const styles = StyleSheet.create({
   },
   statInfo: {
     flex: 1,
-  },
-  statLabel: {
-    fontSize: FontSize.fs_14,
-    fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
-    marginBottom: Padding.padding_4,
-  },
-  statValue: {
-    fontSize: FontSize.fs_17,
-    fontFamily: FontFamily.interBold,
-    fontWeight: "700",
-    color: Color.colorWhite,
   },
   teamBadge: {
     width: 32,

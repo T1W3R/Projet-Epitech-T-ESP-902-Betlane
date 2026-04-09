@@ -11,10 +11,10 @@ import {
   FontSize,
   LineHeight,
   FontFamily,
-  Color,
   Border,
   Opacity,
 } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 
 export type StatusBarIPhoneType = {
   /** Variant props */
@@ -38,6 +38,7 @@ const StatusBarIPhone = ({
   statusBarIPhoneTop,
   statusBarIPhoneLeft,
 }: StatusBarIPhoneType) => {
+  const { colors } = useTheme();
   const statusBarIPhoneStyle = useMemo(() => {
     return {
       ...getStyleValue("position", statusBarIPhonePosition),
@@ -90,7 +91,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontFamily: FontFamily.interSemiBold,
     textAlign: "center",
-    color: Color.colorWhite,
+    color: "#ffffff",
   },
   dynamicIslandSpacer: {
     height: Height.height_10,
@@ -104,12 +105,12 @@ const styles = StyleSheet.create({
   cellularConnectionIcon: {
     height: Height.height_12_23,
     width: Width.width_19_2,
-    color: Color.colorWhite,
+    color: "#ffffff",
   },
   wifiIcon: {
     height: Height.height_12_33,
     width: Width.width_17_14,
-    color: Color.colorWhite,
+    color: "#ffffff",
   },
   battery: {
     height: Height.height_13,
@@ -122,7 +123,7 @@ const styles = StyleSheet.create({
     bottom: "0%",
     borderRadius: Border.br_4_3,
     borderStyle: "solid",
-    borderColor: Color.colorWhite,
+    borderColor: "#ffffff",
     borderWidth: 1,
     width: Width.width_25,
     opacity: Opacity.opacity_0_35,
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
     bottom: "31.54%",
     maxHeight: "100%",
     width: Width.width_1_33,
-    color: Color.colorWhite,
+    color: "#ffffff",
   },
   capacity: {
     height: "69.23%",
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
     top: "15.38%",
     bottom: "15.38%",
     borderRadius: Border.br_2_5,
-    backgroundColor: Color.colorWhite,
+    backgroundColor: "#ffffff",
     width: Width.width_21,
   },
 });

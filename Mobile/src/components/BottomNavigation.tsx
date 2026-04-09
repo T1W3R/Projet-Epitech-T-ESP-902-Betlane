@@ -2,7 +2,8 @@ import * as React from "react";
 import { View, StyleSheet, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Frame from "../../assets/garage.svg";
-import { Width, BoxShadow, Color, Padding, Height } from "../../GlobalStyles";
+import { Width, BoxShadow, Padding, Height } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 import { useNavigation } from "@react-navigation/native";
 import { TabParamList } from "../types";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
@@ -17,10 +18,22 @@ export type FrameComponentType = {
 const BottomNavigation = ({ activeIcon = 0 }: FrameComponentType) => {
   const navigation = useNavigation<BottomNavigationNavigationProp>();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+
+  const dynamicStyles = React.useMemo(
+    () => ({
+      footer: {
+        backgroundColor: colors.colorGray200,
+      },
+    }),
+    [colors]
+  );
+
   return (
     <View
       style={[
         styles.footer,
+        dynamicStyles.footer,
         { paddingBottom: insets.bottom || Padding.padding_24 },
       ]}
     >
@@ -44,7 +57,7 @@ const BottomNavigation = ({ activeIcon = 0 }: FrameComponentType) => {
             activeIcon === 1 ? styles.activeIcon : styles.inactiveIcon,
           ]}
           size={24}
-          color={Color.colorWhite}
+          color={colors.colorWhite}
         />
       </Pressable>
       <Pressable onPress={() => navigation.navigate("Stats")}>
@@ -54,7 +67,7 @@ const BottomNavigation = ({ activeIcon = 0 }: FrameComponentType) => {
             activeIcon === 2 ? styles.activeIcon : styles.inactiveIcon,
           ]}
           size={24}
-          color={Color.colorWhite}
+          color={colors.colorWhite}
         />
       </Pressable>
       <Pressable onPress={() => navigation.navigate("Profile")}>
@@ -64,7 +77,7 @@ const BottomNavigation = ({ activeIcon = 0 }: FrameComponentType) => {
             activeIcon === 3 ? styles.activeIcon : styles.inactiveIcon,
           ]}
           size={24}
-          color={Color.colorWhite}
+          color={colors.colorWhite}
         />
       </Pressable>
     </View>
@@ -77,7 +90,7 @@ const styles = StyleSheet.create({
     height: 90,
     boxShadow: BoxShadow.shadow_drop1,
     elevation: 4,
-    backgroundColor: Color.colorGray200,
+    // backgroundColor set dynamically via useTheme
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

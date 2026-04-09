@@ -18,13 +18,13 @@ import { Audio } from "expo-av";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  Color,
   FontFamily,
   FontSize,
   Height,
   Padding,
   Border,
 } from "../../GlobalStyles";
+import { useTheme } from "../store/theme/ThemeContext";
 import Spinner from "./Spinner";
 import { ChatMessage } from "../../src/data/mockData";
 import {
@@ -82,6 +82,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
   currentUserName = "Vous",
 }) => {
   const { user } = useAuth();
+  const { colors } = useTheme();
   const selfId = user?.id || currentUserId;
   const [inputText, setInputText] = React.useState("");
   const [messages, setMessages] =
@@ -109,6 +110,68 @@ const TeamChat: React.FC<TeamChatProps> = ({
   const [editingMessage, setEditingMessage] =
     React.useState<ChatMessage | null>(null);
   const [editText, setEditText] = React.useState("");
+
+  const dynamicStyles = React.useMemo(() => ({
+    container: {
+      backgroundColor: colors.colorGray100,
+    },
+    avatar: {
+      backgroundColor: colors.colorGray400,
+    },
+    avatarText: {
+      color: colors.colorWhite,
+    },
+    senderName: {
+      color: colors.colorGray500,
+    },
+    messageBubbleLeft: {
+      backgroundColor: colors.colorGray400,
+    },
+    messageBubbleRight: {
+      backgroundColor: colors.colorGray400,
+    },
+    messageText: {
+      color: colors.colorWhite,
+    },
+    waveformBar: {
+      backgroundColor: colors.colorWhite,
+    },
+    inputContainer: {
+      backgroundColor: colors.colorGray200,
+    },
+    recordingIndicator: {
+      backgroundColor: colors.colorCrimson,
+    },
+    recordingDuration: {
+      color: colors.colorWhite,
+    },
+    stopRecordingBtn: {
+      backgroundColor: colors.colorCrimson,
+    },
+    input: {
+      color: colors.colorWhite,
+      backgroundColor: colors.colorGray400,
+    },
+    editModalContent: {
+      backgroundColor: colors.colorGray200,
+    },
+    editModalTitle: {
+      color: colors.colorWhite,
+    },
+    editModalInput: {
+      backgroundColor: colors.colorGray400,
+      color: colors.colorWhite,
+    },
+    editModalButtonCancelText: {
+      color: colors.colorGray500,
+    },
+    editModalButtonSave: {
+      backgroundColor: colors.colorCrimson,
+    },
+    editModalButtonSaveText: {
+      color: colors.colorWhite,
+    },
+  }), [colors]);
 
   const senderIdsKey = React.useMemo(
     () =>
@@ -523,8 +586,8 @@ const TeamChat: React.FC<TeamChatProps> = ({
       >
         {!isCurrentUser && showAvatar ? (
           <View style={styles.avatarContainer}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
+            <View style={[styles.avatar, dynamicStyles.avatar]}>
+              <Text style={[styles.avatarText, dynamicStyles.avatarText]}>
                 {displayName.charAt(0).toUpperCase()}
               </Text>
             </View>
@@ -542,6 +605,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
             <Text
               style={[
                 styles.senderName,
+                dynamicStyles.senderName,
                 isCurrentUser ? styles.senderNameRight : styles.senderNameLeft,
               ]}
             >
@@ -552,8 +616,8 @@ const TeamChat: React.FC<TeamChatProps> = ({
             style={[
               styles.messageBubble,
               isCurrentUser
-                ? styles.messageBubbleRight
-                : styles.messageBubbleLeft,
+                ? dynamicStyles.messageBubbleRight
+                : dynamicStyles.messageBubbleLeft,
             ]}
             onLongPress={() => handleLongPressMessage(message)}
             delayLongPress={400}
@@ -566,13 +630,13 @@ const TeamChat: React.FC<TeamChatProps> = ({
                 <Ionicons
                   name={playingId === message.id ? "pause" : "play"}
                   size={20}
-                  color={Color.colorWhite}
+                  color={colors.colorWhite}
                 />
                 <View style={styles.waveform}>
                   {[...Array(5)].map((_, i) => (
                     <View
                       key={i}
-                      style={[styles.waveformBar, { height: 8 + (i % 3) * 6 }]}
+                      style={[styles.waveformBar, dynamicStyles.waveformBar, { height: 8 + (i % 3) * 6 }]}
                     />
                   ))}
                 </View>
@@ -595,14 +659,14 @@ const TeamChat: React.FC<TeamChatProps> = ({
                 />
               </Pressable>
             ) : (
-              <Text style={styles.messageText}>{message.content}</Text>
+              <Text style={[styles.messageText, dynamicStyles.messageText]}>{message.content}</Text>
             )}
           </Pressable>
         </View>
         {isCurrentUser && showAvatar ? (
           <View style={styles.avatarContainer}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
+            <View style={[styles.avatar, dynamicStyles.avatar]}>
+              <Text style={[styles.avatarText, dynamicStyles.avatarText]}>
                 {displayName.charAt(0).toUpperCase()}
               </Text>
             </View>
@@ -616,7 +680,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, dynamicStyles.container]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 84 : 0}
     >
@@ -657,7 +721,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
               style={styles.closeImageButton}
               onPress={() => setFullScreenImageUri(null)}
             >
-              <Ionicons name="close" size={28} color={Color.colorWhite} />
+              <Ionicons name="close" size={28} color={colors.colorWhite} />
             </Pressable>
           </View>
         </Pressable>
@@ -679,16 +743,16 @@ const TeamChat: React.FC<TeamChatProps> = ({
           }}
         >
           <Pressable
-            style={styles.editModalContent}
+            style={[styles.editModalContent, dynamicStyles.editModalContent]}
             onPress={(e) => e.stopPropagation()}
           >
-            <Text style={styles.editModalTitle}>Modifier le message</Text>
+            <Text style={[styles.editModalTitle, dynamicStyles.editModalTitle]}>Modifier le message</Text>
             <TextInput
-              style={styles.editModalInput}
+              style={[styles.editModalInput, dynamicStyles.editModalInput]}
               value={editText}
               onChangeText={setEditText}
               placeholder="Message..."
-              placeholderTextColor={Color.colorGray500}
+              placeholderTextColor={colors.colorGray500}
               multiline
               autoFocus
             />
@@ -700,23 +764,24 @@ const TeamChat: React.FC<TeamChatProps> = ({
                   setEditText("");
                 }}
               >
-                <Text style={styles.editModalButtonCancelText}>Annuler</Text>
+                <Text style={[styles.editModalButtonCancelText, dynamicStyles.editModalButtonCancelText]}>Annuler</Text>
               </Pressable>
               <Pressable
                 style={[
                   styles.editModalButtonSave,
+                  dynamicStyles.editModalButtonSave,
                   !editText.trim() && styles.editModalButtonDisabled,
                 ]}
                 onPress={handleSaveEdit}
                 disabled={!editText.trim()}
               >
-                <Text style={styles.editModalButtonSaveText}>Enregistrer</Text>
+                <Text style={[styles.editModalButtonSaveText, dynamicStyles.editModalButtonSaveText]}>Enregistrer</Text>
               </Pressable>
             </View>
           </Pressable>
         </Pressable>
       </Modal>
-      <View style={styles.inputContainer}>
+      <View style={[styles.inputContainer, dynamicStyles.inputContainer]}>
         <Pressable
           style={styles.inputButton}
           onPress={handlePickImage}
@@ -728,37 +793,37 @@ const TeamChat: React.FC<TeamChatProps> = ({
             <Ionicons
               name="add-circle-outline"
               size={24}
-              color={Color.colorWhite}
+              color={colors.colorWhite}
             />
           )}
         </Pressable>
         {recording ? (
           <View style={styles.recordingContainer}>
-            <View style={styles.recordingIndicator} />
-            <Text style={styles.recordingDuration}>
+            <View style={[styles.recordingIndicator, dynamicStyles.recordingIndicator]} />
+            <Text style={[styles.recordingDuration, dynamicStyles.recordingDuration]}>
               {formatDuration(recordingDuration)}
             </Text>
             <Pressable
-              style={styles.stopRecordingBtn}
+              style={[styles.stopRecordingBtn, dynamicStyles.stopRecordingBtn]}
               onPress={stopRecordingAndSend}
               disabled={sendingAudio}
             >
               {sendingAudio ? (
                 <Spinner size={24} />
               ) : (
-                <Ionicons name="send" size={20} color={Color.colorWhite} />
+                <Ionicons name="send" size={20} color={colors.colorWhite} />
               )}
             </Pressable>
           </View>
         ) : (
           <Pressable style={styles.inputButton} onPress={startRecording}>
-            <Ionicons name="mic" size={24} color={Color.colorWhite} />
+            <Ionicons name="mic" size={24} color={colors.colorWhite} />
           </Pressable>
         )}
         <TextInput
-          style={styles.input}
+          style={[styles.input, dynamicStyles.input]}
           placeholder="Écrire un message..."
-          placeholderTextColor={Color.colorGray500}
+          placeholderTextColor={colors.colorGray500}
           value={inputText}
           onChangeText={setInputText}
           multiline={false}
@@ -785,8 +850,8 @@ const TeamChat: React.FC<TeamChatProps> = ({
             size={20}
             color={
               inputText.trim().length > 0
-                ? Color.colorWhite
-                : Color.colorGray500
+                ? colors.colorWhite
+                : colors.colorGray500
             }
           />
         </Pressable>
@@ -799,7 +864,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     width: "100%",
-    backgroundColor: Color.colorGray100,
   },
   messagesList: {
     flex: 1,
@@ -829,14 +893,12 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: Color.colorGray400,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
     fontSize: FontSize.fs_12,
     fontFamily: FontFamily.interBold,
-    color: Color.colorWhite,
   },
   avatarPlaceholder: {
     width: 32,
@@ -855,7 +917,6 @@ const styles = StyleSheet.create({
   senderName: {
     fontSize: FontSize.fs_11,
     fontFamily: FontFamily.interSemiBold,
-    color: Color.colorGray500,
     marginBottom: 2,
   },
   senderNameLeft: {
@@ -870,16 +931,9 @@ const styles = StyleSheet.create({
     paddingVertical: Padding.padding_10,
     borderRadius: Border.br_20,
   },
-  messageBubbleLeft: {
-    backgroundColor: Color.colorGray400,
-  },
-  messageBubbleRight: {
-    backgroundColor: Color.colorGray400,
-  },
   messageText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorWhite,
     lineHeight: 20,
   },
   messageImage: {
@@ -899,13 +953,11 @@ const styles = StyleSheet.create({
   },
   waveformBar: {
     width: 3,
-    backgroundColor: Color.colorWhite,
     borderRadius: 1.5,
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Color.colorGray200,
     paddingHorizontal: Padding.padding_16,
     paddingVertical: Padding.padding_12,
     gap: Padding.padding_8,
@@ -933,28 +985,23 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: Color.colorCrimson,
   },
   recordingDuration: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorWhite,
     minWidth: 36,
   },
   stopRecordingBtn: {
     padding: 6,
-    backgroundColor: Color.colorCrimson,
     borderRadius: 16,
   },
   input: {
     flex: 1,
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorWhite,
     minHeight: Height.height_36,
     paddingHorizontal: Padding.padding_12,
     paddingVertical: Padding.padding_6,
-    backgroundColor: Color.colorGray400,
     borderRadius: Border.br_20,
   },
   sendButton: {
@@ -984,7 +1031,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   editModalContent: {
-    backgroundColor: Color.colorGray200,
     borderRadius: Border.br_20,
     padding: Padding.padding_24,
     margin: 24,
@@ -993,16 +1039,13 @@ const styles = StyleSheet.create({
   editModalTitle: {
     fontSize: FontSize.fs_16,
     fontFamily: FontFamily.interSemiBold,
-    color: Color.colorWhite,
     marginBottom: Padding.padding_12,
   },
   editModalInput: {
-    backgroundColor: Color.colorGray400,
     borderRadius: Border.br_20,
     padding: Padding.padding_12,
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorWhite,
     minHeight: 80,
     marginBottom: Padding.padding_16,
   },
@@ -1018,12 +1061,10 @@ const styles = StyleSheet.create({
   editModalButtonCancelText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
   },
   editModalButtonSave: {
     padding: Padding.padding_10,
     paddingHorizontal: Padding.padding_16,
-    backgroundColor: Color.colorCrimson,
     borderRadius: Border.br_20,
   },
   editModalButtonDisabled: {
@@ -1032,7 +1073,6 @@ const styles = StyleSheet.create({
   editModalButtonSaveText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interSemiBold,
-    color: Color.colorWhite,
   },
 });
 
