@@ -4,9 +4,8 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
 import { useAuth } from "../store/auth/AuthContext";
-import { FontFamily, FontSize } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize, Padding, Border } from "../../GlobalStyles";
 import Spinner from "../components/Spinner";
-import { useTheme } from "../store/theme/ThemeContext";
 
 export default function LoginScreen() {
   const { signInWithEmail } = useAuth();
@@ -14,7 +13,6 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { colors } = useTheme();
 
   const handleSignIn = async () => {
     if (!email?.trim() || !password) {
@@ -32,7 +30,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.colorGray100 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: Color.colorGray100 }}>
       <ImageBackground
         source={require("../../assets/finished.png")}
         resizeMode="cover"
@@ -40,8 +38,8 @@ export default function LoginScreen() {
       />
       <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: "center" }}>
         <View style={{ alignItems: "center", marginBottom: 32 }}>
-          <Text style={{ color: colors.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_30, letterSpacing: 1.2 }}>Connexion</Text>
-          <Text style={{ color: colors.colorGray500, fontFamily: FontFamily.interRegular, fontSize: FontSize.fs_14, marginTop: 8 }}>Reviens en piste</Text>
+          <Text style={{ color: Color.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_30, letterSpacing: 1.2 }}>Connexion</Text>
+          <Text style={{ color: Color.colorGray500, fontFamily: FontFamily.interRegular, fontSize: FontSize.fs_14, marginTop: 8 }}>Reviens en piste</Text>
         </View>
 
         <View style={{ gap: 12 }}>
@@ -49,44 +47,44 @@ export default function LoginScreen() {
             value={email}
             onChangeText={setEmail}
             placeholder="Email"
-            placeholderTextColor={colors.colorGray500}
+            placeholderTextColor={Color.colorGray500}
             autoCapitalize="none"
             keyboardType="email-address"
-            style={{ backgroundColor: colors.colorGray200, borderWidth: 1, borderColor: colors.colorGray400, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 10, color: colors.colorWhite, fontFamily: FontFamily.interRegular }}
+            style={{ backgroundColor: Color.colorGray200, borderWidth: 1, borderColor: Color.colorGray400, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 10, color: Color.colorWhite, fontFamily: FontFamily.interRegular }}
           />
           <TextInput
             value={password}
             onChangeText={setPassword}
             placeholder="Mot de passe"
-            placeholderTextColor={colors.colorGray500}
+            placeholderTextColor={Color.colorGray500}
             secureTextEntry
-            style={{ backgroundColor: colors.colorGray200, borderWidth: 1, borderColor: colors.colorGray400, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 10, color: colors.colorWhite, fontFamily: FontFamily.interRegular }}
+            style={{ backgroundColor: Color.colorGray200, borderWidth: 1, borderColor: Color.colorGray400, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 10, color: Color.colorWhite, fontFamily: FontFamily.interRegular }}
           />
         </View>
 
         <Pressable
           onPress={handleSignIn}
           disabled={loading}
-          style={{ backgroundColor: colors.colorGold, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 16 }}
+          style={{ backgroundColor: Color.colorGold, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 16 }}
         >
           {loading ? (
             <Spinner size={28} />
           ) : (
-            <Text style={{ color: colors.colorGray100, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>Se connecter</Text>
+            <Text style={{ color: Color.colorGray100, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>Se connecter</Text>
           )}
         </Pressable>
 
         <Pressable
           onPress={() => Alert.alert("Info", "Connexion Google coming soon")}
-          style={{ backgroundColor: colors.colorGray200, borderWidth: 1, borderColor: colors.colorGray400, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 12 }}
+          style={{ backgroundColor: Color.colorGray200, borderWidth: 1, borderColor: Color.colorGray400, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 12 }}
         >
-          <Text style={{ color: colors.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>Continuer avec Google</Text>
+          <Text style={{ color: Color.colorWhite, fontFamily: FontFamily.interBold, fontSize: FontSize.fs_16 }}>Continuer avec Google</Text>
         </Pressable>
 
         <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 16 }}>
-          <Text style={{ color: colors.colorGray500, fontFamily: FontFamily.interRegular }}>Pas de compte ? </Text>
-          <Pressable onPress={() => navigation.navigate("Signup")}>
-            <Text style={{ color: colors.colorWhite, fontFamily: FontFamily.interBold }}>Inscription</Text>
+          <Text style={{ color: Color.colorGray500, fontFamily: FontFamily.interRegular }}>Pas de compte ? </Text>
+          <Pressable onPress={() => navigation.navigate("Signup")}> 
+            <Text style={{ color: Color.colorWhite, fontFamily: FontFamily.interBold }}>Inscription</Text>
           </Pressable>
         </View>
       </View>

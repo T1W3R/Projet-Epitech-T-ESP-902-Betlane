@@ -1,12 +1,12 @@
 import * as React from "react";
 import { StyleSheet, View, Text, Pressable } from "react-native";
 import {
+  Color,
   FontFamily,
   FontSize,
   Padding,
   Border,
 } from "../../GlobalStyles";
-import { useTheme } from "../store/theme/ThemeContext";
 
 export type TeamTabsProps = {
   activeTab: "ranking" | "conversation";
@@ -14,17 +14,15 @@ export type TeamTabsProps = {
 };
 
 const TeamTabs: React.FC<TeamTabsProps> = ({ activeTab, onTabChange }) => {
-  const { colors } = useTheme();
   return (
-    <View style={[styles.tabsContainer, { backgroundColor: colors.colorGray300 }]}>
+    <View style={styles.tabsContainer}>
       <Pressable
-        style={[styles.tab, activeTab === "ranking" && { backgroundColor: colors.colorGray400 }]}
+        style={[styles.tab, activeTab === "ranking" && styles.activeTab]}
         onPress={() => onTabChange("ranking")}
       >
         <Text
           style={[
             styles.tabText,
-            { color: activeTab === "ranking" ? colors.colorWhite : colors.colorGray500 },
             activeTab === "ranking" && styles.activeTabText,
           ]}
         >
@@ -32,13 +30,12 @@ const TeamTabs: React.FC<TeamTabsProps> = ({ activeTab, onTabChange }) => {
         </Text>
       </Pressable>
       <Pressable
-        style={[styles.tab, activeTab === "conversation" && { backgroundColor: colors.colorGray400 }]}
+        style={[styles.tab, activeTab === "conversation" && styles.activeTab]}
         onPress={() => onTabChange("conversation")}
       >
         <Text
           style={[
             styles.tabText,
-            { color: activeTab === "conversation" ? colors.colorWhite : colors.colorGray500 },
             activeTab === "conversation" && styles.activeTabText,
           ]}
         >
@@ -53,6 +50,7 @@ const styles = StyleSheet.create({
   tabsContainer: {
     flexDirection: "row",
     width: "100%",
+    backgroundColor: Color.colorGray300,
     paddingHorizontal: Padding.padding_16,
     paddingVertical: Padding.padding_8,
     gap: Padding.padding_8,
@@ -66,12 +64,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: Border.br_6,
   },
+  activeTab: {
+    backgroundColor: Color.colorGray400,
+  },
   tabText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
     fontWeight: "400",
   },
   activeTabText: {
+    color: Color.colorWhite,
     fontFamily: FontFamily.interSemiBold,
     fontWeight: "600",
   },

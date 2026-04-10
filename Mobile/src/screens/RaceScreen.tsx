@@ -19,7 +19,7 @@ import AIPredictionCard from "../components/AIPredictionCard";
 import AIChatModal from "../components/AIChatModal";
 import BottomNavigation from "../components/BottomNavigation";
 
-import { FontFamily, FontSize } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import { currentRace, raceLeaderboard, Race } from "../../src/data/mockData";
 import type { RaceStage } from "../../src/data/mockData";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
@@ -42,7 +42,6 @@ import {
   fetchAISuggestions,
   AISuggestions,
 } from "../services/aiService";
-import { useTheme } from "../store/theme/ThemeContext";
 
 const testStatuses: Array<{
   status: LiveRaceData["status"];
@@ -67,7 +66,6 @@ const RaceScreen = () => {
     isGpFinished,
     isRaceLiveBySchedule,
   } = useF1SeasonData();
-  const { colors } = useTheme();
   const localMockRef = React.useRef<LiveRaceData>({
     race: {
       id: "local-mock",
@@ -437,217 +435,8 @@ const RaceScreen = () => {
     }
   };
 
-  const dynamicStyles = React.useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.colorGray100,
-    },
-    loadingText: {
-      color: colors.colorWhite,
-      fontSize: 14,
-      fontFamily: FontFamily.interRegular,
-    },
-    errorContainer: {
-      backgroundColor: colors.colorGray200,
-      borderRadius: 8,
-      padding: 16,
-      alignItems: "center",
-      gap: 8,
-      marginBottom: 14,
-    },
-    errorSubtext: {
-      color: colors.colorGray500,
-      fontSize: 12,
-      fontFamily: FontFamily.interRegular,
-      textAlign: "center",
-    },
-    updateText: {
-      color: colors.colorGray500,
-      fontSize: 11,
-      fontFamily: FontFamily.interRegular,
-    },
-    testResultContainer: {
-      backgroundColor: colors.colorGray200,
-      borderRadius: 8,
-      padding: 12,
-      marginBottom: 14,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 8,
-      borderWidth: 1,
-      borderColor: colors.colorGray400,
-    },
-    testResultText: {
-      color: colors.colorWhite,
-      fontSize: 12,
-      fontFamily: FontFamily.interRegular,
-      flex: 1,
-    },
-    testBanner: {
-      backgroundColor: colors.colorGray200,
-      borderRadius: 8,
-      padding: 12,
-      marginBottom: 14,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      borderWidth: 1,
-      borderColor: colors.colorGold,
-    },
-    testBannerText: {
-      color: colors.colorWhite,
-      fontSize: 12,
-      fontFamily: FontFamily.interBold,
-      flex: 1,
-    },
-    nextRaceCard: {
-      backgroundColor: colors.colorGray200,
-      borderRadius: 8,
-      padding: 16,
-      marginBottom: 14,
-      borderWidth: 1,
-      borderColor: colors.colorGray400,
-    },
-    nextRaceTitle: {
-      color: colors.colorWhite,
-      fontSize: 14,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      marginBottom: 8,
-    },
-    nextRaceName: {
-      color: colors.colorGold,
-      fontSize: 18,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      marginBottom: 4,
-    },
-    nextRaceDetails: {
-      color: colors.colorGray500,
-      fontSize: 12,
-      fontFamily: FontFamily.interRegular,
-      marginBottom: 8,
-    },
-    nextRaceDate: {
-      color: colors.colorWhite,
-      fontSize: 14,
-      fontFamily: FontFamily.interRegular,
-    },
-    seasonResultsTitle: {
-      color: colors.colorWhite,
-      fontSize: 16,
-      fontFamily: FontFamily.interSemiBold,
-    },
-    pastRaceCard: {
-      backgroundColor: colors.colorGray200,
-      borderRadius: 8,
-      padding: 12,
-      minWidth: 140,
-      borderWidth: 1,
-      borderColor: colors.colorGray400,
-    },
-    pastRaceCardSelected: {
-      borderColor: colors.colorGold,
-      backgroundColor: "rgba(212, 175, 55, 0.15)",
-    },
-    pastRaceName: {
-      color: colors.colorWhite,
-      fontSize: 14,
-      fontFamily: FontFamily.interBold,
-    },
-    pastRaceCountry: {
-      color: colors.colorGray500,
-      fontSize: 12,
-      fontFamily: FontFamily.interRegular,
-      marginTop: 4,
-    },
-    pastRaceView: {
-      color: colors.colorGold,
-      fontSize: 12,
-      fontFamily: FontFamily.interSemiBold,
-      marginTop: 8,
-    },
-    overtakesSection: {
-      backgroundColor: colors.colorGray200,
-      borderRadius: 8,
-      padding: 12,
-      gap: 6,
-      borderWidth: 1,
-      borderColor: colors.colorGray400,
-    },
-    overtakesTitle: {
-      color: colors.colorWhite,
-      fontSize: 14,
-      fontFamily: FontFamily.interSemiBold,
-      marginBottom: 4,
-    },
-    overtakeText: {
-      color: colors.colorWhite,
-      fontSize: 13,
-      fontFamily: FontFamily.interRegular,
-    },
-    overtakeDriver: {
-      color: colors.colorGold,
-      fontFamily: FontFamily.interSemiBold,
-    },
-    overtakeLap: {
-      color: colors.colorGray500,
-      fontSize: 12,
-    },
-    raceInfoMessage: {
-      backgroundColor: colors.colorGray200,
-      borderRadius: 8,
-      padding: 16,
-      marginTop: 14,
-      borderWidth: 1,
-      borderColor: colors.colorGray400,
-      alignItems: "center",
-      gap: 8,
-    },
-    raceInfoMessageText: {
-      color: colors.colorWhite,
-      fontSize: 16,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      textAlign: "center",
-    },
-    raceInfoMessageSubtext: {
-      color: colors.colorGray500,
-      fontSize: 12,
-      fontFamily: FontFamily.interRegular,
-      textAlign: "center",
-    },
-    aiBubble: {
-      position: "absolute",
-      bottom: 100,
-      right: 20,
-      width: 60,
-      height: 60,
-      borderRadius: 30,
-      backgroundColor: colors.colorWhite,
-      justifyContent: "center",
-      alignItems: "center",
-      elevation: 4,
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 5,
-      zIndex: 999,
-    },
-    modalContent: {
-      backgroundColor: colors.colorGray100,
-      borderTopLeftRadius: 30,
-      borderTopRightRadius: 30,
-      padding: 16,
-      paddingBottom: 40,
-      borderTopWidth: 1,
-      borderTopColor: "rgba(255, 204, 0, 0.3)",
-    },
-  }), [colors]);
-
   return (
-    <View style={dynamicStyles.container}>
+    <View style={styles.container}>
       <Header
         centerContent={
           <RaceDropdown
@@ -664,9 +453,9 @@ const RaceScreen = () => {
         }
       />
       <ScrollView
-        style={staticStyles.homeScreen}
+        style={styles.homeScreen}
         contentContainerStyle={[
-          staticStyles.homeScreenScrollViewContent,
+          styles.homeScreenScrollViewContent,
           { paddingTop: 12 },
         ]}
         refreshControl={
@@ -680,20 +469,20 @@ const RaceScreen = () => {
           />
         }
       >
-        <View style={staticStyles.raceDetails}>
-          <View style={staticStyles.raceInfo}>
+        <View style={styles.raceDetails}>
+          <View style={styles.raceInfo}>
             {loading && !displayData ? (
-              <View style={staticStyles.loadingContainer}>
+              <View style={styles.loadingContainer}>
                 <Spinner size={20} />
-                <Text style={dynamicStyles.loadingText}>
+                <Text style={styles.loadingText}>
                   Chargement des données en direct...
                 </Text>
               </View>
             ) : error && !displayData ? (
-              <View style={dynamicStyles.errorContainer}>
-                <Text style={staticStyles.errorText}>{errorMessage}</Text>
+              <View style={styles.errorContainer}>
+                <Text style={styles.errorText}>{errorMessage}</Text>
                 {useEmulator && (
-                  <Text style={dynamicStyles.errorSubtext}>
+                  <Text style={styles.errorSubtext}>
                     Émulateur : vérifiez que le serveur tourne (npm run server)
                     et que .env contient EXPO_PUBLIC_RACE_EMULATOR_URL. Sur
                     appareil physique, utilisez l'IP du PC (ex:
@@ -701,7 +490,7 @@ const RaceScreen = () => {
                   </Text>
                 )}
                 {!useEmulator && (
-                  <Text style={dynamicStyles.errorSubtext}>
+                  <Text style={styles.errorSubtext}>
                     Affichage des dernières données disponibles
                   </Text>
                 )}
@@ -714,15 +503,15 @@ const RaceScreen = () => {
               (() => {
                 const next = getDefaultRace();
                 return next ? (
-                  <View style={dynamicStyles.nextRaceCard}>
-                    <Text style={dynamicStyles.nextRaceTitle}>
+                  <View style={styles.nextRaceCard}>
+                    <Text style={styles.nextRaceTitle}>
                       📅 Prochaine course
                     </Text>
-                    <Text style={dynamicStyles.nextRaceName}>{next.name}</Text>
-                    <Text style={dynamicStyles.nextRaceDetails}>
+                    <Text style={styles.nextRaceName}>{next.name}</Text>
+                    <Text style={styles.nextRaceDetails}>
                       {next.circuit} • {next.country}
                     </Text>
-                    <Text style={dynamicStyles.nextRaceDate}>
+                    <Text style={styles.nextRaceDate}>
                       {new Date(next.date).toLocaleDateString("fr-FR", {
                         weekday: "long",
                         year: "numeric",
@@ -839,23 +628,23 @@ const RaceScreen = () => {
             {isLiveRace &&
               displayData?.recentOvertakes &&
               displayData.recentOvertakes.length > 0 && (
-                <View style={dynamicStyles.overtakesSection}>
-                  <Text style={dynamicStyles.overtakesTitle}>Derniers dépassements</Text>
+                <View style={styles.overtakesSection}>
+                  <Text style={styles.overtakesTitle}>Derniers dépassements</Text>
                   {displayData.recentOvertakes
                     .slice(-5)
                     .reverse()
                     .map((o, i) => (
-                      <View key={i} style={staticStyles.overtakeRow}>
-                        <Text style={dynamicStyles.overtakeText}>
-                          <Text style={dynamicStyles.overtakeDriver}>
+                      <View key={i} style={styles.overtakeRow}>
+                        <Text style={styles.overtakeText}>
+                          <Text style={styles.overtakeDriver}>
                             {o.overtakingDriver}
                           </Text>
                           {" → "}
-                          <Text style={dynamicStyles.overtakeDriver}>
+                          <Text style={styles.overtakeDriver}>
                             {o.overtakenDriver}
                           </Text>
                           {o.lapNumber != null && (
-                            <Text style={dynamicStyles.overtakeLap}>
+                            <Text style={styles.overtakeLap}>
                               {" "}
                               (tour {o.lapNumber})
                             </Text>
@@ -867,30 +656,30 @@ const RaceScreen = () => {
               )}
 
             {pastRaces.length > 0 && (
-              <View style={staticStyles.seasonResultsSection}>
-                <Text style={dynamicStyles.seasonResultsTitle}>
+              <View style={styles.seasonResultsSection}>
+                <Text style={styles.seasonResultsTitle}>
                   Résultats de la saison
                 </Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={staticStyles.seasonResultsScroll}
+                  contentContainerStyle={styles.seasonResultsScroll}
                 >
                   {pastRaces.map((race) => (
                     <Pressable
                       key={race.id}
                       style={[
-                        dynamicStyles.pastRaceCard,
+                        styles.pastRaceCard,
                         selectedRace.id === race.id &&
-                          dynamicStyles.pastRaceCardSelected,
+                          styles.pastRaceCardSelected,
                       ]}
                       onPress={() => handleViewPastRaceResults(race)}
                     >
-                      <Text style={dynamicStyles.pastRaceName} numberOfLines={1}>
+                      <Text style={styles.pastRaceName} numberOfLines={1}>
                         {race.name}
                       </Text>
-                      <Text style={dynamicStyles.pastRaceCountry}>{race.country}</Text>
-                      <Text style={dynamicStyles.pastRaceView}>
+                      <Text style={styles.pastRaceCountry}>{race.country}</Text>
+                      <Text style={styles.pastRaceView}>
                         {selectedRace.id === race.id &&
                         selectedStage === "race"
                           ? "Résultats affichés"
@@ -906,7 +695,7 @@ const RaceScreen = () => {
               <View style={{ gap: 10 }}>
                 <Text
                   style={{
-                    color: colors.colorWhite,
+                    color: Color.colorWhite,
                     fontFamily: FontFamily.interSemiBold,
                     fontSize: 14,
                   }}
@@ -917,7 +706,7 @@ const RaceScreen = () => {
                   <View
                     key={m.id}
                     style={{
-                      backgroundColor: colors.colorGray200,
+                      backgroundColor: Color.colorGray200,
                       borderRadius: 8,
                       padding: 12,
                       gap: 8,
@@ -925,7 +714,7 @@ const RaceScreen = () => {
                   >
                     <Text
                       style={{
-                        color: colors.colorGold,
+                        color: Color.colorGold,
                         fontFamily: FontFamily.interSemiBold,
                       }}
                     >
@@ -961,13 +750,13 @@ const RaceScreen = () => {
                             backgroundColor:
                               s.status === "open"
                                 ? "#3A3A3A"
-                                : colors.colorGray400,
+                                : Color.colorGray400,
                             opacity: placing === s.id ? 0.6 : 1,
                           }}
                         >
                           <Text
                             style={{
-                              color: colors.colorWhite,
+                              color: Color.colorWhite,
                               fontFamily: FontFamily.interRegular,
                             }}
                           >
@@ -981,27 +770,27 @@ const RaceScreen = () => {
               </View>
             )}
             {testResult && (
-              <View style={dynamicStyles.testResultContainer}>
-                <Text style={dynamicStyles.testResultText}>{testResult}</Text>
+              <View style={styles.testResultContainer}>
+                <Text style={styles.testResultText}>{testResult}</Text>
                 <Pressable onPress={() => setTestResult(null)}>
-                  <Ionicons name="close" size={16} color={colors.colorWhite} />
+                  <Ionicons name="close" size={16} color={Color.colorWhite} />
                 </Pressable>
               </View>
             )}
             {displayData && (
-              <View style={staticStyles.updateIndicator}>
-                <Text style={dynamicStyles.updateText}>
+              <View style={styles.updateIndicator}>
+                <Text style={styles.updateText}>
                   Dernière mise à jour: {lastUpdate.toLocaleTimeString()}
                 </Text>
                 <Pressable
                   onPress={refetch}
-                  style={staticStyles.refreshButton}
+                  style={styles.refreshButton}
                   disabled={loading || isFetching}
                 >
                   <Ionicons
                     name="refresh"
                     size={16}
-                    color={loading ? colors.colorGray500 : colors.colorGold}
+                    color={loading ? Color.colorGray500 : Color.colorGold}
                   />
                 </Pressable>
               </View>
@@ -1010,18 +799,18 @@ const RaceScreen = () => {
         </View>
       </ScrollView>
       <CustomRefreshLoader refreshing={refreshing} />
-      <View style={staticStyles.navbarContainer}>
+      <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={0} />
       </View>
 
       {/* ── Floating AI Bubble ── */}
       {/* {selectedStage === "race" && !isLiveRace && ( */}
         <TouchableOpacity
-          style={dynamicStyles.aiBubble}
+          style={styles.aiBubble}
           onPress={() => setAiVisible(true)}
           activeOpacity={0.8}
         >
-          <Text style={staticStyles.aiBubbleIcon}><Ionicons name="sparkles-outline" size={24} color={colors.colorGray100} /></Text>
+          <Text style={styles.aiBubbleIcon}><Ionicons name="sparkles-outline" size={24} color={Color.colorGray100} /></Text>
         </TouchableOpacity>
       {/* )} */}
 
@@ -1040,7 +829,11 @@ const RaceScreen = () => {
   );
 };
 
-const staticStyles = StyleSheet.create({
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Color.colorGray100,
+  },
   homeScreenScrollViewContent: {
     flexDirection: "column",
     alignItems: "flex-start",
@@ -1075,10 +868,29 @@ const staticStyles = StyleSheet.create({
     paddingVertical: 40,
     gap: 12,
   },
+  loadingText: {
+    color: Color.colorWhite,
+    fontSize: 14,
+    fontFamily: FontFamily.interRegular,
+  },
+  errorContainer: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 16,
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 14,
+  },
   errorText: {
     color: "#FF6B6B",
     fontSize: 14,
     fontFamily: FontFamily.interBold,
+    textAlign: "center",
+  },
+  errorSubtext: {
+    color: Color.colorGray500,
+    fontSize: 12,
+    fontFamily: FontFamily.interRegular,
     textAlign: "center",
   },
   updateIndicator: {
@@ -1088,27 +900,214 @@ const staticStyles = StyleSheet.create({
     paddingVertical: 8,
     gap: 8,
   },
+  updateText: {
+    color: Color.colorGray500,
+    fontSize: 11,
+    fontFamily: FontFamily.interRegular,
+  },
   refreshButton: {
     padding: 4,
   },
+  testResultContainer: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+  },
+  testResultText: {
+    color: Color.colorWhite,
+    fontSize: 12,
+    fontFamily: FontFamily.interRegular,
+    flex: 1,
+  },
+  testBanner: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: Color.colorGold,
+  },
+  testBannerText: {
+    color: Color.colorWhite,
+    fontSize: 12,
+    fontFamily: FontFamily.interBold,
+    flex: 1,
+  },
+  nextRaceCard: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+  },
+  nextRaceTitle: {
+    color: Color.colorWhite,
+    fontSize: 14,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    marginBottom: 8,
+  },
+  nextRaceName: {
+    color: Color.colorGold,
+    fontSize: 18,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    marginBottom: 4,
+  },
+  nextRaceDetails: {
+    color: Color.colorGray500,
+    fontSize: 12,
+    fontFamily: FontFamily.interRegular,
+    marginBottom: 8,
+  },
+  nextRaceDate: {
+    color: Color.colorWhite,
+    fontSize: 14,
+    fontFamily: FontFamily.interRegular,
+  },
   seasonResultsSection: {
     gap: 10,
+  },
+  seasonResultsTitle: {
+    color: Color.colorWhite,
+    fontSize: 16,
+    fontFamily: FontFamily.interSemiBold,
   },
   seasonResultsScroll: {
     gap: 10,
     paddingVertical: 4,
   },
+  pastRaceCard: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 12,
+    minWidth: 140,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+  },
+  pastRaceCardSelected: {
+    borderColor: Color.colorGold,
+    backgroundColor: "rgba(212, 175, 55, 0.15)",
+  },
+  pastRaceName: {
+    color: Color.colorWhite,
+    fontSize: 14,
+    fontFamily: FontFamily.interBold,
+  },
+  pastRaceCountry: {
+    color: Color.colorGray500,
+    fontSize: 12,
+    fontFamily: FontFamily.interRegular,
+    marginTop: 4,
+  },
+  pastRaceView: {
+    color: Color.colorGold,
+    fontSize: 12,
+    fontFamily: FontFamily.interSemiBold,
+    marginTop: 8,
+  },
+  overtakesSection: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 12,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+  },
+  overtakesTitle: {
+    color: Color.colorWhite,
+    fontSize: 14,
+    fontFamily: FontFamily.interSemiBold,
+    marginBottom: 4,
+  },
   overtakeRow: {
     flexDirection: "row",
     alignItems: "center",
   },
+  overtakeText: {
+    color: Color.colorWhite,
+    fontSize: 13,
+    fontFamily: FontFamily.interRegular,
+  },
+  overtakeDriver: {
+    color: Color.colorGold,
+    fontFamily: FontFamily.interSemiBold,
+  },
+  overtakeLap: {
+    color: Color.colorGray500,
+    fontSize: 12,
+  },
+  raceInfoMessage: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: 8,
+    padding: 16,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
+    alignItems: "center",
+    gap: 8,
+  },
+  raceInfoMessageText: {
+    color: Color.colorWhite,
+    fontSize: 16,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  raceInfoMessageSubtext: {
+    color: Color.colorGray500,
+    fontSize: 12,
+    fontFamily: FontFamily.interRegular,
+    textAlign: "center",
+  },
+
+  /* Floating AI Bubble */
+  aiBubble: {
+    position: "absolute",
+    bottom: 100, // Above bottom nav
+    right: 20,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: Color.colorWhite,
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    zIndex: 999,
+  },
   aiBubbleIcon: {
     fontSize: 30,
   },
+
+  /* Modal */
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.7)",
     justifyContent: "flex-end",
+  },
+  modalContent: {
+    backgroundColor: Color.colorGray100,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    padding: 16,
+    paddingBottom: 40,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 204, 0, 0.3)",
   },
 });
 

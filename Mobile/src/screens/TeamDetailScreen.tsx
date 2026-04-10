@@ -15,7 +15,7 @@ import TeamTabs from "../components/TeamTabs";
 import TeamRanking from "../components/TeamRanking";
 import TeamChat from "../components/TeamChat";
 import JoinGroupQRModal from "../components/JoinGroupQRModal";
-import { FontFamily, FontSize } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import { useHeaderHeight } from "../utils/responsive";
 
 import { mockTeams } from "../../src/data/mockData";
@@ -25,7 +25,6 @@ import { getTeamById } from "../services/teamService";
 import { Image } from "expo-image";
 import { getTeamLogoSource } from "../utils/teamLogos";
 import { setLastReadAt } from "../utils/teamUnreadStorage";
-import { useTheme } from "../store/theme/ThemeContext";
 
 type TeamDetailScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -38,7 +37,6 @@ const TeamDetailScreen = () => {
   const { teamId } = route.params as { teamId: string };
   const headerHeight = useHeaderHeight();
   const { getQualifyingDriversByTeam, qualifyingDrivers } = useF1SeasonData();
-  const { colors } = useTheme();
 
   const [activeTab, setActiveTab] = React.useState<"ranking" | "conversation">(
     "ranking"
@@ -74,35 +72,14 @@ const TeamDetailScreen = () => {
   );
   const teamLogoSource = team ? getTeamLogoSource((team as any).logo_id) : null;
 
-  const dynamicStyles = React.useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.colorGray100,
-    },
-    teamTitleText: {
-      fontSize: FontSize.fs_20,
-      fontFamily: FontFamily.ntfGrantBold,
-      fontWeight: "700",
-      textAlign: "center",
-      color: colors.colorWhite,
-    },
-    tabsWrapper: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      zIndex: 998,
-      backgroundColor: colors.colorGray300,
-    },
-  }), [colors]);
-
-  if (!team) return <View style={dynamicStyles.container} />;
+  if (!team) return <View style={styles.container} />;
 
   return (
-    <View style={dynamicStyles.container}>
+    <View style={styles.container}>
       <Header
         leftButton={
           <Pressable onPress={() => navigation.goBack()}>
-            <ChevronLeft size={24} color={colors.colorWhite} />
+            <ChevronLeft size={24} color={Color.colorWhite} />
           </Pressable>
         }
         centerContent={
@@ -117,7 +94,7 @@ const TeamDetailScreen = () => {
                 contentFit="contain"
               />
             )}
-            <Text style={dynamicStyles.teamTitleText}>{(team as any).name}</Text>
+            <Text style={styles.teamTitleText}>{(team as any).name}</Text>
           </Pressable>
         }
         rightButton={
@@ -128,15 +105,15 @@ const TeamDetailScreen = () => {
               })
             }
           >
-            <Trophy size={24} color={colors.colorWhite} />
+            <Trophy size={24} color={Color.colorWhite} />
           </Pressable>
         }
       />
-      <View style={[dynamicStyles.tabsWrapper, { top: headerHeight }]}>
+      <View style={[styles.tabsWrapper, { top: headerHeight }]}>
         <TeamTabs activeTab={activeTab} onTabChange={setActiveTab} />
       </View>
       <KeyboardAvoidingView
-        style={[staticStyles.content, { marginTop: 50 }]}
+        style={[styles.content, { marginTop: 50 }]}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={0}
       >
@@ -160,7 +137,25 @@ const TeamDetailScreen = () => {
   );
 };
 
-const staticStyles = StyleSheet.create({
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Color.colorGray100,
+  },
+  teamTitleText: {
+    fontSize: FontSize.fs_20,
+    fontFamily: FontFamily.ntfGrantBold,
+    fontWeight: "700",
+    textAlign: "center",
+    color: Color.colorWhite,
+  },
+  tabsWrapper: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    zIndex: 998,
+    backgroundColor: Color.colorGray300,
+  },
   content: {
     flex: 1,
   },

@@ -12,6 +12,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
 import {
+  Color,
   FontFamily,
   FontSize,
   Padding,
@@ -25,8 +26,6 @@ import { getTeamById, Team } from "../services/teamService";
 import Header from "../components/Header";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
 import { ChevronLeft } from "lucide-react-native";
-import { useTheme } from "../store/theme/ThemeContext";
-
 type LeaderboardScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
   "Leaderboard"
@@ -41,8 +40,7 @@ const LeaderboardScreen = () => {
   const { user } = useAuth();
   const headerHeight = useHeaderHeight();
   const [period, setPeriod] = React.useState<PeriodFilter>("week");
-  const { colors } = useTheme();
-
+  
   const [members, setMembers] = React.useState<LeaderboardEntry[]>([]);
   const [team, setTeam] = React.useState<Team | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -77,126 +75,16 @@ const LeaderboardScreen = () => {
 
   const top3 = members.slice(0, 3);
 
-  const dynamicStyles = React.useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.colorGray100,
-    },
-    teamTitle: {
-      fontSize: FontSize.fs_20,
-      fontFamily: FontFamily.ntfGrantBold,
-      fontWeight: "700",
-      textAlign: "center",
-      color: colors.colorWhite,
-    },
-    tabsWrapper: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      zIndex: 998,
-      backgroundColor: colors.colorGray300,
-    },
-    tabActive: {
-      backgroundColor: colors.colorGray400,
-    },
-    tabText: {
-      fontSize: FontSize.fs_14,
-      fontFamily: FontFamily.interRegular,
-      color: colors.colorGray500,
-      fontWeight: "400",
-    },
-    tabTextActive: {
-      color: colors.colorWhite,
-      fontFamily: FontFamily.interSemiBold,
-      fontWeight: "600",
-    },
-    podiumRank: {
-      fontSize: FontSize.fs_16,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-      marginBottom: Padding.padding_4,
-    },
-    avatarContainer: {
-      width: 70,
-      height: 70,
-      borderRadius: 35,
-      borderWidth: 5,
-      borderColor: colors.colorWhite,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: Padding.padding_10,
-      overflow: "hidden",
-    },
-    avatarInitial: {
-      fontSize: FontSize.fs_24,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-      textAlign: "center",
-    },
-    podiumIdentifier: {
-      fontSize: FontSize.fs_16,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-      letterSpacing: 1,
-    },
-    leaderboardTitle: {
-      fontSize: FontSize.fs_24,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-      textAlign: "center",
-      marginTop: Padding.padding_24,
-      marginBottom: Padding.padding_16,
-    },
-    leaderboardRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: Padding.padding_12,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.colorGray400,
-    },
-    rank: {
-      fontSize: FontSize.fs_14,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-      width: 35,
-    },
-    identifier: {
-      fontSize: FontSize.fs_16,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-      width: 70,
-      letterSpacing: 1,
-    },
-    username: {
-      fontSize: FontSize.fs_14,
-      fontFamily: FontFamily.interRegular,
-      color: colors.colorWhite,
-      flex: 1,
-    },
-    points: {
-      fontSize: FontSize.fs_14,
-      fontFamily: FontFamily.interRegular,
-      color: colors.colorWhite,
-      textAlign: "right",
-    },
-  }), [colors]);
-
   if (!team && !loading) {
     return (
-      <View style={dynamicStyles.container}>
+      <View style={styles.container}>
         <Header
           leftButton={
             <Pressable onPress={() => navigation.goBack()}>
-              <ChevronLeft size={24} color={colors.colorWhite} />
+              <ChevronLeft size={24} color={Color.colorWhite} />
             </Pressable>
           }
-          centerContent={<Text style={dynamicStyles.teamTitle}>Team not found</Text>}
+          centerContent={<Text style={styles.teamTitle}>Team not found</Text>}
         />
       </View>
     );
@@ -211,129 +99,129 @@ const LeaderboardScreen = () => {
     if (top3.length < 3) return null;
 
     return (
-      <View style={staticStyles.podiumContainer}>
+      <View style={styles.podiumContainer}>
         {/* 2ème place - Gauche */}
-        <View style={[staticStyles.podiumItem, staticStyles.podiumItemSecond]}>
-          <Text style={dynamicStyles.podiumRank}>2</Text>
+        <View style={[styles.podiumItem, styles.podiumItemSecond]}>
+          <Text style={styles.podiumRank}>2</Text>
           <Ionicons
             name="triangle"
             size={20}
             color="#FF8700"
-            style={staticStyles.podiumIcon}
+            style={styles.podiumIcon}
           />
           <View
             style={[
-              dynamicStyles.avatarContainer,
-              staticStyles.avatarContainerSecond,
-              { backgroundColor: top3[1].avatarColor || colors.colorGray400 },
+              styles.avatarContainer,
+              styles.avatarContainerSecond,
+              { backgroundColor: top3[1].avatarColor || Color.colorGray400 },
             ]}
           >
-            <Text style={dynamicStyles.avatarInitial}>
+            <Text style={styles.avatarInitial}>
               {top3[1].identifier.charAt(0)}
             </Text>
           </View>
-          <Text style={dynamicStyles.podiumIdentifier}>{top3[1].identifier}</Text>
+          <Text style={styles.podiumIdentifier}>{top3[1].identifier}</Text>
         </View>
 
         {/* 1ère place - Centre */}
-        <View style={[staticStyles.podiumItem, staticStyles.podiumItemFirst]}>
-          <Text style={dynamicStyles.podiumRank}>1</Text>
+        <View style={[styles.podiumItem, styles.podiumItemFirst]}>
+          <Text style={styles.podiumRank}>1</Text>
           <Ionicons
             name="trophy"
             size={28}
             color="#FFD700"
-            style={staticStyles.podiumIcon}
+            style={styles.podiumIcon}
           />
           <View
             style={[
-              dynamicStyles.avatarContainer,
-              staticStyles.avatarContainerFirst,
-              { backgroundColor: top3[0].avatarColor || colors.colorGray400 },
+              styles.avatarContainer,
+              styles.avatarContainerFirst,
+              { backgroundColor: top3[0].avatarColor || Color.colorGray400 },
             ]}
           >
-            <Text style={dynamicStyles.avatarInitial}>
+            <Text style={styles.avatarInitial}>
               {top3[0].identifier.charAt(0)}
             </Text>
           </View>
-          <Text style={dynamicStyles.podiumIdentifier}>{top3[0].identifier}</Text>
+          <Text style={styles.podiumIdentifier}>{top3[0].identifier}</Text>
         </View>
 
         {/* 3ème place - Droite */}
-        <View style={[staticStyles.podiumItem, staticStyles.podiumItemThird]}>
-          <Text style={dynamicStyles.podiumRank}>3</Text>
+        <View style={[styles.podiumItem, styles.podiumItemThird]}>
+          <Text style={styles.podiumRank}>3</Text>
           <Ionicons
             name="caret-down"
             size={20}
-            color={colors.colorWhite}
-            style={staticStyles.podiumIcon}
+            color={Color.colorWhite}
+            style={styles.podiumIcon}
           />
           <View
             style={[
-              dynamicStyles.avatarContainer,
-              staticStyles.avatarContainerThird,
-              { backgroundColor: top3[2].avatarColor || colors.colorGray400 },
+              styles.avatarContainer,
+              styles.avatarContainerThird,
+              { backgroundColor: top3[2].avatarColor || Color.colorGray400 },
             ]}
           >
-            <Text style={dynamicStyles.avatarInitial}>
+            <Text style={styles.avatarInitial}>
               {top3[2].identifier.charAt(0)}
             </Text>
           </View>
-          <Text style={dynamicStyles.podiumIdentifier}>{top3[2].identifier}</Text>
+          <Text style={styles.podiumIdentifier}>{top3[2].identifier}</Text>
         </View>
       </View>
     );
   };
 
   return (
-    <View style={dynamicStyles.container}>
+    <View style={styles.container}>
       <Header
         leftButton={
           <Pressable onPress={() => navigation.goBack()}>
-            <ChevronLeft size={24} color={colors.colorWhite} />
+            <ChevronLeft size={24} color={Color.colorWhite} />
           </Pressable>
         }
         centerContent={
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={dynamicStyles.teamTitle}>{team?.name || "Loading..."}</Text>
+            <Text style={styles.teamTitle}>{team?.name || "Loading..."}</Text>
           </View>
         }
       />
-      <View style={[dynamicStyles.tabsWrapper, { top: headerHeight }]}>
-        <View style={staticStyles.tabsContainer}>
+      <View style={[styles.tabsWrapper, { top: headerHeight }]}>
+        <View style={styles.tabsContainer}>
           <Pressable
-            style={[staticStyles.tab, period === "today" && dynamicStyles.tabActive]}
+            style={[styles.tab, period === "today" && styles.tabActive]}
             onPress={() => setPeriod("today")}
           >
             <Text
               style={[
-                dynamicStyles.tabText,
-                period === "today" && dynamicStyles.tabTextActive,
+                styles.tabText,
+                period === "today" && styles.tabTextActive,
               ]}
             >
               Aujourd'hui
             </Text>
           </Pressable>
           <Pressable
-            style={[staticStyles.tab, period === "week" && dynamicStyles.tabActive]}
+            style={[styles.tab, period === "week" && styles.tabActive]}
             onPress={() => setPeriod("week")}
           >
             <Text
               style={[
-                dynamicStyles.tabText,
-                period === "week" && dynamicStyles.tabTextActive,
+                styles.tabText,
+                period === "week" && styles.tabTextActive,
               ]}
             >
               Semaine
             </Text>
           </Pressable>
           <Pressable
-            style={[staticStyles.tab, period === "month" && dynamicStyles.tabActive]}
+            style={[styles.tab, period === "month" && styles.tabActive]}
             onPress={() => setPeriod("month")}
           >
             <Text
               style={[
-                dynamicStyles.tabText,
-                period === "month" && dynamicStyles.tabTextActive,
+                styles.tabText,
+                period === "month" && styles.tabTextActive,
               ]}
             >
               Mois
@@ -341,10 +229,10 @@ const LeaderboardScreen = () => {
           </Pressable>
         </View>
       </View>
-      <View style={[staticStyles.content, { marginTop: 50 }]}>
+      <View style={[styles.content, { marginTop: 50 }]}>
         <ScrollView
-          style={staticStyles.scrollView}
-          contentContainerStyle={staticStyles.scrollContent}
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
             refreshControl={
             <RefreshControl
@@ -359,9 +247,9 @@ const LeaderboardScreen = () => {
         >
           {renderTop3Podium()}
 
-          <Text style={dynamicStyles.leaderboardTitle}>Classement</Text>
+          <Text style={styles.leaderboardTitle}>Classement</Text>
 
-          <View style={staticStyles.leaderboardList}>
+          <View style={styles.leaderboardList}>
             {members.map((member, index) => {
               const points =
                 period === "today"
@@ -370,11 +258,11 @@ const LeaderboardScreen = () => {
                   ? member.weekPoints
                   : member.monthPoints;
               return (
-                <View key={member.id} style={dynamicStyles.leaderboardRow}>
-                  <Text style={dynamicStyles.rank}>{index + 1}</Text>
-                  <Text style={dynamicStyles.identifier}>{member.identifier}</Text>
-                  <Text style={dynamicStyles.username}>{member.username}</Text>
-                  <Text style={dynamicStyles.points}>{formatPoints(points)}</Text>
+                <View key={member.id} style={styles.leaderboardRow}>
+                  <Text style={styles.rank}>{index + 1}</Text>
+                  <Text style={styles.identifier}>{member.identifier}</Text>
+                  <Text style={styles.username}>{member.username}</Text>
+                  <Text style={styles.points}>{formatPoints(points)}</Text>
                 </View>
               );
             })}
@@ -386,7 +274,25 @@ const LeaderboardScreen = () => {
   );
 };
 
-const staticStyles = StyleSheet.create({
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Color.colorGray100,
+  },
+  teamTitle: {
+    fontSize: FontSize.fs_20,
+    fontFamily: FontFamily.ntfGrantBold,
+    fontWeight: "700",
+    textAlign: "center",
+    color: Color.colorWhite,
+  },
+  tabsWrapper: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    zIndex: 998,
+    backgroundColor: Color.colorGray300,
+  },
   tabsContainer: {
     flexDirection: "row",
     paddingHorizontal: Padding.padding_16,
@@ -399,6 +305,20 @@ const staticStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: Border.br_6,
+  },
+  tabActive: {
+    backgroundColor: Color.colorGray400,
+  },
+  tabText: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+    fontWeight: "400",
+  },
+  tabTextActive: {
+    color: Color.colorWhite,
+    fontFamily: FontFamily.interSemiBold,
+    fontWeight: "600",
   },
   content: {
     flex: 1,
@@ -437,8 +357,26 @@ const staticStyles = StyleSheet.create({
     marginBottom: 40,
     zIndex: 1,
   },
+  podiumRank: {
+    fontSize: FontSize.fs_16,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
+    marginBottom: Padding.padding_4,
+  },
   podiumIcon: {
     marginBottom: Padding.padding_8,
+  },
+  avatarContainer: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    borderWidth: 5,
+    borderColor: Color.colorWhite,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: Padding.padding_10,
+    overflow: "hidden",
   },
   avatarContainerFirst: {
     width: 120,
@@ -454,8 +392,65 @@ const staticStyles = StyleSheet.create({
     width: 70,
     height: 70,
   },
+  avatarInitial: {
+    fontSize: FontSize.fs_24,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
+    textAlign: "center",
+  },
+  podiumIdentifier: {
+    fontSize: FontSize.fs_16,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
+    letterSpacing: 1,
+  },
+  leaderboardTitle: {
+    fontSize: FontSize.fs_24,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
+    textAlign: "center",
+    marginTop: Padding.padding_24,
+    marginBottom: Padding.padding_16,
+  },
   leaderboardList: {
     paddingHorizontal: Padding.padding_16,
+  },
+  leaderboardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: Padding.padding_12,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.08)",
+  },
+  rank: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
+    width: 35,
+  },
+  identifier: {
+    fontSize: FontSize.fs_16,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
+    width: 70,
+    letterSpacing: 1,
+  },
+  username: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorWhite,
+    flex: 1,
+  },
+  points: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorWhite,
+    textAlign: "right",
   },
 });
 

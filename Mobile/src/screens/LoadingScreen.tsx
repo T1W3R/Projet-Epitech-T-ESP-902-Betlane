@@ -1,11 +1,11 @@
 import * as React from "react";
 import { StyleSheet, View, Animated } from "react-native";
 import Spinner from "../components/Spinner";
+import { Color } from "../../GlobalStyles";
 import { useAppDispatch } from "../store";
 import { setError, setLastUpdated, setLoading, setLastData } from "../features/race/raceCacheSlice";
 import { f1Api } from "../services/f1Api";
 import { loadLastLiveData } from "../utils/persistence";
-import { useTheme } from "../store/theme/ThemeContext";
 
 type Props = { onLoaded?: () => void };
 
@@ -13,7 +13,6 @@ const LoadingScreen = ({ onLoaded }: Props) => {
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
   const scaleAnim = React.useRef(new Animated.Value(0.8)).current;
   const dispatch = useAppDispatch();
-  const { colors } = useTheme();
 
   React.useEffect(() => {
     // Start fade and scale animations
@@ -54,27 +53,18 @@ const LoadingScreen = ({ onLoaded }: Props) => {
     return () => unsub?.();
   }, [dispatch, onLoaded]);
 
-  const dynamicStyles = React.useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.colorGray300,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-  }), [colors]);
-
   return (
-    <View style={dynamicStyles.container}>
+    <View style={styles.container}>
       <Animated.View
         style={[
-          staticStyles.content,
+          styles.content,
           {
             opacity: fadeAnim,
             transform: [{ scale: scaleAnim }],
           },
         ]}
       >
-        <View style={staticStyles.helmetContainer}>
+        <View style={styles.helmetContainer}>
           <Spinner size={80} color="#ffd000" />
         </View>
       </Animated.View>
@@ -82,7 +72,13 @@ const LoadingScreen = ({ onLoaded }: Props) => {
   );
 };
 
-const staticStyles = StyleSheet.create({
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Color.colorGray300,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   content: {
     alignItems: "center",
     justifyContent: "center",
