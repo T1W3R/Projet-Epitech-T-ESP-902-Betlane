@@ -9,7 +9,7 @@ const options = {
       version: "1.0.0",
       description: "API backend for F1 Mates mobile application",
     },
-    servers: [{ url: process.env.SWAGGER_SERVER_URL || "http://localhost:3001" }],
+    servers: [{ url: process.env.SWAGGER_SERVER_URL || "/" }],
     tags: [
       { name: "Auth", description: "Inscription et connexion" },
       { name: "RPC", description: "Procédures stockées PostgreSQL" },
