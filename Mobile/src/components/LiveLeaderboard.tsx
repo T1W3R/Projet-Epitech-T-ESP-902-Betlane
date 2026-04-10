@@ -3,6 +3,7 @@ import { StyleSheet, View, Text, ScrollView, Animated } from "react-native";
 import { Image } from "expo-image";
 import Line3 from "../../assets/Line-3.svg";
 import {
+  Color,
   Border,
   Width,
   FontFamily,
@@ -12,7 +13,6 @@ import {
   Gap,
   Padding,
 } from "../../GlobalStyles";
-import { useTheme, DarkColors, ThemeColors } from "../store/theme/ThemeContext";
 import { Driver } from "../../src/data/mockData";
 import type { SessionResultItem } from "../services/f1SessionResultsService";
 
@@ -103,7 +103,7 @@ const getTeamColor = (teamName: string): string => {
     return "#52C41A";
   if (teamLower.includes("cadillac")) return "#2D2D2D";
 
-  return DarkColors.colorGray400;
+  return Color.colorGray400;
 };
 
 /** Hauteur d'une rangée (height 44 + marginBottom 4) */
@@ -184,7 +184,6 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
   teamColor,
   teamName,
 }) => {
-  const { colors } = useTheme();
   return (
     <View
       style={[
@@ -193,10 +192,10 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
         styles.leaderboardRowContainer,
       ]}
     >
-      <View style={[styles.rowDivider, styles.rowDividerBorder, { borderColor: colors.colorWhite }]} />
+      <View style={[styles.rowDivider, styles.rowDividerBorder]} />
       <View style={styles.driverDetails}>
         <View style={styles.driverContainer}>
-          <Text style={[styles.gap, styles.gapFlexBox, { color: colors.colorWhite }]}>{position}</Text>
+          <Text style={[styles.gap, styles.gapFlexBox]}>{position}</Text>
           <View style={styles.imageWrapper}>
             {logoSource ? (
               <Image
@@ -208,25 +207,25 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
               <View
                 style={[
                   styles.teamLogoPlaceholder,
-                  { backgroundColor: teamColor || colors.colorGray400 },
+                  { backgroundColor: teamColor || Color.colorGray400 },
                 ]}
               >
-                <Text style={[styles.teamInitial, { color: colors.colorWhite }]}>
+                <Text style={styles.teamInitial}>
                   {teamName?.substring(0, 2).toUpperCase() || "TE"}
                 </Text>
               </View>
             )}
           </View>
-          <Text style={[styles.driverNameText, { color: colors.colorWhite }]}>{driverName}</Text>
+          <Text style={styles.driverNameText}>{driverName}</Text>
         </View>
         {status && (
           <View style={styles.wrapper}>
-            <Text style={[styles.gapText, styles.leaderTypo, { color: colors.colorWhite }]}>{status}</Text>
+            <Text style={[styles.gapText, styles.leaderTypo]}>{status}</Text>
           </View>
         )}
         {initial && (
           <View style={styles.wrapper}>
-            <Text style={[styles.initialText, { color: colors.colorGold }]}>{initial}</Text>
+            <Text style={styles.initialText}>{initial}</Text>
           </View>
         )}
       </View>
@@ -234,12 +233,7 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
   );
 };
 
-const LiveLeaderboard: React.FC<LiveLeaderboardProps> = (props) => {
-  const { colors } = useTheme();
-  return <LiveLeaderboardInner {...props} colors={colors} />;
-};
-
-const LiveLeaderboardInner: React.FC<LiveLeaderboardProps & { colors: ThemeColors }> = ({
+const LiveLeaderboard: React.FC<LiveLeaderboardProps> = ({
   drivers: driversProp = [
     {
       id: "ver",
@@ -273,7 +267,6 @@ const LiveLeaderboardInner: React.FC<LiveLeaderboardProps & { colors: ThemeColor
   stageSchedule,
   isLoading = false,
   previousPositions,
-  colors,
 }) => {
   const drivers = driversProp;
   const hasSessionResults = sessionResults && sessionResults.length > 0;
@@ -287,7 +280,7 @@ const LiveLeaderboardInner: React.FC<LiveLeaderboardProps & { colors: ThemeColor
         isFinished && styles.leaderContainerParentExpanded,
       ]}
     >
-      <View style={[styles.leaderContainer, styles.leaderContainerLayout, { backgroundColor: colors.colorGray200 }]}>
+      <View style={[styles.leaderContainer, styles.leaderContainerLayout]}>
         <View
           style={[styles.leaderContainerChild, styles.leaderContainerLayout]}
         />
@@ -298,7 +291,7 @@ const LiveLeaderboardInner: React.FC<LiveLeaderboardProps & { colors: ThemeColor
             source={require("../../assets/f1-logo.png")}
           />
         </View>
-        <Text style={[styles.race, styles.gapFlexBox, { color: colors.colorWhite }]}>
+        <Text style={[styles.race, styles.gapFlexBox]}>
           {isFinished ? "CLASSEMENT FINAL" : stageLabel.toUpperCase()}
         </Text>
       </View>
@@ -306,14 +299,13 @@ const LiveLeaderboardInner: React.FC<LiveLeaderboardProps & { colors: ThemeColor
         style={[
           styles.leaderData,
           styles.leaderLayout1,
-          { backgroundColor: colors.colorGray400 },
           isFinished && styles.leaderDataExpanded,
         ]}
       >
         <View style={[styles.leaderDataChild, styles.leaderLayout1]} />
         {isLoading ? (
           <View style={styles.schedulePlaceholder}>
-            <Text style={[styles.schedulePlaceholderText, { color: colors.colorWhite }]}>
+            <Text style={styles.schedulePlaceholderText}>
               Chargement des résultats...
             </Text>
           </View>
@@ -379,7 +371,7 @@ const LiveLeaderboardInner: React.FC<LiveLeaderboardProps & { colors: ThemeColor
           </ScrollView>
         ) : (
           <View style={styles.schedulePlaceholder}>
-            <Text style={[styles.schedulePlaceholderText, { color: colors.colorWhite }]}>
+            <Text style={styles.schedulePlaceholderText}>
               {stageSchedule?.date
                 ? new Date(stageSchedule.date).toLocaleDateString("fr-FR", {
                     weekday: "long",
@@ -390,7 +382,7 @@ const LiveLeaderboardInner: React.FC<LiveLeaderboardProps & { colors: ThemeColor
                 : "—"}
             </Text>
             {stageSchedule?.time && (
-              <Text style={[styles.schedulePlaceholderTime, { color: colors.colorGray500 }]}>
+              <Text style={styles.schedulePlaceholderTime}>
                 {stageSchedule.time} UTC
               </Text>
             )}
@@ -403,6 +395,7 @@ const LiveLeaderboardInner: React.FC<LiveLeaderboardProps & { colors: ThemeColor
 
 const styles = StyleSheet.create({
   leaderContainerLayout: {
+    backgroundColor: Color.colorGray200,
     borderTopRightRadius: Border.br_20,
     borderTopLeftRadius: Border.br_20,
     height: 56,
@@ -412,11 +405,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     textAlign: "right",
     alignItems: "center",
+    color: Color.colorWhite,
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     zIndex: 1,
   },
   leaderLayout1: {
+    backgroundColor: Color.colorGray400,
     borderBottomLeftRadius: Border.br_20,
     borderBottomRightRadius: Border.br_20,
     height: 201,
@@ -424,6 +419,7 @@ const styles = StyleSheet.create({
   },
   leaderItemLayout: {
     flex: 1,
+    color: Color.colorWhite,
     fontFamily: FontFamily.driverBold,
   },
   leaderParentLayout: {
@@ -434,6 +430,7 @@ const styles = StyleSheet.create({
     opacity: 0.15,
     width: "100%",
     borderTopWidth: 1,
+    borderColor: Color.colorWhite,
     borderStyle: "solid",
   },
   leaderTypo: {
@@ -441,6 +438,7 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     fontSize: FontSize.fs_14,
     textAlign: "left",
+    color: Color.colorWhite,
     zIndex: 1,
   },
   dividerLine: {
@@ -458,11 +456,13 @@ const styles = StyleSheet.create({
     minWidth: 20,
     justifyContent: "center",
     textAlign: "center",
+    color: Color.colorWhite,
     fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
   },
   initialText: {
+    color: Color.colorGold,
     fontSize: FontSize.fs_17,
     fontWeight: "600",
     textAlign: "left",
@@ -502,6 +502,7 @@ const styles = StyleSheet.create({
   race: {
     width: 150,
     fontFamily: FontFamily.ntfGrant,
+    color: Color.colorWhite,
   },
   leaderData: {
     paddingHorizontal: 16,
@@ -519,11 +520,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   schedulePlaceholderText: {
+    color: Color.colorWhite,
     fontSize: FontSize.fs_16,
     fontFamily: FontFamily.ntfGrantBold,
     textAlign: "center",
   },
   schedulePlaceholderTime: {
+    color: Color.colorGray500,
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.ntfGrant,
   },
@@ -580,6 +583,7 @@ const styles = StyleSheet.create({
   },
   driverNameText: {
     textAlign: "left",
+    color: Color.colorWhite,
     fontFamily: FontFamily.driverBold,
     fontSize: FontSize.fs_14,
     fontWeight: "600",
@@ -651,6 +655,7 @@ const styles = StyleSheet.create({
     opacity: 0.15,
     width: "100%",
     borderTopWidth: 1,
+    borderColor: Color.colorWhite,
     borderStyle: "solid",
   },
   interval: {
@@ -702,6 +707,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   teamInitial: {
+    color: Color.colorWhite,
     fontSize: 10,
     fontFamily: FontFamily.interBold,
     fontWeight: "700",

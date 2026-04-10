@@ -3,11 +3,10 @@ import { StyleSheet, View, Text, Alert } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
-import { FontFamily, FontSize } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import Spinner from "../components/Spinner";
 import { joinTeam } from "../services/teamService";
 import { useAuth } from "../store/auth/AuthContext";
-import { useTheme } from "../store/theme/ThemeContext";
 
 type JoinTeamScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
@@ -19,7 +18,6 @@ const JoinTeamScreen = () => {
   const route = useRoute();
   const { teamId } = route.params as { teamId: string };
   const { user } = useAuth();
-  const { colors } = useTheme();
 
   React.useEffect(() => {
     if (!user?.id) {
@@ -52,27 +50,27 @@ const JoinTeamScreen = () => {
     };
   }, [teamId, user?.id, navigation]);
 
-  const dynamicStyles = React.useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.colorGray100,
-      justifyContent: "center",
-      alignItems: "center",
-      gap: 16,
-    },
-    text: {
-      fontSize: FontSize.fs_16,
-      fontFamily: FontFamily.interRegular,
-      color: colors.colorWhite,
-    },
-  }), [colors]);
-
   return (
-    <View style={dynamicStyles.container}>
+    <View style={styles.container}>
       <Spinner size={48} />
-      <Text style={dynamicStyles.text}>Rejoindre le groupe...</Text>
+      <Text style={styles.text}>Rejoindre le groupe...</Text>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Color.colorGray100,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 16,
+  },
+  text: {
+    fontSize: FontSize.fs_16,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorWhite,
+  },
+});
 
 export default JoinTeamScreen;

@@ -4,12 +4,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Width,
   Height,
+  Color,
   Padding,
   Gap,
   FontSize,
   FontFamily,
 } from "../../GlobalStyles";
-import { useTheme } from "../store/theme/ThemeContext";
 
 export type HeaderProps = {
   leftButton?: React.ReactElement | React.ReactNode;
@@ -25,23 +25,12 @@ const Header: React.FC<HeaderProps> = ({
   rightButton,
 }) => {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
   const headerHeight = insets.top + HEADER_CONTENT_HEIGHT;
-
-  const dynamicStyles = React.useMemo(
-    () => ({
-      header: {
-        backgroundColor: colors.colorGray200,
-      },
-    }),
-    [colors]
-  );
 
   return (
     <View
       style={[
         styles.header,
-        dynamicStyles.header,
         { height: headerHeight + 5, paddingTop: insets.top },
       ]}
     >
@@ -69,7 +58,7 @@ const styles = StyleSheet.create({
   },
   header: {
     width: "100%",
-    // backgroundColor set dynamically via useTheme
+    backgroundColor: Color.colorGray200,
     fontFamily: FontFamily.ntfGrantBold,
     display: "flex",
     flexDirection: "row",

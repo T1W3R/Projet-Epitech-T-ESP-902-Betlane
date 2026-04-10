@@ -17,12 +17,11 @@ import TeamCard from "../components/TeamCard";
 import JoinGroupQRModal from "../components/JoinGroupQRModal";
 import BottomNavigation from "../components/BottomNavigation";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
-import { FontFamily, FontSize, Padding } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize, Padding } from "../../GlobalStyles";
 import { Team } from "../../src/data/mockData";
 import { useUserTeams } from "../hooks/useUserTeams";
 import { useTeamUnreadBadges } from "../hooks/useTeamUnreadBadges";
 import { Plus, QrCode } from "lucide-react-native";
-import { useTheme } from "../store/theme/ThemeContext";
 
 type TeamsScreenNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<TabParamList>,
@@ -35,7 +34,6 @@ const TeamsScreen = () => {
   const { unreadMap, refreshUnread } = useTeamUnreadBadges(teams.map((t) => t.id));
   const [qrModalTeam, setQrModalTeam] = React.useState<{ id: string; name?: string } | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
-  const { colors } = useTheme();
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
@@ -52,45 +50,30 @@ const TeamsScreen = () => {
     }, [refresh, refreshUnread]),
   );
 
-  const dynamicStyles = React.useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.colorGray100,
-    },
-    ecuriesTitleText: {
-      fontSize: FontSize.fs_26,
-      fontFamily: FontFamily.ntfGrantBold,
-      fontWeight: "700",
-      textAlign: "center",
-      color: colors.colorWhite,
-      letterSpacing: 1.2,
-    },
-  }), [colors]);
-
   return (
-    <View style={dynamicStyles.container}>
+    <View style={styles.container}>
       <Header
         leftButton={
           <Pressable onPress={() => navigation.navigate("QRScanner")}>
-            <QrCode size={24} color={colors.colorWhite} />
+            <QrCode size={24} color={Color.colorWhite} />
           </Pressable>
         }
         centerContent={
           <View>
-            <Text style={dynamicStyles.ecuriesTitleText}>Ecuries</Text>
+            <Text style={styles.ecuriesTitleText}>Ecuries</Text>
           </View>
         }
         rightButton={
           <Pressable onPress={() => navigation.navigate("CreateTeam")}>
-            <Plus size={24} color={colors.colorWhite} />
+            <Plus size={24} color={Color.colorWhite} />
           </Pressable>
         }
       />
       <ScrollView
-        style={staticStyles.teamsScreen}
+        style={styles.teamsScreen}
         contentContainerStyle={[
-          staticStyles.teamsScreenScrollViewContent,
-          staticStyles.scrollContentGrow,
+          styles.teamsScreenScrollViewContent,
+          styles.scrollContentGrow,
           { paddingTop: 12 },
         ]}
         showsVerticalScrollIndicator={false}
@@ -106,7 +89,7 @@ const TeamsScreen = () => {
           />
         }
       >
-        <View style={staticStyles.teamsList}>
+        <View style={styles.teamsList}>
           {teams.map((team, index) => (
             <TeamCard
               key={team.id}
@@ -124,7 +107,7 @@ const TeamsScreen = () => {
         </View>
       </ScrollView>
       <CustomRefreshLoader refreshing={refreshing} />
-      <View style={staticStyles.navbarContainer}>
+      <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={1} />
       </View>
       {qrModalTeam && (
@@ -139,7 +122,11 @@ const TeamsScreen = () => {
   );
 };
 
-const staticStyles = StyleSheet.create({
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Color.colorGray100,
+  },
   teamsScreenScrollViewContent: {
     flexDirection: "column",
     alignItems: "center",
@@ -159,6 +146,14 @@ const staticStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     fontSize: 26,
+  },
+  ecuriesTitleText: {
+    fontSize: FontSize.fs_26,
+    fontFamily: FontFamily.ntfGrantBold,
+    fontWeight: "700",
+    textAlign: "center",
+    color: Color.colorWhite,
+    letterSpacing: 1.2,
   },
   navbarContainer: {
     position: "absolute",

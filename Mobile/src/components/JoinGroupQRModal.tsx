@@ -10,12 +10,12 @@ import {
 } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import {
+  Color,
   FontFamily,
   FontSize,
   Padding,
   Border,
 } from "../../GlobalStyles";
-import { useTheme } from "../store/theme/ThemeContext";
 import { X } from "lucide-react-native";
 
 export const getJoinGroupUrl = (teamId: string) =>
@@ -34,7 +34,6 @@ const JoinGroupQRModal: React.FC<JoinGroupQRModalProps> = ({
   teamId,
   teamName,
 }) => {
-  const { colors } = useTheme();
   const joinUrl = getJoinGroupUrl(teamId);
 
   const handleShare = async () => {
@@ -57,24 +56,24 @@ const JoinGroupQRModal: React.FC<JoinGroupQRModalProps> = ({
       onRequestClose={onClose}
     >
       <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={[styles.modalContent, { backgroundColor: colors.colorGray200 }]} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={styles.modalContent} onPress={(e) => e.stopPropagation()}>
           <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: colors.colorWhite }]}>
+            <Text style={styles.title}>
               Rejoindre le groupe
             </Text>
             <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={12}>
-              <X size={24} color={colors.colorWhite} />
+              <X size={24} color={Color.colorWhite} />
             </Pressable>
           </View>
           <View style={styles.qrContainer}>
-            <QRCode value={joinUrl} size={200} color={colors.colorGray100} backgroundColor="#ffffff" />
+            <QRCode value={joinUrl} size={200} color={Color.colorGray100} backgroundColor={Color.colorWhite} />
           </View>
-          <Pressable onPress={handleShare} style={[styles.linkContainer, { backgroundColor: colors.colorGray300 }]}>
-            <Text style={[styles.linkLabel, { color: colors.colorGray500 }]}>Lien pour rejoindre :</Text>
-            <Text style={[styles.linkText, { color: colors.colorWhite }]} numberOfLines={2}>
+          <Pressable onPress={handleShare} style={styles.linkContainer}>
+            <Text style={styles.linkLabel}>Lien pour rejoindre :</Text>
+            <Text style={styles.linkText} numberOfLines={2}>
               {joinUrl}
             </Text>
-            <Text style={[styles.linkHint, { color: colors.colorGray500 }]}>Appuyez pour partager</Text>
+            <Text style={styles.linkHint}>Appuyez pour partager</Text>
           </Pressable>
         </Pressable>
       </Pressable>
@@ -91,6 +90,7 @@ const styles = StyleSheet.create({
     padding: Padding.padding_24,
   },
   modalContent: {
+    backgroundColor: Color.colorGray200,
     borderRadius: Border.br_20,
     padding: Padding.padding_24,
     width: "100%",
@@ -105,6 +105,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: FontSize.fs_20,
     fontFamily: FontFamily.ntfGrantBold,
+    color: Color.colorWhite,
   },
   closeBtn: {
     padding: 4,
@@ -113,26 +114,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: Padding.padding_16,
-    backgroundColor: "#ffffff",
+    backgroundColor: Color.colorWhite,
     borderRadius: Border.br_6,
     marginBottom: 20,
   },
   linkContainer: {
     padding: Padding.padding_12,
+    backgroundColor: Color.colorGray300,
     borderRadius: Border.br_6,
   },
   linkLabel: {
     fontSize: FontSize.fs_12,
     fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
     marginBottom: 4,
   },
   linkText: {
     fontSize: FontSize.fs_14,
     fontFamily: FontFamily.interRegular,
+    color: Color.colorWhite,
   },
   linkHint: {
     fontSize: FontSize.fs_11,
     fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
     marginTop: 6,
   },
 });

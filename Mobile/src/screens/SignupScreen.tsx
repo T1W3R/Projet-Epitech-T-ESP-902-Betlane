@@ -12,11 +12,10 @@ import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../types";
 import { useAuth } from "../store/auth/AuthContext";
-import { FontFamily, FontSize } from "../../GlobalStyles";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import Spinner from "../components/Spinner";
 import { Ionicons } from "@expo/vector-icons";
 import TermsModal from "../components/TermsModal";
-import { useTheme } from "../store/theme/ThemeContext";
 
 export default function SignupScreen() {
   const { signUpWithEmail } = useAuth();
@@ -27,7 +26,6 @@ export default function SignupScreen() {
   const [loading, setLoading] = useState(false);
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { colors } = useTheme();
 
   const handleSignUp = async () => {
     if (!email || !password) {
@@ -67,7 +65,7 @@ export default function SignupScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.colorGray100 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: Color.colorGray100 }}>
       <ImageBackground
         source={require("../../assets/finished.png")}
         resizeMode="cover"
@@ -86,7 +84,7 @@ export default function SignupScreen() {
         <View style={{ alignItems: "center", marginBottom: 32 }}>
           <Text
             style={{
-              color: colors.colorWhite,
+              color: Color.colorWhite,
               fontFamily: FontFamily.interBold,
               fontSize: FontSize.fs_30,
               letterSpacing: 1.2,
@@ -96,7 +94,7 @@ export default function SignupScreen() {
           </Text>
           <Text
             style={{
-              color: colors.colorGray500,
+              color: Color.colorGray500,
               fontFamily: FontFamily.interRegular,
               fontSize: FontSize.fs_14,
               marginTop: 8,
@@ -111,18 +109,18 @@ export default function SignupScreen() {
             value={email}
             onChangeText={setEmail}
             placeholder="Email"
-            placeholderTextColor={colors.colorGray500}
+            placeholderTextColor={Color.colorGray500}
             autoCapitalize="none"
             keyboardType="email-address"
             editable={!loading}
             style={{
-              backgroundColor: colors.colorGray200,
+              backgroundColor: Color.colorGray200,
               borderWidth: 1,
-              borderColor: colors.colorGray400,
+              borderColor: Color.colorGray400,
               paddingVertical: 14,
               paddingHorizontal: 14,
               borderRadius: 10,
-              color: colors.colorWhite,
+              color: Color.colorWhite,
               fontFamily: FontFamily.interRegular,
             }}
           />
@@ -130,17 +128,17 @@ export default function SignupScreen() {
             value={password}
             onChangeText={setPassword}
             placeholder="Mot de passe"
-            placeholderTextColor={colors.colorGray500}
+            placeholderTextColor={Color.colorGray500}
             secureTextEntry
             editable={!loading}
             style={{
-              backgroundColor: colors.colorGray200,
+              backgroundColor: Color.colorGray200,
               borderWidth: 1,
-              borderColor: colors.colorGray400,
+              borderColor: Color.colorGray400,
               paddingVertical: 14,
               paddingHorizontal: 14,
               borderRadius: 10,
-              color: colors.colorWhite,
+              color: Color.colorWhite,
               fontFamily: FontFamily.interRegular,
             }}
           />
@@ -157,20 +155,20 @@ export default function SignupScreen() {
               height: 22,
               borderRadius: 5,
               borderWidth: 1.5,
-              borderColor: acceptedTerms ? colors.colorGold : colors.colorGray500,
-              backgroundColor: acceptedTerms ? colors.colorGold : "transparent",
+              borderColor: acceptedTerms ? Color.colorGold : Color.colorGray500,
+              backgroundColor: acceptedTerms ? Color.colorGold : "transparent",
               alignItems: "center",
               justifyContent: "center",
               marginRight: 10,
             }}
           >
             {acceptedTerms ? (
-              <Ionicons name="checkmark" size={16} color={colors.colorGray100} />
+              <Ionicons name="checkmark" size={16} color={Color.colorGray100} />
             ) : null}
           </Pressable>
           <Text
             style={{
-              color: colors.colorGray500,
+              color: Color.colorGray500,
               fontFamily: FontFamily.interRegular,
               fontSize: FontSize.fs_14,
             }}
@@ -180,7 +178,7 @@ export default function SignupScreen() {
           <Pressable onPress={() => setShowTerms(true)} disabled={loading}>
             <Text
               style={{
-                color: colors.colorWhite,
+                color: Color.colorWhite,
                 fontFamily: FontFamily.interBold,
                 fontSize: FontSize.fs_14,
                 textDecorationLine: "underline",
@@ -196,7 +194,7 @@ export default function SignupScreen() {
           disabled={loading || !acceptedTerms}
           style={{
             backgroundColor:
-              loading || !acceptedTerms ? colors.colorGray400 : colors.colorGold,
+              loading || !acceptedTerms ? Color.colorGray400 : Color.colorGold,
             paddingVertical: 14,
             borderRadius: 10,
             alignItems: "center",
@@ -208,7 +206,7 @@ export default function SignupScreen() {
           ) : (
             <Text
               style={{
-                color: colors.colorGray100,
+                color: Color.colorGray100,
                 fontFamily: FontFamily.interBold,
                 fontSize: FontSize.fs_16,
               }}
@@ -227,7 +225,7 @@ export default function SignupScreen() {
         >
           <Text
             style={{
-              color: colors.colorGray500,
+              color: Color.colorGray500,
               fontFamily: FontFamily.interRegular,
             }}
           >
@@ -236,7 +234,7 @@ export default function SignupScreen() {
           <Pressable onPress={() => navigation.navigate("Login")}>
             <Text
               style={{
-                color: colors.colorWhite,
+                color: Color.colorWhite,
                 fontFamily: FontFamily.interBold,
               }}
             >

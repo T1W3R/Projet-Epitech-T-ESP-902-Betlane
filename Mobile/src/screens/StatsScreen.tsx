@@ -14,6 +14,7 @@ import Header from "../components/Header";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
 import BottomNavigation from "../components/BottomNavigation";
 import {
+  Color,
   FontFamily,
   FontSize,
   Padding,
@@ -21,12 +22,10 @@ import {
 } from "../../GlobalStyles";
 import { Ionicons } from "@expo/vector-icons";
 import { mockTeams, teamMembers } from "../../src/data/mockData";
-import { useTheme } from "../store/theme/ThemeContext";
 
 const StatsScreen = () => {
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const [refreshing, setRefreshing] = React.useState(false);
-  const { colors } = useTheme();
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
@@ -53,59 +52,19 @@ const StatsScreen = () => {
   const winRate = Math.round((wonBets / totalBets) * 100);
   const currentStreak = 4;
 
-  const dynamicStyles = React.useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.colorGray100,
-    },
-    title: {
-      fontSize: FontSize.fs_26,
-      fontFamily: FontFamily.ntfGrantBold,
-      fontWeight: "700",
-      textAlign: "center",
-      color: colors.colorWhite,
-    },
-    sectionTitle: {
-      fontSize: FontSize.fs_20,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-      marginBottom: Padding.padding_8,
-    },
-    statCard: {
-      backgroundColor: colors.colorGray200,
-      borderRadius: Border.br_6,
-      padding: Padding.padding_16,
-      borderWidth: 1,
-      borderColor: colors.colorGray400,
-    },
-    statLabel: {
-      fontSize: FontSize.fs_14,
-      fontFamily: FontFamily.interRegular,
-      color: colors.colorGray500,
-      marginBottom: Padding.padding_4,
-    },
-    statValue: {
-      fontSize: FontSize.fs_17,
-      fontFamily: FontFamily.interBold,
-      fontWeight: "700",
-      color: colors.colorWhite,
-    },
-  }), [colors]);
-
   return (
-    <View style={dynamicStyles.container}>
+    <View style={styles.container}>
       <Header
         centerContent={
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={dynamicStyles.title}>Statistiques</Text>
+            <Text style={styles.title}>Statistiques</Text>
           </View>
         }
       />
       <ScrollView
-        style={staticStyles.scrollView}
+        style={styles.scrollView}
         contentContainerStyle={[
-          staticStyles.scrollContent,
+          styles.scrollContent,
           { paddingTop: 12 },
         ]}
         showsVerticalScrollIndicator={false}
@@ -120,39 +79,39 @@ const StatsScreen = () => {
           />
         }
       >
-        <View style={staticStyles.content}>
-          <View style={staticStyles.section}>
-            <Text style={dynamicStyles.sectionTitle}>Mes performances</Text>
-            <View style={dynamicStyles.statCard}>
-              <View style={staticStyles.statRow}>
-                <Ionicons name="trophy" size={24} color={colors.colorGold} />
-                <View style={staticStyles.statInfo}>
-                  <Text style={dynamicStyles.statLabel}>Paris gagnés</Text>
-                  <Text style={dynamicStyles.statValue}>
+        <View style={styles.content}>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Mes performances</Text>
+            <View style={styles.statCard}>
+              <View style={styles.statRow}>
+                <Ionicons name="trophy" size={24} color={Color.colorGold} />
+                <View style={styles.statInfo}>
+                  <Text style={styles.statLabel}>Paris gagnés</Text>
+                  <Text style={styles.statValue}>
                     {wonBets} / {totalBets}
                   </Text>
                 </View>
               </View>
             </View>
-            <View style={dynamicStyles.statCard}>
-              <View style={staticStyles.statRow}>
+            <View style={styles.statCard}>
+              <View style={styles.statRow}>
                 <Ionicons
                   name="trending-up"
                   size={24}
-                  color={colors.colorGold}
+                  color={Color.colorGold}
                 />
-                <View style={staticStyles.statInfo}>
-                  <Text style={dynamicStyles.statLabel}>Taux de réussite</Text>
-                  <Text style={dynamicStyles.statValue}>{winRate}%</Text>
+                <View style={styles.statInfo}>
+                  <Text style={styles.statLabel}>Taux de réussite</Text>
+                  <Text style={styles.statValue}>{winRate}%</Text>
                 </View>
               </View>
             </View>
-            <View style={dynamicStyles.statCard}>
-              <View style={staticStyles.statRow}>
-                <Ionicons name="flame" size={24} color={colors.colorGold} />
-                <View style={staticStyles.statInfo}>
-                  <Text style={dynamicStyles.statLabel}>Série en cours</Text>
-                  <Text style={dynamicStyles.statValue}>
+            <View style={styles.statCard}>
+              <View style={styles.statRow}>
+                <Ionicons name="flame" size={24} color={Color.colorGold} />
+                <View style={styles.statInfo}>
+                  <Text style={styles.statLabel}>Série en cours</Text>
+                  <Text style={styles.statValue}>
                     {currentStreak} victoires
                   </Text>
                 </View>
@@ -160,36 +119,36 @@ const StatsScreen = () => {
             </View>
           </View>
 
-          <View style={staticStyles.section}>
-            <Text style={dynamicStyles.sectionTitle}>Mes points</Text>
-            <View style={dynamicStyles.statCard}>
-              <View style={staticStyles.statRow}>
-                <Ionicons name="star" size={24} color={colors.colorGold} />
-                <View style={staticStyles.statInfo}>
-                  <Text style={dynamicStyles.statLabel}>Cette semaine</Text>
-                  <Text style={dynamicStyles.statValue}>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Mes points</Text>
+            <View style={styles.statCard}>
+              <View style={styles.statRow}>
+                <Ionicons name="star" size={24} color={Color.colorGold} />
+                <View style={styles.statInfo}>
+                  <Text style={styles.statLabel}>Cette semaine</Text>
+                  <Text style={styles.statValue}>
                     +{userData.weekPoints} points
                   </Text>
                 </View>
               </View>
             </View>
-            <View style={dynamicStyles.statCard}>
-              <View style={staticStyles.statRow}>
-                <Ionicons name="calendar" size={24} color={colors.colorGold} />
-                <View style={staticStyles.statInfo}>
-                  <Text style={dynamicStyles.statLabel}>Ce mois</Text>
-                  <Text style={dynamicStyles.statValue}>
+            <View style={styles.statCard}>
+              <View style={styles.statRow}>
+                <Ionicons name="calendar" size={24} color={Color.colorGold} />
+                <View style={styles.statInfo}>
+                  <Text style={styles.statLabel}>Ce mois</Text>
+                  <Text style={styles.statValue}>
                     +{userData.monthPoints} points
                   </Text>
                 </View>
               </View>
             </View>
-            <View style={dynamicStyles.statCard}>
-              <View style={staticStyles.statRow}>
-                <Ionicons name="podium" size={24} color={colors.colorGold} />
-                <View style={staticStyles.statInfo}>
-                  <Text style={dynamicStyles.statLabel}>Total saison</Text>
-                  <Text style={dynamicStyles.statValue}>
+            <View style={styles.statCard}>
+              <View style={styles.statRow}>
+                <Ionicons name="podium" size={24} color={Color.colorGold} />
+                <View style={styles.statInfo}>
+                  <Text style={styles.statLabel}>Total saison</Text>
+                  <Text style={styles.statValue}>
                     +{userData.monthPoints * 2} points
                   </Text>
                 </View>
@@ -197,32 +156,32 @@ const StatsScreen = () => {
             </View>
           </View>
 
-          <View style={staticStyles.section}>
-            <Text style={dynamicStyles.sectionTitle}>Mon écurie</Text>
-            <View style={dynamicStyles.statCard}>
-              <View style={staticStyles.statRow}>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Mon écurie</Text>
+            <View style={styles.statCard}>
+              <View style={styles.statRow}>
                 <View
                   style={[
-                    staticStyles.teamBadge,
+                    styles.teamBadge,
                     {
-                      backgroundColor: currentTeam?.color || colors.colorGray400,
+                      backgroundColor: currentTeam?.color || Color.colorGray400,
                     },
                   ]}
                 />
-                <View style={staticStyles.statInfo}>
-                  <Text style={dynamicStyles.statLabel}>Nom de l'écurie</Text>
-                  <Text style={dynamicStyles.statValue}>
+                <View style={styles.statInfo}>
+                  <Text style={styles.statLabel}>Nom de l'écurie</Text>
+                  <Text style={styles.statValue}>
                     {currentTeam?.name || "Aucune écurie"}
                   </Text>
                 </View>
               </View>
             </View>
-            <View style={dynamicStyles.statCard}>
-              <View style={staticStyles.statRow}>
-                <Ionicons name="people" size={24} color={colors.colorGold} />
-                <View style={staticStyles.statInfo}>
-                  <Text style={dynamicStyles.statLabel}>Membres de l'écurie</Text>
-                  <Text style={dynamicStyles.statValue}>
+            <View style={styles.statCard}>
+              <View style={styles.statRow}>
+                <Ionicons name="people" size={24} color={Color.colorGold} />
+                <View style={styles.statInfo}>
+                  <Text style={styles.statLabel}>Membres de l'écurie</Text>
+                  <Text style={styles.statValue}>
                     {currentTeam?.members || 0} membres
                   </Text>
                 </View>
@@ -232,14 +191,18 @@ const StatsScreen = () => {
         </View>
       </ScrollView>
       <CustomRefreshLoader refreshing={refreshing} />
-      <View style={staticStyles.navbarContainer}>
+      <View style={styles.navbarContainer}>
         <BottomNavigation activeIcon={2} />
       </View>
     </View>
   );
 };
 
-const staticStyles = StyleSheet.create({
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Color.colorGray100,
+  },
   scrollView: {
     flex: 1,
   },
@@ -250,8 +213,29 @@ const staticStyles = StyleSheet.create({
   content: {
     gap: Padding.padding_24,
   },
+  title: {
+    fontSize: FontSize.fs_26,
+    fontFamily: FontFamily.ntfGrantBold,
+    fontWeight: "700",
+    textAlign: "center",
+    color: Color.colorWhite,
+  },
   section: {
     gap: Padding.padding_12,
+  },
+  sectionTitle: {
+    fontSize: FontSize.fs_20,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
+    marginBottom: Padding.padding_8,
+  },
+  statCard: {
+    backgroundColor: Color.colorGray200,
+    borderRadius: Border.br_6,
+    padding: Padding.padding_16,
+    borderWidth: 1,
+    borderColor: Color.colorGray400,
   },
   statRow: {
     flexDirection: "row",
@@ -260,6 +244,18 @@ const staticStyles = StyleSheet.create({
   },
   statInfo: {
     flex: 1,
+  },
+  statLabel: {
+    fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+    marginBottom: Padding.padding_4,
+  },
+  statValue: {
+    fontSize: FontSize.fs_17,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
+    color: Color.colorWhite,
   },
   teamBadge: {
     width: 32,
