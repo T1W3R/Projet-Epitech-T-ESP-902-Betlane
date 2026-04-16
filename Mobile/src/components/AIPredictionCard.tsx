@@ -1,7 +1,6 @@
 import * as React from "react";
 import { StyleSheet, View, Text, ActivityIndicator } from "react-native";
-import { FontFamily, FontSize, Border } from "../../GlobalStyles";
-import { useTheme } from "../store/theme/ThemeContext";
+import { Color, FontFamily, FontSize, Border } from "../../GlobalStyles";
 import type { AISuggestItem } from "../services/aiService";
 
 interface AIPredictionCardProps {
@@ -57,71 +56,24 @@ const AIPredictionCard: React.FC<AIPredictionCardProps> = ({
 }) => {
   // We need to import Ionicons if we want a close icon
   const { Ionicons } = require("@expo/vector-icons");
-  const { colors } = useTheme();
-
-  const dynamicStyles = React.useMemo(
-    () => ({
-      card: {
-        backgroundColor: colors.colorGray200,
-      },
-      header: {
-        backgroundColor: colors.colorGray300,
-      },
-      headerTitle: {
-        color: colors.colorWhite,
-      },
-      badgeText: {
-        color: colors.colorGold,
-      },
-      loadingText: {
-        color: colors.colorWhitesmoke,
-      },
-      unavailableText: {
-        color: colors.colorWhitesmoke,
-      },
-      driverName: {
-        color: colors.colorWhite,
-      },
-      narrativeContainer: {
-        borderLeftColor: colors.colorGold,
-      },
-      narrativeQuote: {
-        color: colors.colorGold,
-      },
-      narrativeText: {
-        color: colors.colorWhitesmoke,
-      },
-      initialText: {
-        color: colors.colorWhitesmoke,
-      },
-      buttonWrapper: {
-        backgroundColor: colors.colorGold,
-        shadowColor: colors.colorGold,
-      },
-      generateButton: {
-        color: colors.colorGray300,
-      },
-    }),
-    [colors]
-  );
 
   return (
-    <View style={[styles.card, dynamicStyles.card]}>
+    <View style={styles.card}>
       {/* ── Header ── */}
-      <View style={[styles.header, dynamicStyles.header]}>
+      <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Text style={styles.headerIcon}>🤖</Text>
-          <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Pronostic IA</Text>
+          <Text style={styles.headerTitle}>Pronostic IA</Text>
         </View>
         <View style={styles.headerRight}>
           <View style={styles.badge}>
-            <Text style={[styles.badgeText, dynamicStyles.badgeText]}>AVANT COURSE</Text>
+            <Text style={styles.badgeText}>AVANT COURSE</Text>
           </View>
           {onClose && (
             <Ionicons
               name="close"
               size={20}
-              color={colors.colorWhitesmoke}
+              color={Color.colorWhitesmoke}
               onPress={onClose}
               style={{ marginLeft: 8 }}
             />
@@ -133,12 +85,12 @@ const AIPredictionCard: React.FC<AIPredictionCardProps> = ({
       {/* ── Body ── */}
       {isInitial ? (
         <View style={styles.initialContainer}>
-          <Text style={[styles.initialText, dynamicStyles.initialText]}>
+          <Text style={styles.initialText}>
             Prêt pour une analyse prédictive ?
           </Text>
-          <View style={[styles.buttonWrapper, dynamicStyles.buttonWrapper]}>
+          <View style={styles.buttonWrapper}>
             <Text
-              style={[styles.generateButton, dynamicStyles.generateButton]}
+              style={styles.generateButton}
               onPress={onGenerate}
             >
               Consulter le pronostic IA
@@ -147,14 +99,14 @@ const AIPredictionCard: React.FC<AIPredictionCardProps> = ({
         </View>
       ) : isLoading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="small" color={colors.colorGold} />
-          <Text style={[styles.loadingText, dynamicStyles.loadingText]}>
+          <ActivityIndicator size="small" color={Color.colorGold} />
+          <Text style={styles.loadingText}>
             Génération du pronostic en cours…
           </Text>
         </View>
       ) : isUnavailable || items.length === 0 ? (
         <View style={styles.unavailableContainer}>
-          <Text style={[styles.unavailableText, dynamicStyles.unavailableText]}>
+          <Text style={styles.unavailableText}>
             Pronostic IA non disponible
           </Text>
           <Text style={styles.unavailableSubText}>
@@ -170,12 +122,12 @@ const AIPredictionCard: React.FC<AIPredictionCardProps> = ({
               const podiumPct = Math.round(item.proba_podium * 100);
               const barColor =
                 index === 0
-                  ? colors.colorGold
+                  ? Color.colorGold
                   : index === 1
                     ? "#C0C0C0"
                     : index === 2
                       ? "#CD7F32"
-                      : colors.colorMediumseagreen;
+                      : Color.colorMediumseagreen;
 
               return (
                 <View key={item.driver_id} style={styles.driverRow}>
@@ -186,7 +138,7 @@ const AIPredictionCard: React.FC<AIPredictionCardProps> = ({
 
                   <View style={styles.driverInfo}>
                     <View style={styles.driverNameRow}>
-                      <Text style={[styles.driverName, dynamicStyles.driverName]}>
+                      <Text style={styles.driverName}>
                         {item.driver_code || item.driver_name || item.driver_id.toUpperCase().replace(/_/g, " ")}
                       </Text>
                       <Text style={[styles.pct, { color: barColor }]}>
@@ -202,9 +154,9 @@ const AIPredictionCard: React.FC<AIPredictionCardProps> = ({
 
           {/* ── Narrative phrase ── */}
           {narrative ? (
-            <View style={[styles.narrativeContainer, dynamicStyles.narrativeContainer]}>
-              <Text style={[styles.narrativeQuote, dynamicStyles.narrativeQuote]}>"</Text>
-              <Text style={[styles.narrativeText, dynamicStyles.narrativeText]}>{narrative}</Text>
+            <View style={styles.narrativeContainer}>
+              <Text style={styles.narrativeQuote}>"</Text>
+              <Text style={styles.narrativeText}>{narrative}</Text>
             </View>
           ) : null}
         </>
@@ -215,6 +167,7 @@ const AIPredictionCard: React.FC<AIPredictionCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
+    backgroundColor: Color.colorGray200,
     borderRadius: Border.br_20,
     overflow: "hidden",
     borderWidth: 1,
@@ -231,6 +184,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255,255,255,0.06)",
+    backgroundColor: Color.colorGray300,
   },
   headerLeft: {
     flexDirection: "row",
@@ -246,6 +200,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   headerTitle: {
+    color: Color.colorWhite,
     fontFamily: FontFamily.interBold,
     fontSize: FontSize.fs_16,
     letterSpacing: 0.5,
@@ -259,6 +214,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,204,0,0.3)",
   },
   badgeText: {
+    color: Color.colorGold,
     fontFamily: FontFamily.interSemiBold,
     fontSize: 9,
     letterSpacing: 1,
@@ -273,6 +229,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   loadingText: {
+    color: Color.colorWhitesmoke,
     fontFamily: FontFamily.interRegular,
     fontSize: FontSize.fs_12,
   },
@@ -284,6 +241,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   unavailableText: {
+    color: Color.colorWhitesmoke,
     fontFamily: FontFamily.interSemiBold,
     fontSize: FontSize.fs_14,
   },
@@ -321,6 +279,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   driverName: {
+    color: Color.colorWhite,
     fontFamily: FontFamily.interSemiBold,
     fontSize: FontSize.fs_14,
     letterSpacing: 0.5,
@@ -338,18 +297,20 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,204,0,0.06)",
     borderRadius: 10,
     borderLeftWidth: 3,
-    // borderLeftColor set dynamically via useTheme
+    borderLeftColor: Color.colorGold,
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 2,
   },
   narrativeQuote: {
+    color: Color.colorGold,
     fontSize: 22,
     fontFamily: FontFamily.interBold,
     lineHeight: 14,
     opacity: 0.7,
   },
   narrativeText: {
+    color: Color.colorWhitesmoke,
     fontFamily: FontFamily.interRegular,
     fontSize: FontSize.fs_12,
     fontStyle: "italic",
@@ -363,21 +324,25 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   initialText: {
+    color: Color.colorWhitesmoke,
     fontFamily: FontFamily.interRegular,
     fontSize: FontSize.fs_12,
     textAlign: "center",
     opacity: 0.8,
   },
   buttonWrapper: {
+    backgroundColor: Color.colorGold,
     borderRadius: 12,
     paddingHorizontal: 20,
     paddingVertical: 12,
     elevation: 4,
+    shadowColor: Color.colorGold,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
   },
   generateButton: {
+    color: Color.colorGray300,
     fontFamily: FontFamily.interBold,
     fontSize: FontSize.fs_14,
     textAlign: "center",

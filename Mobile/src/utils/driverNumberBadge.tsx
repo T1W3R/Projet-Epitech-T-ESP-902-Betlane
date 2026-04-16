@@ -1,7 +1,6 @@
 import * as React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { FontFamily, FontSize, Padding } from "../../GlobalStyles";
-import { useTheme } from "../store/theme/ThemeContext";
+import { FontFamily, FontSize, Color, Padding } from "../../GlobalStyles";
 
 export type DriverNumberBadgeProps = {
   number: number;
@@ -15,27 +14,16 @@ export type DriverNumberBadgeProps = {
 export const DriverNumberBadge: React.FC<DriverNumberBadgeProps> = ({
   number,
   teamColor,
-}) => {
-  const { colors } = useTheme();
-
-  const dynamicStyles = React.useMemo(
-    () => ({
-      badge: {
-        backgroundColor: teamColor || colors.colorGray400,
-      },
-      numberText: {
-        color: colors.colorWhite,
-      },
-    }),
-    [colors, teamColor]
-  );
-
-  return (
-    <View style={[styles.badge, dynamicStyles.badge]}>
-      <Text style={[styles.numberText, dynamicStyles.numberText]}>{number}</Text>
-    </View>
-  );
-};
+}) => (
+  <View
+    style={[
+      styles.badge,
+      { backgroundColor: teamColor || Color.colorGray400 },
+    ]}
+  >
+    <Text style={styles.numberText}>{number}</Text>
+  </View>
+);
 
 const styles = StyleSheet.create({
   badge: {
@@ -50,6 +38,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.fs_17,
     fontFamily: FontFamily.driverBold,
     fontWeight: "700",
+    color: Color.colorWhite,
     letterSpacing: 0.5,
   },
 });

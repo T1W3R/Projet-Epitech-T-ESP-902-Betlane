@@ -14,7 +14,7 @@
  */
 import * as React from "react";
 import { StyleSheet, View, ActivityIndicator } from "react-native";
-import { useTheme } from "../store/theme/ThemeContext";
+import { Color } from "../../GlobalStyles";
 
 type SpinnerProps = {
   /** "small" | "large" - React Native ne supporte que ces 2 tailles natives */
@@ -29,12 +29,10 @@ type SpinnerProps = {
 
 const Spinner: React.FC<SpinnerProps> = ({
   size = 40,
-  color,
+  color = Color.colorGold,
   style,
   debug = false,
 }) => {
-  const { colors } = useTheme();
-  const resolvedColor = color ?? colors.colorGold;
   const activitySize =
     typeof size === "string" ? size : size >= 40 ? "large" : "small";
   return (
@@ -45,7 +43,7 @@ const Spinner: React.FC<SpinnerProps> = ({
         debug && styles.debug,
       ]}
     >
-      <ActivityIndicator size={activitySize} color={resolvedColor} />
+      <ActivityIndicator size={activitySize} color={color} />
     </View>
   );
 };

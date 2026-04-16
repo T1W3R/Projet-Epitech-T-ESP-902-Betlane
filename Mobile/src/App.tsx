@@ -19,20 +19,8 @@ import { TabParamList, RootStackParamList } from "./types";
 import { View, StatusBar, StyleSheet, ActivityIndicator } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./store/auth/AuthContext";
-import { ThemeProvider, useTheme } from "./store/theme/ThemeContext";
 import LoginScreen from "./screens/LoginScreen";
 import SignupScreen from "./screens/SignupScreen";
-
-function ThemedStatusBar() {
-  const { isDark } = useTheme();
-  return (
-    <StatusBar
-      barStyle={isDark ? "light-content" : "dark-content"}
-      backgroundColor="transparent"
-      translucent
-    />
-  );
-}
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -132,9 +120,8 @@ const App = () => {
   return (
     <Provider store={store}>
       <SafeAreaProvider>
-        <ThemeProvider>
         <AuthProvider>
-        <ThemedStatusBar />
+        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
           <NavigationContainer
             linking={{
               prefixes: ["betlane://"],
@@ -148,7 +135,6 @@ const App = () => {
             <RootNavigator />
           </NavigationContainer>
         </AuthProvider>
-        </ThemeProvider>
       </SafeAreaProvider>
     </Provider>
   );

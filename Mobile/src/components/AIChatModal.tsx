@@ -11,8 +11,7 @@ import {
   Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { FontFamily, FontSize } from "../../GlobalStyles";
-import { useTheme } from "../store/theme/ThemeContext";
+import { Color, FontFamily, FontSize } from "../../GlobalStyles";
 import AIPredictionCard, { ProbabilityBar } from "./AIPredictionCard";
 import { AISuggestItem } from "../services/aiService";
 
@@ -49,24 +48,6 @@ const AIChatModal: React.FC<AIChatModalProps> = ({
 }) => {
   const [messages, setMessages] = React.useState<Message[]>([]);
   const scrollViewRef = React.useRef<ScrollView>(null);
-  const { colors } = useTheme();
-
-  const dynamicStyles = React.useMemo(
-    () => ({
-      container: { backgroundColor: colors.colorGray100 },
-      aiIconContainer: { backgroundColor: colors.colorWhite },
-      headerTitle: { color: colors.colorWhite },
-      botBubble: { backgroundColor: colors.colorGray300 },
-      userBubble: { backgroundColor: colors.colorGold },
-      botText: { color: colors.colorWhite },
-      userText: { color: colors.colorGray100 },
-      actionButton: { backgroundColor: colors.colorWhite },
-      actionButtonText: { color: colors.colorGray100 },
-      chatDriverCode: { color: colors.colorWhite },
-      chatPct: { color: colors.colorWhitesmoke },
-    }),
-    [colors]
-  );
 
   // Initial greeting
   React.useEffect(() => {
@@ -123,12 +104,12 @@ const AIChatModal: React.FC<AIChatModalProps> = ({
                     <Text style={styles.chatMedal}>{idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🥉"}</Text>
                     <View style={styles.chatDriverInfo}>
                       <View style={styles.chatDriverNameRow}>
-                        <Text style={[styles.chatDriverCode, dynamicStyles.chatDriverCode]}>{item.driver_code}</Text>
-                        <Text style={[styles.chatPct, dynamicStyles.chatPct]}>{Math.round(item.proba_podium * 100)}%</Text>
+                        <Text style={styles.chatDriverCode}>{item.driver_code}</Text>
+                        <Text style={styles.chatPct}>{Math.round(item.proba_podium * 100)}%</Text>
                       </View>
                       <ProbabilityBar 
                         value={item.proba_podium} 
-                        color={idx === 0 ? colors.colorGold : idx === 1 ? "#C0C0C0" : "#CD7F32"}
+                        color={idx === 0 ? Color.colorGold : idx === 1 ? "#C0C0C0" : "#CD7F32"} 
                       />
                     </View>
                   </View>
@@ -164,7 +145,7 @@ const AIChatModal: React.FC<AIChatModalProps> = ({
         ];
       });
     }
-  }, [isLoading, aiData, isUnavailable, isInitial, colors, dynamicStyles]);
+  }, [isLoading, aiData, isUnavailable, isInitial]);
 
   // Scroll to end when messages update
   React.useEffect(() => {
@@ -181,17 +162,17 @@ const AIChatModal: React.FC<AIChatModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <View style={[styles.container, dynamicStyles.container]}>
+        <View style={styles.container}>
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
-              <View style={[styles.aiIconContainer, dynamicStyles.aiIconContainer]}>
-                <Ionicons name="sparkles" size={16} color={colors.colorGray100} />
+              <View style={styles.aiIconContainer}>
+                <Ionicons name="sparkles" size={16} color={Color.colorGray100} />
               </View>
-              <Text style={[styles.headerTitle, dynamicStyles.headerTitle]}>Assistant IA</Text>
+              <Text style={styles.headerTitle}>Assistant IA</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Ionicons name="close" size={24} color={colors.colorWhitesmoke} />
+              <Ionicons name="close" size={24} color={Color.colorWhitesmoke} />
             </TouchableOpacity>
           </View>
 
@@ -218,7 +199,7 @@ const AIChatModal: React.FC<AIChatModalProps> = ({
                 <View
                   style={[
                     styles.messageBubble,
-                    msg.type === "user" ? [styles.userBubble, dynamicStyles.userBubble] : [styles.botBubble, dynamicStyles.botBubble],
+                    msg.type === "user" ? styles.userBubble : styles.botBubble,
                     msg.component ? styles.componentBubble : null,
                   ]}
                 >
@@ -226,7 +207,7 @@ const AIChatModal: React.FC<AIChatModalProps> = ({
                     <Text
                       style={[
                         styles.messageText,
-                        msg.type === "user" ? [styles.userText, dynamicStyles.userText] : [styles.botText, dynamicStyles.botText],
+                        msg.type === "user" ? styles.userText : styles.botText,
                       ]}
                     >
                       {msg.text}
@@ -240,17 +221,17 @@ const AIChatModal: React.FC<AIChatModalProps> = ({
 
             {isInitial && !isLoading && (
               <TouchableOpacity
-                style={[styles.actionButton, dynamicStyles.actionButton]}
+                style={styles.actionButton}
                 onPress={handleGenerate}
               >
-                <Text style={[styles.actionButtonText, dynamicStyles.actionButtonText]}>Consulter le pronostic</Text>
-                <Ionicons name="chevron-forward" size={16} color={colors.colorGray100} />
+                <Text style={styles.actionButtonText}>Consulter le pronostic</Text>
+                <Ionicons name="chevron-forward" size={16} color={Color.colorGray100} />
               </TouchableOpacity>
             )}
 
             {isLoading && (
               <View style={styles.typingIndicator}>
-                <ActivityIndicator size="small" color={colors.colorGold} />
+                <ActivityIndicator size="small" color={Color.colorGold} />
               </View>
             )}
           </ScrollView>
@@ -268,7 +249,7 @@ const styles = StyleSheet.create({
   },
   container: {
     height: SCREEN_HEIGHT * 0.8,
-    // backgroundColor set dynamically via useTheme
+    backgroundColor: Color.colorGray100,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingTop: 8,
@@ -291,11 +272,12 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    // backgroundColor set dynamically via useTheme
+    backgroundColor: Color.colorWhite,
     justifyContent: "center",
     alignItems: "center",
   },
   headerTitle: {
+    color: Color.colorWhite,
     fontFamily: FontFamily.interBold,
     fontSize: FontSize.fs_16,
   },
@@ -337,11 +319,11 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   botBubble: {
-    // backgroundColor set dynamically via useTheme
+    backgroundColor: Color.colorGray300,
     borderTopLeftRadius: 4,
   },
   userBubble: {
-    // backgroundColor set dynamically via useTheme
+    backgroundColor: Color.colorGold,
     borderTopRightRadius: 4,
   },
   componentBubble: {
@@ -356,14 +338,14 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   botText: {
-    // color set dynamically via useTheme
+    color: Color.colorWhite,
   },
   userText: {
-    // color set dynamically via useTheme
+    color: Color.colorGray100,
     fontFamily: FontFamily.interBold,
   },
   actionButton: {
-    // backgroundColor set dynamically via useTheme
+    backgroundColor: Color.colorWhite,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -382,7 +364,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   actionButtonText: {
-    // color set dynamically via useTheme
+    color: Color.colorGray100,
     fontFamily: FontFamily.interBold,
     fontSize: FontSize.fs_14,
   },
@@ -419,10 +401,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   chatDriverCode: {
+    color: Color.colorWhite,
     fontFamily: FontFamily.interBold,
     fontSize: FontSize.fs_14,
   },
   chatPct: {
+    color: Color.colorWhitesmoke,
     fontFamily: FontFamily.interBold,
     fontSize: FontSize.fs_12,
   },
