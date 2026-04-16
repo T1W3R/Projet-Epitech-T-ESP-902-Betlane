@@ -106,7 +106,7 @@ const TeamCard = ({
           style={styles.arrow}
           width={Width.width_24}
           height={Height.height_24}
-          color={colors.colorWhite}
+          
         />
       </View>
     </Pressable>
