@@ -10,6 +10,7 @@ import predictionRoutes from "./app/routes/prediction.routes";
 import raceRoutes from "./app/routes/race.routes";
 import rpcRoutes from "./app/routes/rpc.routes";
 import uploadRoutes from "./app/routes/upload.routes";
+import resultsRoutes from "./app/routes/results.routes";
 
 const app = express();
 
@@ -30,6 +31,7 @@ app.use("/api", predictionRoutes);
 app.use("/race-results", raceRoutes);
 app.use("/rpc", rpcRoutes);
 app.use("/upload", uploadRoutes);
+app.use("/results", resultsRoutes);
 
 // ── Start ────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 3001;
