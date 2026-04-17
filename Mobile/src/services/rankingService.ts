@@ -39,9 +39,7 @@ export type LeaderboardEntry = {
   identifier: string;
   username: string;
   points: number;
-  todayPoints: number;
-  weekPoints: number;
-  monthPoints: number;
+  favoriteTeam?: string;
   avatarColor?: string;
   rank: number;
   isCurrentUser: boolean;
@@ -89,9 +87,7 @@ export async function getLeaderboard(
       identifier,
       username: profile?.email || "",
       points,
-      todayPoints: 0, // Not implemented yet
-      weekPoints: 0, // Not implemented yet
-      monthPoints: points, // Use total for month for now
+      favoriteTeam: profile?.favorite_team,
       avatarColor: getColorForTeam(profile?.favorite_team),
       rank: index + 1,
       isCurrentUser: member.user_id === currentUserId,
