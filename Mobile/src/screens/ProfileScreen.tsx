@@ -22,6 +22,7 @@ import Header from "../components/Header";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
 import BottomNavigation from "../components/BottomNavigation";
 import Spinner from "../components/Spinner";
+import TermsModal from "../components/TermsModal";
 import {
   Color,
   FontFamily,
@@ -151,15 +152,11 @@ const ProfileScreen = () => {
   const [avatarUrl, setAvatarUrl] = React.useState("");
   const [refreshing, setRefreshing] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [showTerms, setShowTerms] = React.useState(false);
 
   // modal state
   const [modal, setModal] = React.useState<
-    | null
-    | "name"
-    | "email"
-    | "password"
-    | "team"
-    | "avatar"
+    null | "name" | "email" | "password" | "team" | "avatar"
   >(null);
 
   // temp form values inside modals
@@ -178,7 +175,7 @@ const ProfileScreen = () => {
       favorite_team?: string;
       avatar_url?: string;
     }>(
-      `/data/profiles?id=eq.${user.id}&select=display_name,favorite_team,avatar_url&single=true`
+      `/data/profiles?id=eq.${user.id}&select=display_name,favorite_team,avatar_url&single=true`,
     );
     setDisplayName(data?.display_name || "");
     setFavoriteTeam(data?.favorite_team || "");
@@ -269,7 +266,10 @@ const ProfileScreen = () => {
       return;
     }
     if (newPwd.length < 6) {
-      Alert.alert("Erreur", "Le mot de passe doit contenir au moins 6 caractères");
+      Alert.alert(
+        "Erreur",
+        "Le mot de passe doit contenir au moins 6 caractères",
+      );
       return;
     }
     setSaving(true);
@@ -375,11 +375,7 @@ const ProfileScreen = () => {
   // ─── Render ────────────────────────────────────────────
   return (
     <View style={s.container}>
-      <Header
-        centerContent={
-          <Text style={s.headerTitle}>Profil</Text>
-        }
-      />
+      <Header centerContent={<Text style={s.headerTitle}>Profil</Text>} />
 
       <ScrollView
         style={s.scrollView}
@@ -424,10 +420,7 @@ const ProfileScreen = () => {
             {selectedTeam && (
               <View style={s.teamBadge}>
                 <View
-                  style={[
-                    s.teamDot,
-                    { backgroundColor: selectedTeam.color },
-                  ]}
+                  style={[s.teamDot, { backgroundColor: selectedTeam.color }]}
                 />
                 <Text style={s.teamBadgeText}>{selectedTeam.name}</Text>
               </View>
@@ -550,7 +543,7 @@ const ProfileScreen = () => {
               color={Color.colorGray500}
             />
           </Pressable>
-          <Pressable style={s.fieldRow}>
+          <Pressable style={s.fieldRow} onPress={() => setShowTerms(true)}>
             <Ionicons
               name="document-text-outline"
               size={20}
@@ -558,21 +551,6 @@ const ProfileScreen = () => {
             />
             <View style={s.fieldInfo}>
               <Text style={s.fieldLabel}>Conditions d'utilisation</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={Color.colorGray500}
-            />
-          </Pressable>
-          <Pressable style={s.fieldRow}>
-            <Ionicons
-              name="shield-checkmark-outline"
-              size={20}
-              color={Color.colorWhitesmoke}
-            />
-            <View style={s.fieldInfo}>
-              <Text style={s.fieldLabel}>Politique de confidentialité</Text>
             </View>
             <Ionicons
               name="chevron-forward"
@@ -618,9 +596,7 @@ const ProfileScreen = () => {
           autoFocus
           maxLength={30}
         />
-        <Text style={s.modalHint}>
-          {tmpName.length}/30 caractères
-        </Text>
+        <Text style={s.modalHint}>{tmpName.length}/30 caractères</Text>
         <Pressable
           style={[s.modalBtn, saving && { opacity: 0.5 }]}
           onPress={handleSaveName}
@@ -706,7 +682,9 @@ const ProfileScreen = () => {
           <Text style={s.modalError}>Minimum 6 caractères</Text>
         )}
         {confirmPwd.length > 0 && newPwd !== confirmPwd && (
-          <Text style={s.modalError}>Les mots de passe ne correspondent pas</Text>
+          <Text style={s.modalError}>
+            Les mots de passe ne correspondent pas
+          </Text>
         )}
         <Pressable
           style={[s.modalBtn, saving && { opacity: 0.5 }]}
@@ -732,9 +710,7 @@ const ProfileScreen = () => {
             <Image source={{ uri: avatarUrl }} style={s.avatarPreview} />
           ) : (
             <View style={[s.avatarPreview, s.avatarPlaceholder]}>
-              <Text style={[s.avatarInitial, { fontSize: 36 }]}>
-                {initial}
-              </Text>
+              <Text style={[s.avatarInitial, { fontSize: 36 }]}>{initial}</Text>
             </View>
           )}
         </View>
@@ -792,9 +768,7 @@ const ProfileScreen = () => {
                 ]}
                 onPress={() => handleSelectTeam(team.name)}
               >
-                <View
-                  style={[s.teamColor, { backgroundColor: team.color }]}
-                />
+                <View style={[s.teamColor, { backgroundColor: team.color }]} />
                 <Text style={s.teamName}>{team.name}</Text>
                 {isSelected && (
                   <Ionicons
@@ -817,11 +791,17 @@ const ProfileScreen = () => {
             ]}
             onPress={() => handleSelectTeam("")}
           >
-            <Ionicons name="close-circle-outline" size={20} color={Color.colorWhitesmoke} />
+            <Ionicons
+              name="close-circle-outline"
+              size={20}
+              color={Color.colorWhitesmoke}
+            />
             <Text style={s.teamName}>Aucune écurie</Text>
           </Pressable>
         </ScrollView>
       </EditModal>
+
+      <TermsModal visible={showTerms} onClose={() => setShowTerms(false)} />
 
       {/* ── Saving overlay ── */}
       {saving && (
