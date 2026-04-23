@@ -68,12 +68,20 @@ export function isAudioContent(content: string): boolean {
 
 export function parseAudioContent(
   content: string,
-): { url?: string; data?: string } | null {
+): { url?: string; data?: string; durationMs?: number } | null {
   try {
     const parsed = JSON.parse(content);
     if (parsed?.type === "audio") {
-      if (typeof parsed?.url === "string") return { url: parsed.url };
-      if (typeof parsed?.data === "string") return { data: parsed.data };
+      const durationMs =
+        typeof parsed?.durationMs === "number" && parsed.durationMs >= 0
+          ? parsed.durationMs
+          : undefined;
+      if (typeof parsed?.url === "string") {
+        return { url: parsed.url, durationMs };
+      }
+      if (typeof parsed?.data === "string") {
+        return { data: parsed.data, durationMs };
+      }
     }
   } catch {}
   return null;
@@ -132,6 +140,64 @@ export function parseImageContent(
 /** Resolves an image URL (relative or absolute) to a full fetchable URL. */
 export function resolveImageUrl(urlOrPath: string): string {
   return resolveAudioUrl(urlOrPath);
+}
+
+/** Message spécial : podium des 3 meilleurs parieurs après une course. */
+export type PodiumEntry = {
+  userId: string;
+  name: string;
+  avatar_url?: string | null;
+  points: number;
+  race_points?: number;
+  rank: number;
+};
+
+export type PodiumContent = {
+  raceId?: string;
+  raceName?: string;
+  stage?: string;
+  teamId?: string;
+  results: PodiumEntry[];
+};
+
+export function isPodiumContent(content: string): boolean {
+  try {
+    const parsed = JSON.parse(content);
+    return (
+      parsed?.type === "podium" &&
+      Array.isArray(parsed?.results)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function parsePodiumContent(content: string): PodiumContent | null {
+  try {
+    const parsed = JSON.parse(content);
+    if (parsed?.type !== "podium" || !Array.isArray(parsed.results)) return null;
+    const results: PodiumEntry[] = parsed.results
+      .filter((r: any) => r && typeof r.userId === "string")
+      .map((r: any, idx: number) => ({
+        userId: String(r.userId),
+        name: typeof r.name === "string" && r.name ? r.name : "Inconnu",
+        avatar_url: r.avatar_url ?? null,
+        points: Number.isFinite(r.points) ? Number(r.points) : 0,
+        race_points: Number.isFinite(r.race_points)
+          ? Number(r.race_points)
+          : undefined,
+        rank: Number.isFinite(r.rank) ? Number(r.rank) : idx + 1,
+      }));
+    return {
+      raceId: typeof parsed.raceId === "string" ? parsed.raceId : undefined,
+      raceName: typeof parsed.raceName === "string" ? parsed.raceName : undefined,
+      stage: typeof parsed.stage === "string" ? parsed.stage : undefined,
+      teamId: typeof parsed.teamId === "string" ? parsed.teamId : undefined,
+      results,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function uploadImage(uri: string): Promise<string> {
@@ -254,21 +320,33 @@ export async function getLastTeamMessage(
   return rows.length > 0 ? rows[rows.length - 1] : null;
 }
 
-/** Fetch display names for user IDs (for chat) */
+export type ChatProfile = {
+  name: string;
+  avatar_url?: string;
+};
+
+/** Fetch display names and avatars for user IDs (for chat) */
 export async function getProfilesByIds(
   ids: string[],
-): Promise<Record<string, string>> {
+): Promise<Record<string, ChatProfile>> {
   const unique = [...new Set(ids)].filter(Boolean);
   if (unique.length === 0) return {};
   const idsParam = unique.join(",");
   const { data, error } = await db.query<
-    Array<{ id: string; display_name?: string; email?: string }>
+    Array<{
+      id: string;
+      display_name?: string;
+      email?: string;
+      avatar_url?: string;
+    }>
   >(`/data/profiles?id=in.(${idsParam})`);
   if (error) return {};
-  const map: Record<string, string> = {};
+  const map: Record<string, ChatProfile> = {};
   for (const p of data || []) {
-    map[p.id] =
-      p.display_name || p.email?.split("@")[0] || "Utilisateur";
+    map[p.id] = {
+      name: p.display_name || p.email?.split("@")[0] || "Utilisateur",
+      avatar_url: p.avatar_url || undefined,
+    };
   }
   return map;
 }

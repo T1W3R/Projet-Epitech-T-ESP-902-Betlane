@@ -63,6 +63,8 @@ async function fetchJson<T>(url: string, retries = 3): Promise<T> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     const res = await fetch(url);
     if (res.ok) return res.json();
+    // 404 = pas de données disponibles pour cet endpoint/session (normal hors course)
+    if (res.status === 404) return [] as unknown as T;
     if (res.status === 429 && attempt < retries) {
       const waitMs = Math.min(2000 * (attempt + 1), 10000);
       await sleep(waitMs);

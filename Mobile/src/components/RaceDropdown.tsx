@@ -39,7 +39,8 @@ const RaceDropdown: React.FC<RaceDropdownProps> = ({
     if (!liveRace) return allRaces;
     const liveYear = liveRace.date ? new Date(liveRace.date).getFullYear() : 0;
     const liveCountry = (liveRace.country || "").toLowerCase();
-    const isEmulatorLive = liveRace.id === "emulator-race";
+    const isEmulatorLive =
+      liveRace.id === "emulator-race" || liveRace.id === EMULATOR_TEST_RACE_ID;
     const matchIndex = allRaces.findIndex((r) => {
       if (isEmulatorLive && r.id === EMULATOR_TEST_RACE_ID) return true;
       const rYear = r.date ? new Date(r.date).getFullYear() : 0;

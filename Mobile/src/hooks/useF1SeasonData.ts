@@ -103,7 +103,9 @@ export function getNextStage(race: Race): RaceStage | null {
 /** Liste des étapes pour une course (ordre du weekend) */
 export function getStagesForRace(race: Race): RaceStage[] {
   if (!race.schedule) return ["race"];
-  return race.isSprintWeekend ? SPRINT_STAGES : CLASSIC_STAGES;
+  const all = race.isSprintWeekend ? SPRINT_STAGES : CLASSIC_STAGES;
+  const filtered = all.filter((stage) => getStageDateTime(race, stage) !== null);
+  return filtered.length > 0 ? filtered : ["race"];
 }
 
 /** Date et heure d'une étape pour une course et une étape données */
@@ -180,10 +182,39 @@ export function useF1SeasonData() {
       const { currentRace } = require("../data/mockData");
       return currentRace;
     }
+    // En mode émulateur, on cible la course de test pour que les prédictions
+    // de groupe et autres outils "course à venir" pointent dessus.
+    if (isEmulatorConfigured()) {
+      const emulatorRace = allRaces.find((r) => r.id === EMULATOR_TEST_RACE_ID);
+      if (emulatorRace) return emulatorRace;
+    }
     const now = new Date();
-    const next = allRaces.find((race) => new Date(race.date) > now);
+    // On utilise l'heure réelle de l'étape "race" si disponible, pour ne pas
+    // basculer sur la course suivante dès minuit UTC du jour de course.
+    const next = allRaces.find((race) => {
+      const raceStart = getStageDateTime(race, "race");
+      if (raceStart) return raceStart > now;
+      return new Date(race.date) > now;
+    });
     return next || allRaces[allRaces.length - 1] || allRaces[0];
   }, [allRaces]);
+
+  /**
+   * Course "ouverte aux paris" : la prochaine course dont au moins une étape
+   * n'a pas encore commencé. Évite de revenir sur une course en cours / passée.
+   */
+  const getNextBettableRace = React.useCallback((): Race => {
+    if (allRaces.length === 0) {
+      const { currentRace } = require("../data/mockData");
+      return currentRace;
+    }
+    if (isEmulatorConfigured()) {
+      const emulatorRace = allRaces.find((r) => r.id === EMULATOR_TEST_RACE_ID);
+      if (emulatorRace) return emulatorRace;
+    }
+    const next = allRaces.find((race) => getNextStage(race) !== null);
+    return next || getNextRace();
+  }, [allRaces, getNextRace]);
 
   /** Course en cours (weekend démarré, GP pas fini). Sinon prochaine course. */
   const getDefaultRace = React.useCallback((): Race => {
@@ -219,6 +250,7 @@ export function useF1SeasonData() {
     qualifyingDrivers,
     teams,
     getNextRace,
+    getNextBettableRace,
     getDefaultRace,
     getQualifyingDriversByTeam,
     isLoading,

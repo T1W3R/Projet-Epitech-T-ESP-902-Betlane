@@ -13,7 +13,7 @@ import {
   Gap,
   Padding,
 } from "../../GlobalStyles";
-import { Driver } from "../../src/data/mockData";
+import { Driver, type TireCompound } from "../../src/data/mockData";
 import type { SessionResultItem } from "../services/f1SessionResultsService";
 
 /** +1 = a gagné des places, -1 = a perdu, 0 = inchangé */
@@ -82,28 +82,10 @@ const getTeamLogo = (teamName: string): any | null => {
   return null;
 };
 
-const getTeamColor = (teamName: string): string => {
-  const teamLower = teamName.toLowerCase();
-
-  if (teamLower.includes("red bull")) return "#002D5C";
-  if (teamLower.includes("mercedes")) return "#00D2BE";
-  if (teamLower.includes("ferrari")) return "#DC143C";
-  if (teamLower.includes("mclaren")) return "#FF8700";
-  if (teamLower.includes("aston martin")) return "#00665E";
-  if (teamLower.includes("alpine")) return "#0090FF";
-  if (
-    teamLower.includes("alpha tauri") ||
-    teamLower.includes("rb") ||
-    teamLower.includes("racing bulls")
-  )
-    return "#2B4562";
-  if (teamLower.includes("haas")) return "#FFFFFF";
-  if (teamLower.includes("williams")) return "#005AFF";
-  if (teamLower.includes("sauber") || teamLower.includes("kick"))
-    return "#52C41A";
-  if (teamLower.includes("cadillac")) return "#2D2D2D";
-
-  return Color.colorGray400;
+const TIRE_COMPOUND_COLOR: Record<TireCompound, string> = {
+  S: "#E8002D",
+  M: Color.colorGold,
+  H: "#B6BABD",
 };
 
 /** Hauteur d'une rangée (height 44 + marginBottom 4) */
@@ -145,6 +127,7 @@ const AnimatedDriverRow: React.FC<{
     ]).start(() => setElevated(false));
   }, [driver.position]);
 
+  const tc = driver.tireCompound;
   return (
     <Animated.View
       style={[
@@ -157,7 +140,7 @@ const AnimatedDriverRow: React.FC<{
         logoSource={getTeamLogo(driver.team)}
         driverName={driver.name}
         status={statusText}
-        initial={"M"}
+        tireCompound={tc}
         teamColor={getTeamColor(driver.team)}
         teamName={driver.team}
       />
@@ -165,12 +148,38 @@ const AnimatedDriverRow: React.FC<{
   );
 };
 
+const getTeamColor = (teamName: string): string => {
+  const teamLower = teamName.toLowerCase();
+
+  if (teamLower.includes("red bull")) return "#002D5C";
+  if (teamLower.includes("mercedes")) return "#00D2BE";
+  if (teamLower.includes("ferrari")) return "#DC143C";
+  if (teamLower.includes("mclaren")) return "#FF8700";
+  if (teamLower.includes("aston martin")) return "#00665E";
+  if (teamLower.includes("alpine")) return "#0090FF";
+  if (
+    teamLower.includes("alpha tauri") ||
+    teamLower.includes("rb") ||
+    teamLower.includes("racing bulls")
+  )
+    return "#2B4562";
+  if (teamLower.includes("haas")) return "#FFFFFF";
+  if (teamLower.includes("williams")) return "#005AFF";
+  if (teamLower.includes("sauber") || teamLower.includes("kick"))
+    return "#52C41A";
+  if (teamLower.includes("cadillac")) return "#2D2D2D";
+
+  return Color.colorGray400;
+};
+
 export type LeaderboardRowProps = {
   position: string | number;
   logoSource?: any | null;
   driverName: string;
   status?: string;
+  /** @deprecated utiliser tireCompound */
   initial?: string;
+  tireCompound?: TireCompound;
   teamColor?: string;
   teamName?: string;
 };
@@ -181,9 +190,15 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
   driverName,
   status,
   initial,
+  tireCompound,
   teamColor,
   teamName,
 }) => {
+  const tireLabel = tireCompound ?? (initial as TireCompound | undefined);
+  const showTire = tireLabel === "S" || tireLabel === "M" || tireLabel === "H";
+  const tireColor = showTire
+    ? TIRE_COMPOUND_COLOR[tireLabel]
+    : Color.colorGold;
   return (
     <View
       style={[
@@ -223,9 +238,11 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
             <Text style={[styles.gapText, styles.leaderTypo]}>{status}</Text>
           </View>
         )}
-        {initial && (
+        {showTire && (
           <View style={styles.wrapper}>
-            <Text style={styles.initialText}>{initial}</Text>
+            <Text style={[styles.initialText, { color: tireColor }]}>
+              {tireLabel}
+            </Text>
           </View>
         )}
       </View>

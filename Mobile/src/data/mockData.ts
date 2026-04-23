@@ -42,6 +42,9 @@ export interface Race {
   };
 }
 
+/** Composé de pneu (émulateur / données live enrichies) : Soft, Medium, Hard */
+export type TireCompound = "S" | "M" | "H";
+
 export interface Driver {
   id: string;
   name: string;
@@ -53,6 +56,8 @@ export interface Driver {
   fastestLap?: string;
   status: "racing" | "finished" | "dnf" | "dns" | "dsq" | "dnq";
   logoUrl?: string;
+  /** Pneu actuel (ex. course émulateur : S/M/H) */
+  tireCompound?: TireCompound;
 }
 
 export interface QualifyingDriver {
@@ -196,7 +201,7 @@ export const EMULATOR_TEST_RACE_ID = "emulator-test";
  */
 export function getEmulatorTestRace(): Race {
   const now = new Date();
-  const raceStart = new Date(now.getTime() - 60 * 60 * 1000);
+  const raceStart = new Date(now.getTime() + 60 * 60 * 1000);
   const dateStr = raceStart.toISOString().slice(0, 10);
   const timeStr = `${String(raceStart.getHours()).padStart(2, "0")}:${String(raceStart.getMinutes()).padStart(2, "0")}`;
   return {
@@ -207,10 +212,9 @@ export function getEmulatorTestRace(): Race {
     date: dateStr,
     distance: 305.879,
     laps: 71,
-    status: "live",
+    status: "upcoming",
     isSprintWeekend: false,
     schedule: {
-      qualifying: { date: dateStr, time: "10:00" },
       race: { date: dateStr, time: timeStr },
     },
   };

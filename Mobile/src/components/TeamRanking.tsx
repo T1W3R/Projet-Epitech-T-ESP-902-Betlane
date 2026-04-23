@@ -5,7 +5,6 @@ import {
   Text,
   ScrollView,
   Pressable,
-  Alert,
   Modal,
   ActivityIndicator,
 } from "react-native";
@@ -29,17 +28,18 @@ import {
   QualifyingDriver,
   getCountryFlag,
   Team,
+  EMULATOR_TEST_RACE_ID,
 } from "../../src/data/mockData";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import {
   savePrediction,
   getPrediction,
   saveTeamPrediction,
-  getTeamPrediction,
 } from "../services/predictionService";
 import { getTeamRanking, saveTeamRanking } from "../services/rankingService";
 import { getTeamLogoByTeamName } from "../utils/teamLogos";
 import { DriverNumberBadge } from "../utils/driverNumberBadge";
+import { useGetLiveRaceDataQuery } from "../services/f1Api";
 
 export type BetCategory = {
   id: string;
@@ -198,7 +198,10 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   const [savedRankings, setSavedRankings] = React.useState<
     Record<string, QualifyingDriver[]>
   >({});
-  const [showSaveButton, setShowSaveButton] = React.useState<boolean>(false);
+  const [saveStatus, setSaveStatus] = React.useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const [saveErrorMessage, setSaveErrorMessage] = React.useState<string | null>(null);
   /** Type de pari choisi : un seul à la fois (Vainqueur, Top 3, ou Top 10) */
   const [marketTypeOverride, setMarketTypeOverride] = React.useState<
     "winner" | "podium" | "top10"
@@ -263,45 +266,63 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
       }
       setRankedDrivers(initial);
     }
-  }, [selectedCategory, selectedBet, driverPoolForBet]);
+  }, [selectedCategory, selectedBet, driverPoolForBet, savedRankings]);
 
-  React.useEffect(() => {
-    const betKey = getCurrentBetKey();
-    const saved = savedRankings[betKey];
-    if (saved) {
-      const savedIds = saved.map((d) => d.id).join(",");
-      const currentIds = rankedDrivers.map((d) => d.id).join(",");
-      setShowSaveButton(savedIds !== currentIds);
-    } else {
-      setShowSaveButton(rankedDrivers.length > 0);
-    }
-  }, [rankedDrivers, selectedCategory, selectedBet, savedRankings]);
 
-  const { getNextRace, getNextStage, STAGE_LABELS, teams: hookTeams } =
+  const { getNextBettableRace, getNextStage, STAGE_LABELS, teams: hookTeams } =
     useF1SeasonData();
-  const nextRace = React.useMemo(() => getNextRace(), [getNextRace]);
+
+  /** Tick périodique pour réévaluer si l'étape de pari a démarré sans recharger l'app. */
+  const [nowTick, setNowTick] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const id = setInterval(() => setNowTick(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const nextRace = React.useMemo(
+    () => getNextBettableRace(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [getNextBettableRace, nowTick]
+  );
   const nextStage = React.useMemo(
     () => getNextStage(nextRace),
-    [getNextRace, getNextStage]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [nextRace, nowTick]
   );
-  const canBet = nextStage !== null;
+
+  /** Si une course est en direct (émulateur ou API live), on verrouille les paris
+   *  sur cette course même si le calendrier dit le contraire. */
+  const { data: liveRaceData } = useGetLiveRaceDataQuery(undefined, {
+    refetchOnMountOrArgChange: false,
+    pollingInterval: 30_000,
+  });
+  const liveLockedRaceIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    const status = liveRaceData?.race?.status;
+    const id = liveRaceData?.race?.id;
+    if (id && status === "live") {
+      ids.add(id);
+      if (id === "emulator-race") ids.add("emulator-test");
+      if (id === "emulator-test") ids.add("emulator-race");
+    }
+    return ids;
+  }, [liveRaceData]);
+  const isCurrentRaceLive = liveLockedRaceIds.has(nextRace.id);
+
+  /** Cas particulier émulateur : le calendrier est fictif (start = now+1h figé
+   *  au montage), donc `nextStage` peut devenir null avant que l'utilisateur
+   *  n'ait appuyé sur "Start" côté émulateur. On se fie uniquement au statut
+   *  renvoyé par /api/live-race pour autoriser / bloquer les paris. */
+  const isEmulatorRace = nextRace.id === EMULATOR_TEST_RACE_ID;
+  const emulatorStatus = liveRaceData?.race?.status;
+  const canBet = isEmulatorRace
+    ? emulatorStatus !== "live" && emulatorStatus !== "finished"
+    : nextStage !== null && !isCurrentRaceLive;
   const teams = teamsProp ?? hookTeams ?? [];
 
-  /** Au chargement : si l'utilisateur a déjà un pari sur cette étape, sélectionner le bon type (Vainqueur/Top 3/Top 10) */
-  React.useEffect(() => {
-    if (!teamId || !nextStage || selectedCategory !== "race") return;
-    let active = true;
-    getPrediction(teamId, nextRace.id, nextStage).then((pred) => {
-      if (!active || !pred) return;
-      const t = pred.type as "winner" | "podium" | "top10";
-      if (t === "winner" || t === "podium" || t === "top10") {
-        setMarketTypeOverride(t);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [teamId, nextRace.id, nextStage, selectedCategory]);
+  /** Mappe le type de pari côté BDD vers l'id du bouton UI correspondant. */
+  const predTypeToBetId = (t: "winner" | "podium" | "top10"): string =>
+    t === "winner" ? "gp-winner" : t === "podium" ? "podium" : "top-10";
 
   const currentCategory = betCategories.find(
     (cat) => cat.id === selectedCategory,
@@ -318,65 +339,84 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     return null;
   }, [marketTypeOverride, selectedBet]);
 
-  const handleSave = async () => {
-    const betKey = getCurrentBetKey();
-    setSavedRankings((prev) => ({ ...prev, [betKey]: [...rankedDrivers] }));
-    setShowSaveButton(false);
-    const ids = rankedDrivers.map((d) => d.id);
-    if (teamId) await saveTeamRanking(teamId, betKey, ids);
-    const type = typeForCurrent;
-    if (!type) return;
-    const toPick =
-      currentBet?.maxItems && currentBet.maxItems > 0
-        ? rankedDrivers.slice(0, currentBet.maxItems)
-        : rankedDrivers;
-    const selectionIds = toPick.map((d) => d.id);
-    if (!nextStage) return;
-    try {
-      await savePrediction(teamId, nextRace.id, nextStage, type, selectionIds);
-      if (type === "winner" || type === "podium" || type === "top10") {
-        await saveTeamPrediction(
-          teamId,
-          nextRace.id,
-          nextStage,
-          type,
-          selectionIds
-        );
-      }
-      Alert.alert("Paris", "Prédiction enregistrée.");
-    } catch (e: any) {
-      Alert.alert("Paris", e?.message || "Erreur lors de l'enregistrement");
-    }
-  };
+  /** Debounce / sérialisation des sauvegardes automatiques. Chaque appel à
+   *  `autoSave` remplace l'appel précédent s'il n'a pas encore démarré côté
+   *  réseau, afin d'éviter une rafale de POST pendant un drag and drop. */
+  const autoSaveTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const autoSaveSeqRef = React.useRef(0);
 
-  const handlePlaceBets = async () => {
-    const type = typeForCurrent;
-    if (!type) {
-      Alert.alert("Paris", "Ce type n'est pas pris en charge.");
-      return;
-    }
-    const toPick =
-      currentBet?.maxItems && currentBet.maxItems > 0
-        ? rankedDrivers.slice(0, currentBet.maxItems)
-        : rankedDrivers;
-    const selectionIds = toPick.map((d) => d.id);
-    if (!nextStage) return;
-    try {
-      await savePrediction(teamId, nextRace.id, nextStage, type, selectionIds);
-      if (type === "winner" || type === "podium" || type === "top10") {
-        await saveTeamPrediction(
-          teamId,
-          nextRace.id,
-          nextStage,
-          type,
-          selectionIds
-        );
-      }
-      Alert.alert("Paris", "Prédiction enregistrée.");
-    } catch (e: any) {
-      Alert.alert("Paris", e?.message || "Erreur lors de l'enregistrement");
-    }
-  };
+  /** Sauvegarde automatique du pari courant :
+   *  - classement d'équipe (`saveTeamRanking`) pour toute catégorie,
+   *  - prédiction utilisateur (`savePrediction`) et prédiction d'équipe
+   *    (`saveTeamPrediction`) pour les types winner / podium / top10. */
+  const autoSave = React.useCallback(
+    (ordered: QualifyingDriver[]) => {
+      if (!canBet || !teamId) return;
+      const maxItems = currentBet?.maxItems ?? 0;
+      const toPick = maxItems > 0 ? ordered.slice(0, maxItems) : ordered;
+      const selectionIds = toPick.map((d) => d.id);
+      if (selectionIds.length === 0) return;
+      const betKey = `${selectedCategory}-${selectedBet}-${nextStage ?? "race"}`;
+      setSavedRankings((prev) => ({ ...prev, [betKey]: [...toPick] }));
+      setSaveStatus("saving");
+      setSaveErrorMessage(null);
+
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+      const mySeq = ++autoSaveSeqRef.current;
+      autoSaveTimerRef.current = setTimeout(() => {
+        const type = typeForCurrent;
+        const tasks: Promise<unknown>[] = [
+          saveTeamRanking(teamId, betKey, selectionIds),
+        ];
+        if (type && nextStage) {
+          tasks.push(
+            savePrediction(teamId, nextRace.id, nextStage, type, selectionIds),
+          );
+          if (type === "winner" || type === "podium" || type === "top10") {
+            tasks.push(
+              saveTeamPrediction(
+                teamId,
+                nextRace.id,
+                nextStage,
+                type,
+                selectionIds,
+              ),
+            );
+          }
+        }
+        Promise.all(tasks)
+          .then(() => {
+            if (mySeq !== autoSaveSeqRef.current) return;
+            setSaveStatus("saved");
+          })
+          .catch((e) => {
+            if (mySeq !== autoSaveSeqRef.current) return;
+            setSaveErrorMessage(
+              e instanceof Error ? e.message : "Erreur d'enregistrement",
+            );
+            setSaveStatus("error");
+          });
+      }, 350);
+    },
+    [
+      canBet,
+      teamId,
+      selectedCategory,
+      selectedBet,
+      currentBet?.maxItems,
+      typeForCurrent,
+      nextRace.id,
+      nextStage,
+    ],
+  );
+
+  React.useEffect(() => {
+    return () => {
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    };
+  }, []);
 
   React.useEffect(() => {
     const betKey = getCurrentBetKey();
@@ -389,11 +429,19 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     if (type !== "winner" && type !== "podium" && type !== "top10") {
       setRankingLoading(true);
     }
+    /** Pour winner/podium/top10, c'est la prédiction utilisateur (effet dédié)
+     *  qui fait foi ; on évite d'écraser `savedRankings[betKey]` avec le
+     *  classement d'équipe qui, lui, est partagé. */
+    const isUserBet =
+      type === "winner" || type === "podium" || type === "top10";
+    if (isUserBet) {
+      return () => {
+        active = false;
+      };
+    }
     getTeamRanking(teamId, betKey).then((ids) => {
       if (!active) return;
-      if (type !== "winner" && type !== "podium" && type !== "top10") {
-        setRankingLoading(false);
-      }
+      setRankingLoading(false);
       if (!ids) return;
       const pool = allDrivers || drivers;
       const mapped = ids
@@ -401,9 +449,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
         .filter(Boolean) as QualifyingDriver[];
       if (mapped.length > 0) {
         setSavedRankings((prev) => ({ ...prev, [betKey]: mapped }));
-        if (type !== "winner" && type !== "podium" && type !== "top10") {
-          setRankedDrivers(mapped);
-        }
+        setRankedDrivers(mapped);
       }
     });
     return () => {
@@ -411,34 +457,46 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     };
   }, [teamId, selectedCategory, selectedBet, nextStage, typeForCurrent, allDrivers, drivers]);
 
+  /** Dernière prédiction utilisateur chargée depuis l'API (brute, sans mapping vers le pool). */
+  const [loadedUserPrediction, setLoadedUserPrediction] = React.useState<{
+    type: "winner" | "podium" | "top10";
+    selections: string[];
+    stage: string;
+  } | null>(null);
+
+  /** Effet de chargement : tire la prédiction utilisateur UNE FOIS par (team, race, stage)
+   *  pour ne pas écraser un changement de pari effectué manuellement lorsque le
+   *  pool de pilotes (`drivers`/`allDrivers`) est rafraîchi par RTK Query. */
   React.useEffect(() => {
     let active = true;
-    const type = typeForCurrent;
-    if (!type || !teamId) {
+    if (!teamId) {
       setRankingLoading(false);
-      return;
-    }
-    const pool = allDrivers || drivers;
-    if (!pool || pool.length === 0) {
-      setRankingLoading(false);
+      setLoadedUserPrediction(null);
       return;
     }
     setRankingLoading(true);
     (async () => {
       try {
         const stage = nextStage ?? "race";
-        const pred =
-          type === "winner" || type === "podium" || type === "top10"
-            ? await getTeamPrediction(teamId, nextRace.id, stage)
-            : await getPrediction(teamId, nextRace.id, stage);
+        const pred = await getPrediction(teamId, nextRace.id, stage);
         if (!active) return;
         if (pred) {
-          const mapped = pred.selections
-            .map((id) => pool.find((d) => d.id === id))
-            .filter(Boolean) as QualifyingDriver[];
-          if (mapped.length > 0) setRankedDrivers(mapped);
+          const t = pred.type as "winner" | "podium" | "top10";
+          if (t === "winner" || t === "podium" || t === "top10") {
+            setMarketTypeOverride(t);
+            setLoadedUserPrediction({
+              type: t,
+              selections: pred.selections || [],
+              stage,
+            });
+          } else {
+            setLoadedUserPrediction(null);
+          }
           const odds = (pred as any).odds || {};
           setOddsByDriver(odds as Record<string, number>);
+        } else {
+          setLoadedUserPrediction(null);
+          setOddsByDriver({});
         }
       } finally {
         if (active) setRankingLoading(false);
@@ -447,7 +505,28 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     return () => {
       active = false;
     };
-  }, [typeForCurrent, nextRace.id, nextStage, teamId, allDrivers, drivers]);
+  }, [nextRace.id, nextStage, teamId]);
+
+  /** Mappe la prédiction chargée vers `savedRankings[betKey]` dès que le pool
+   *  de pilotes est disponible. Cet effet peut re-tourner si les pilotes
+   *  arrivent plus tard (RTK Query) sans déclencher de re-fetch inutile. */
+  React.useEffect(() => {
+    if (!loadedUserPrediction) return;
+    const pool = allDrivers || drivers;
+    if (!pool || pool.length === 0) return;
+    const mapped = loadedUserPrediction.selections
+      .map((id) => pool.find((d) => d.id === id))
+      .filter(Boolean) as QualifyingDriver[];
+    if (mapped.length === 0) return;
+    const betKey = `race-${predTypeToBetId(loadedUserPrediction.type)}-${loadedUserPrediction.stage}`;
+    setSavedRankings((prev) => {
+      const existing = prev[betKey];
+      if (existing && existing.map((d) => d.id).join(",") === mapped.map((d) => d.id).join(",")) {
+        return prev;
+      }
+      return { ...prev, [betKey]: mapped };
+    });
+  }, [loadedUserPrediction, allDrivers, drivers]);
 
   const isSingleSelection =
     currentBet?.maxItems === 1 && !currentBet?.showTeams;
@@ -535,39 +614,16 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
     );
     const next = [...ordered, ...toAdd].slice(0, maxItems);
     const unselected = pool.filter((d) => !next.some((o) => o.id === d.id));
-    setRankedDrivers([...next, ...unselected]);
+    const nextRanked = [...next, ...unselected];
+    setRankedDrivers(nextRanked);
     setSelectionModalVisible(false);
-    const type = typeForCurrent;
-    const betKey = getCurrentBetKey();
-    if (next.length > 0) {
-      const selectionIds = next.map((d) => d.id);
-      const onErr = (e: unknown) =>
-        Alert.alert(
-          "Erreur",
-          "Impossible d'enregistrer : " +
-            (e instanceof Error ? e.message : "erreur inconnue"),
-        );
-      if (teamId) {
-        saveTeamRanking(teamId, betKey, selectionIds).catch(onErr);
-      }
-        if (type && nextStage) {
-          savePrediction(teamId, nextRace.id, nextStage, type, selectionIds).catch(onErr);
-          if (type === "winner" || type === "podium" || type === "top10") {
-            saveTeamPrediction(teamId, nextRace.id, nextStage, type, selectionIds).catch(
-              onErr,
-            );
-          }
-        }
-    }
+    autoSave(nextRanked);
   }, [
     modalSelectionIds,
     selectedDrivers,
     allDriversPool,
     currentBet?.maxItems,
-    typeForCurrent,
-    teamId,
-    nextRace.id,
-    nextStage,
+    autoSave,
   ]);
 
   const toggleModalSelection = React.useCallback(
@@ -587,32 +643,13 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
   );
 
   const handleDriverSelect = (driverId: string) => {
-    if (isSingleSelection) {
-      const availableDrivers = allDrivers || drivers;
-      const selectedDriver = availableDrivers.find((d) => d.id === driverId);
-      if (selectedDriver) {
-        setRankedDrivers([selectedDriver]);
-        const type = typeForCurrent;
-        if (type) {
-          const selectionIds = [selectedDriver.id];
-          if (nextStage) {
-            savePrediction(teamId, nextRace.id, nextStage, type, selectionIds).catch(
-              () => {},
-            );
-          }
-          if (type && nextStage && (type === "winner" || type === "podium" || type === "top10")) {
-            saveTeamPrediction(
-              teamId,
-              nextRace.id,
-              nextStage,
-              type,
-              selectionIds,
-            ).catch(() => {});
-          }
-        }
-      }
-      return;
-    }
+    if (!isSingleSelection) return;
+    const availableDrivers = allDrivers || drivers;
+    const selectedDriver = availableDrivers.find((d) => d.id === driverId);
+    if (!selectedDriver) return;
+    const nextRanked = [selectedDriver];
+    setRankedDrivers(nextRanked);
+    autoSave(nextRanked);
   };
 
   const renderSelectedDriverRow = ({
@@ -836,14 +873,18 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
           ) : null}
         </View>
       )}
-      {!canBet && currentCategory?.id === "race" ? (
+      {!canBet ? (
         <View style={styles.closedBetsFull}>
           <Ionicons name="lock-closed" size={48} color={Color.colorGray500} />
           <Text style={styles.closedBetsFullText}>
-            Les paris sont fermés pour ce weekend
+            {isCurrentRaceLive
+              ? "La course est en direct, paris verrouillés"
+              : "Les paris sont fermés pour ce weekend"}
           </Text>
           <Text style={styles.closedBetsFullSubtext}>
-            Reviens pour parier sur le prochain Grand Prix
+            {isCurrentRaceLive
+              ? "Tes paris sont figés jusqu'à la fin de la course"
+              : "Reviens pour parier sur le prochain Grand Prix"}
           </Text>
         </View>
       ) : rankingLoading ? (
@@ -852,6 +893,34 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
           <Text style={styles.loadingText}>Chargement du classement...</Text>
         </View>
       ) : displayItems.length > 0 || isMultipleSelection ? (
+        <>
+          <View style={styles.autoSaveIndicator}>
+            {saveStatus === "saving" ? (
+              <>
+                <ActivityIndicator size="small" color={Color.colorGray500} />
+                <Text style={styles.autoSaveText}>Enregistrement…</Text>
+              </>
+            ) : saveStatus === "saved" ? (
+              <>
+                <Ionicons name="checkmark-circle" size={16} color="#10b981" />
+                <Text style={[styles.autoSaveText, { color: "#10b981" }]}>
+                  Pari enregistré automatiquement
+                </Text>
+              </>
+            ) : saveStatus === "error" ? (
+              <>
+                <Ionicons name="warning" size={16} color="#ef4444" />
+                <Text style={[styles.autoSaveText, { color: "#ef4444" }]}>
+                  {saveErrorMessage || "Erreur d'enregistrement"}
+                </Text>
+              </>
+            ) : (
+              <Text style={[styles.autoSaveText, { opacity: 0.6 }]}>
+                Tes changements sont enregistrés automatiquement
+              </Text>
+            )}
+          </View>
+          {(
         isSingleSelection ? (
           <ScrollView
             style={styles.selectionScrollView}
@@ -935,40 +1004,9 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   const unselected = rankedDrivers.slice(
                     currentBet?.maxItems ?? 0,
                   );
-                  setRankedDrivers([...data, ...unselected]);
-                  const type = typeForCurrent;
-                  const betKey = getCurrentBetKey();
-                  const selectionIds = data.map((d) => d.id);
-                  const onSaveErr = (e: unknown) => {
-                    Alert.alert(
-                      "Erreur",
-                      "Impossible d'enregistrer : " +
-                        (e instanceof Error ? e.message : "erreur inconnue"),
-                    );
-                  };
-                  if (teamId) {
-                    saveTeamRanking(teamId, betKey, selectionIds).catch(
-                      onSaveErr,
-                    );
-                  }
-                  if (type && nextStage) {
-                    savePrediction(
-                      teamId,
-                      nextRace.id,
-                      nextStage,
-                      type,
-                      selectionIds,
-                    ).catch(onSaveErr);
-                    if (type === "winner" || type === "podium" || type === "top10") {
-                      saveTeamPrediction(
-                        teamId,
-                        nextRace.id,
-                        nextStage,
-                        type,
-                        selectionIds,
-                      ).catch(onSaveErr);
-                    }
-                  }
+                  const nextRanked = [...data, ...unselected];
+                  setRankedDrivers(nextRanked);
+                  autoSave(nextRanked);
                 }}
                 keyExtractor={(item) => item.id}
                 renderItem={renderSelectedDriverRow}
@@ -1110,6 +1148,7 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
           <DraggableFlatList
             data={displayItems}
             onDragEnd={({ data }) => {
+              let nextRanked: QualifyingDriver[];
               if (currentBet?.showTeams) {
                 const teamOrder = data.map((item) => item.teamId);
                 const allDriversByTeam = new Map<string, QualifyingDriver[]>();
@@ -1119,32 +1158,19 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
                   }
                   allDriversByTeam.get(driver.teamId)!.push(driver);
                 });
-                const newRankedDrivers: QualifyingDriver[] = [];
+                nextRanked = [];
                 teamOrder.forEach((teamId) => {
                   const teamDrivers = allDriversByTeam.get(teamId) || [];
-                  newRankedDrivers.push(...teamDrivers);
+                  nextRanked.push(...teamDrivers);
                 });
-                setRankedDrivers(newRankedDrivers);
+              } else if (currentBet?.maxItems && currentBet.maxItems > 0) {
+                const remaining = rankedDrivers.slice(data.length);
+                nextRanked = [...data, ...remaining];
               } else {
-                if (currentBet?.maxItems && currentBet.maxItems > 0) {
-                  const remaining = rankedDrivers.slice(data.length);
-                  const next = [...data, ...remaining];
-                  setRankedDrivers(next);
-                } else {
-                  setRankedDrivers(data);
-                }
+                nextRanked = data;
               }
-              const type = typeForCurrent;
-              if (type) {
-                const selectionIds = (
-                  currentBet?.showTeams ? rankedDrivers : rankedDrivers
-                ).map((d) => d.id);
-                if (nextStage && type) {
-                  savePrediction(teamId, nextRace.id, nextStage, type, selectionIds).catch(
-                    () => {},
-                  );
-                }
-              }
+              setRankedDrivers(nextRanked);
+              autoSave(nextRanked);
             }}
             keyExtractor={(item) => item.id}
             renderItem={renderDriverRow}
@@ -1153,6 +1179,8 @@ const TeamRanking: React.FC<TeamRankingProps> = ({
             activationDistance={10}
           />
         )
+          )}
+        </>
       ) : (
         <View style={styles.emptyState}>
           <Text style={styles.emptyStateText}>
@@ -1489,6 +1517,18 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: FontSize.fs_14,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+  },
+  autoSaveIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: Padding.padding_16,
+    paddingVertical: Padding.padding_8,
+  },
+  autoSaveText: {
+    fontSize: FontSize.fs_12,
     fontFamily: FontFamily.interRegular,
     color: Color.colorGray500,
   },

@@ -44,7 +44,7 @@ export async function settleBetlaneBets(
   raceId: string,
   stage: string,
   opts: { dynamicScoring?: boolean } = {}
-): Promise<{ settled: number; pointsByUser: Map<string, number> }> {
+): Promise<{ settled: number; pointsByUser: Map<string, number>; pointsByTeam: Map<string, { userId: string, points: number }[]> }> {
   const rr = await client.query(
     `SELECT winner_id, top10_ids, extras FROM public.race_results WHERE race_id = $1 AND stage = $2`,
     [raceId, stage]
@@ -63,7 +63,7 @@ export async function settleBetlaneBets(
   );
 
   if (pending.rows.length === 0) {
-    return { settled: 0, pointsByUser: new Map() };
+    return { settled: 0, pointsByUser: new Map(), pointsByTeam: new Map() };
   }
 
   const pickRows = pending.rows.map((r: BetRow) => ({ bet_type: r.bet_type, prediction: r.prediction }));
@@ -101,6 +101,8 @@ export async function settleBetlaneBets(
   }
 
   const pointsByUser = new Map<string, number>();
+  const pointsByTeam = new Map<string, { userId: string, points: number }[]>();
+
   for (const [mk, pts] of pointsByMember) {
     const [teamId, userId] = mk.split("\t");
     await client.query(
@@ -108,9 +110,14 @@ export async function settleBetlaneBets(
       [pts, teamId, userId]
     );
     pointsByUser.set(userId, (pointsByUser.get(userId) ?? 0) + pts);
+
+    if (!pointsByTeam.has(teamId)) {
+      pointsByTeam.set(teamId, []);
+    }
+    pointsByTeam.get(teamId)!.push({ userId, points: pts });
   }
 
-  return { settled: pending.rows.length, pointsByUser };
+  return { settled: pending.rows.length, pointsByUser, pointsByTeam };
 }
 
 export async function settleBetlaneWithPool(
@@ -118,7 +125,7 @@ export async function settleBetlaneWithPool(
   raceId: string,
   stage: string,
   opts: { dynamicScoring?: boolean } = {}
-): Promise<{ settled: number; pointsByUser: Map<string, number> }> {
+): Promise<{ settled: number; pointsByUser: Map<string, number>; pointsByTeam: Map<string, { userId: string, points: number }[]> }> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");

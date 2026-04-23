@@ -90,6 +90,7 @@ export async function settleRaceWithBetlane(
     return {
       settled: br.settled,
       points_by_user: Object.fromEntries(br.pointsByUser),
+      points_by_team: br.pointsByTeam,
     };
   } catch (e) {
     await client.query("ROLLBACK").catch(() => {});

@@ -10,37 +10,137 @@ const http = require("http");
 const url = require("url");
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 
 const PORT = process.env.EMULATOR_PORT || 3999;
+/** Écoute sur toutes les interfaces (nécessaire pour un téléphone sur le Wi‑Fi / LAN) */
+const BIND_HOST = process.env.EMULATOR_HOST || "0.0.0.0";
+
+function getLanIPv4Addresses() {
+  const nets = os.networkInterfaces();
+  const out = [];
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name] || []) {
+      const isV4 =
+        net.family === "IPv4" || net.family === 4 || String(net.family) === "4";
+      if (isV4 && !net.internal) {
+        out.push({ name, address: net.address });
+      }
+    }
+  }
+  return out;
+}
 const USE_TUNNEL = process.argv.includes("--tunnel");
 const ENV_PATH = path.resolve(__dirname, "../.env");
+const ONE_HOUR_MS = 60 * 60 * 1000;
+/** Derniers dépassements renvoyés à l'app (liste « Derniers dépassements ») */
+const MAX_RECENT_OVERTAKES = 30;
+/** Pneu du pilote qui attaque (derrière) : soft = plus de réussite, hard = moins (medium = ref.) */
+function tireAttackFactor(t) {
+  if (t === "S") return 1.75;
+  if (t === "H") return 0.4;
+  return 1.0;
+}
+/** Pneu du pilote devant : légèrement plus dur à dépasser en soft, un peu plus facile en hard */
+function tireDefendFactor(t) {
+  if (t === "S") return 0.9;
+  if (t === "H") return 1.12;
+  return 1.0;
+}
+const OVERTAKE_BASE_P = 0.52;
+/** Auto-pilote : espacement min. (en tours) entre deux épisodes drapeau / SC */
+const AUTOPILOT_EVENT_MIN_LAP_GAP = 2;
+/** 1 tick de la boucle = 3 s (durées en « remainingTicks ») */
+
+function clearAutopilotFlagSequence() {
+  state.autopilotEventRemaining = 0;
+  state.autopilotFlagManaged = false;
+}
+
+/**
+ * Tire un type d’épisode piste (ou null) — proba ajustable pour rester crédible en course longue.
+ */
+function rollAutopilotTrackEvent() {
+  const u = Math.random();
+  if (u < 0.07) return "yellow";
+  if (u < 0.13) return "vsc";
+  if (u < 0.175) return "sc";
+  if (u < 0.185) return "red";
+  return null;
+}
+
+function startAutopilotTrackEvent(type) {
+  let ticks = 1;
+  if (type === "yellow") {
+    ticks = 1 + (Math.random() < 0.4 ? 1 : 0);
+  } else if (type === "vsc") {
+    ticks = 1 + Math.floor(Math.random() * 3);
+  } else if (type === "sc") {
+    ticks = 2 + Math.floor(Math.random() * 4);
+  } else if (type === "red") {
+    ticks = 2 + Math.floor(Math.random() * 3);
+  }
+  state.status = type;
+  state.autopilotEventRemaining = Math.max(1, ticks);
+  state.autopilotFlagManaged = true;
+  state.lastAutopilotEventLap = state.currentLap;
+}
+
+function tryRandomOvertake() {
+  const idx = Math.floor(Math.random() * (state.leaderboard.length - 1)) + 1;
+  const d1 = state.leaderboard.find((d) => d.position === idx);
+  const d2 = state.leaderboard.find((d) => d.position === idx + 1);
+  if (!d1 || !d2 || d1.status !== "racing" || d2.status !== "racing") {
+    return;
+  }
+  const t1 = d1.tireCompound || "M";
+  const t2 = d2.tireCompound || "M";
+  const p = Math.min(
+    0.92,
+    OVERTAKE_BASE_P * tireAttackFactor(t2) * tireDefendFactor(t1),
+  );
+  if (Math.random() >= p) {
+    return;
+  }
+  d1.position = idx + 1;
+  d2.position = idx;
+  state.recentOvertakes = [
+    ...state.recentOvertakes.slice(-(MAX_RECENT_OVERTAKES - 1)),
+    {
+      overtakingDriver: d2.name,
+      overtakenDriver: d1.name,
+      position: idx,
+      lapNumber: state.currentLap,
+    },
+  ];
+}
 
 // ─── État partagé ────────────────────────────────────────────────────────────
 
 // Grille F1 2026 (11 équipes, nouvelle réglementation)
 const DRIVER_LIST = [
-  { id: "ver", name: "VER", team: "Red Bull" },
-  { id: "had", name: "HAD", team: "Red Bull" },
-  { id: "lec", name: "LEC", team: "Ferrari" },
-  { id: "ham", name: "HAM", team: "Ferrari" },
-  { id: "nor", name: "NOR", team: "McLaren" },
-  { id: "pia", name: "PIA", team: "McLaren" },
-  { id: "rus", name: "RUS", team: "Mercedes" },
   { id: "ant", name: "ANT", team: "Mercedes" },
-  { id: "alo", name: "ALO", team: "Aston Martin" },
-  { id: "str", name: "STR", team: "Aston Martin" },
-  { id: "law", name: "LAW", team: "Racing Bulls" },
-  { id: "lin", name: "LIN", team: "Racing Bulls" },
-  { id: "oco", name: "OCO", team: "Haas" },
-  { id: "bea", name: "BEA", team: "Haas" },
+  { id: "rus", name: "RUS", team: "Mercedes" },
+  { id: "pia", name: "PIA", team: "McLaren" },
+  { id: "lec", name: "LEC", team: "Ferrari" },
+  { id: "nor", name: "NOR", team: "McLaren" },
+  { id: "ham", name: "HAM", team: "Ferrari" },
   { id: "gas", name: "GAS", team: "Alpine" },
-  { id: "col", name: "COL", team: "Alpine" },
-  { id: "alb", name: "ALB", team: "Williams" },
-  { id: "sai", name: "SAI", team: "Williams" },
-  { id: "hul", name: "HUL", team: "Audi" },
+  { id: "had", name: "HAD", team: "Red Bull" },
   { id: "bor", name: "BOR", team: "Audi" },
+  { id: "lin", name: "LIN", team: "Racing Bulls" },
+  { id: "ver", name: "VER", team: "Red Bull" },
+  { id: "oco", name: "OCO", team: "Haas" },
+  { id: "hul", name: "HUL", team: "Audi" },
+  { id: "law", name: "LAW", team: "Racing Bulls" },
+  { id: "col", name: "COL", team: "Alpine" },
+  { id: "sai", name: "SAI", team: "Williams" },
+  { id: "alb", name: "ALB", team: "Williams" },
+  { id: "bea", name: "BEA", team: "Haas" },
   { id: "per", name: "PER", team: "Cadillac" },
   { id: "bot", name: "BOT", team: "Cadillac" },
+  { id: "alo", name: "ALO", team: "Aston Martin" },
+  { id: "str", name: "STR", team: "Aston Martin" },
 ];
 
 const TEAM_COLORS = {
@@ -60,10 +160,23 @@ const TEAM_COLORS = {
 let state = {
   status: "green",
   currentLap: 1,
-  totalLaps: 71,
-  leaderboard: DRIVER_LIST.map((d, i) => ({ ...d, position: i + 1, status: "racing" })),
+  totalLaps: 12,
+  leaderboard: DRIVER_LIST.map((d, i) => ({
+    ...d,
+    position: i + 1,
+    status: "racing",
+    tireCompound: "M",
+  })),
   recentOvertakes: [],
   autoPlay: false,
+  scheduledStartAt: new Date(Date.now() + ONE_HOUR_MS).toISOString(),
+  startedAt: null,
+  /** Compte à rebours drapeau géré par l’auto-pilote (retour vert automatique) */
+  autopilotEventRemaining: 0,
+  /** True si l’auto-pilote a posé le drapeau (sinon c’est une action manuelle) */
+  autopilotFlagManaged: false,
+  /** Dernier tour où un épisode auto-pilote a commencé (espacement) */
+  lastAutopilotEventLap: 0,
 };
 
 const STATUS_LABELS = {
@@ -98,21 +211,57 @@ function getLeaderboard() {
       points: 0,
       status: d.status,
       gapDisplay: i === 0 ? undefined : undefined,
+      tireCompound: d.tireCompound || "M",
     }));
+}
+
+/** Pit stop : nouveau composé + perte de 3 places (ou moins en fin de peloton). */
+function applyPitStop(driverId, newTire) {
+  if (!["S", "M", "H"].includes(newTire)) {
+    return { ok: false, error: "Invalid tire" };
+  }
+  const driver = state.leaderboard.find((d) => d.id === driverId);
+  if (!driver) return { ok: false, error: "Driver not found" };
+  if (driver.status !== "racing") {
+    return { ok: false, error: "Driver not racing" };
+  }
+  driver.tireCompound = newTire;
+  const p = driver.position;
+  const n = state.leaderboard.length;
+  const newPos = Math.min(p + 3, n);
+  if (newPos === p) {
+    return { ok: true, lost: 0, position: p };
+  }
+  for (const d of state.leaderboard) {
+    if (d.id === driverId) continue;
+    if (d.position > p && d.position <= newPos) {
+      d.position -= 1;
+    }
+  }
+  driver.position = newPos;
+  return { ok: true, lost: newPos - p, position: newPos };
 }
 
 function getLiveRaceData() {
   const lb = getLeaderboard();
+  const hasStarted = Boolean(state.startedAt);
+  const raceDate = hasStarted ? state.startedAt : state.scheduledStartAt;
+  const raceStatus =
+    state.status === "checkered"
+      ? "finished"
+      : hasStarted
+      ? "live"
+      : "upcoming";
   return {
     race: {
-      id: "emulator-race",
+      id: "emulator-test",
       name: "Test Direct (Émulateur)",
       circuit: "Circuit de test",
       country: "Test",
-      date: new Date().toISOString(),
+      date: raceDate,
       distance: 305.879,
       laps: state.totalLaps,
-      status: state.status === "checkered" ? "finished" : "live",
+      status: raceStatus,
     },
     leaderboard: lb,
     status: state.status,
@@ -120,6 +269,9 @@ function getLiveRaceData() {
     totalLaps: state.totalLaps,
     sessionTime: new Date().toISOString(),
     flagReason: STATUS_REASONS[state.status] || "",
+    hasStarted,
+    scheduledStartAt: state.scheduledStartAt,
+    startedAt: state.startedAt,
     circuitInfo: {
       circuitName: "Circuit de test",
       circuitKey: 0,
@@ -148,23 +300,58 @@ function parseBody(req) {
   });
 }
 
-// ─── Auto-Pilote (Boucle) ────────────────────────────────────────────────────
+// ─── Auto-Pilote (Boucle) — tours, dépassements, drapeaux / VSC / SC aléatoires ─
 setInterval(() => {
-  if (state.autoPlay && state.status === "green" && state.currentLap < state.totalLaps) {
-    state.currentLap++;
-    // Simulate random overtake
-    if (Math.random() > 0.5) {
-      const idx = Math.floor(Math.random() * (state.leaderboard.length - 1)) + 1;
-      const d1 = state.leaderboard.find(d => d.position === idx);
-      const d2 = state.leaderboard.find(d => d.position === idx + 1);
-      if (d1 && d2 && d1.status === "racing" && d2.status === "racing") {
-        d1.position = idx + 1;
-        d2.position = idx;
-        state.recentOvertakes = [
-          ...state.recentOvertakes.slice(-9),
-          { overtakingDriver: d2.name, overtakenDriver: d1.name, position: idx, lapNumber: state.currentLap }
-        ];
-      }
+  if (!state.startedAt || !state.autoPlay) return;
+
+  if (state.status === "checkered") {
+    return;
+  }
+
+  // Compte à rebours : retour au vert (événements lancés par l’auto-pilote uniquement)
+  if (state.status !== "green" && state.autopilotFlagManaged) {
+    if (state.autopilotEventRemaining > 0) {
+      state.autopilotEventRemaining -= 1;
+    }
+    if (state.autopilotEventRemaining === 0) {
+      state.status = "green";
+      state.autopilotFlagManaged = false;
+    }
+    return;
+  }
+
+  // Drapeau manuel (ou autre) : pas d’avance de tour tant que ce n’est pas vert
+  if (state.status !== "green") {
+    return;
+  }
+
+  if (state.currentLap >= state.totalLaps) {
+    return;
+  }
+
+  state.currentLap += 1;
+
+  if (state.currentLap >= state.totalLaps) {
+    state.status = "checkered";
+    state.autoPlay = false;
+    clearAutopilotFlagSequence();
+    return;
+  }
+
+  // Dépassements (pas sous SC / jaune : on est en vert ici)
+  if (Math.random() < 0.82) tryRandomOvertake();
+  if (Math.random() < 0.55) tryRandomOvertake();
+  if (Math.random() < 0.25) tryRandomOvertake();
+
+  const canStartEpisode =
+    state.currentLap >= 2 &&
+    state.currentLap < state.totalLaps - 1 &&
+    state.currentLap - state.lastAutopilotEventLap >= AUTOPILOT_EVENT_MIN_LAP_GAP;
+
+  if (canStartEpisode) {
+    const ev = rollAutopilotTrackEvent();
+    if (ev) {
+      startAutopilotTrackEvent(ev);
     }
   }
 }, 3000);
@@ -647,6 +834,22 @@ header h1 {
 }
 .action-btn:hover { background: var(--surface); color: var(--text); border-color: var(--border-hover); }
 .action-btn.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+.pit-opts { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+.pit-opts .tire-cur { font-size: 10px; font-weight: 800; letter-spacing: 0.02em; }
+.pit-opts .tire-cur.t-S { color: #E8002D; }
+.pit-opts .tire-cur.t-M { color: #e2b33e; }
+.pit-opts .tire-cur.t-H { color: #8b8d9e; }
+.pit-row { display: flex; gap: 3px; align-items: center; }
+.pit-hint { font-size: 8px; color: var(--text-muted); font-weight: 500; }
+.pit-tire-btn {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text-secondary); font-size: 9px; font-weight: 800; padding: 2px 6px; cursor: pointer;
+  min-width: 22px; text-align: center;
+}
+.pit-tire-btn:hover { border-color: var(--gold); color: var(--gold); }
+.pit-tire-btn.s { color: #E8002D; border-color: rgba(232,0,45,0.35); }
+.pit-tire-btn.m { color: #e2b33e; border-color: rgba(226,179,62,0.35); }
+.pit-tire-btn.h { color: #8b8d9e; border-color: rgba(139,141,158,0.35); }
 .driver-item::before {
   content: '';
   position: absolute;
@@ -892,9 +1095,18 @@ header h1 {
     <!-- Simulation Mode -->
     <div class="lap-control">
       <div class="lap-control-title">Mode Simulation</div>
-      <button class="btn" id="btnAutoPlay" onclick="toggleAutoPlay()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;">
+      <button class="btn btn-gold" id="btnStartRace" onclick="startRaceNow()" style="width: 100%; margin-bottom: 8px;">
+        Démarrer la course (maintenant)
+      </button>
+      <button class="btn" id="btnAutoPlay" onclick="toggleAutoPlay()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;">
         <span class="live-dot" style="display: none" id="autoPlayDot"></span>
-        Auto-Pilote (Tours + Dépassements)
+        Auto-Pilote (tours, dép., drapeaux)
+      </button>
+      <p style="font-size:11px;color:var(--text-muted);line-height:1.35;margin:0 0 8px 0;">
+        Aléatoire : jaune, VSC, safety car, rouge — puis retour vert (espacés).
+      </p>
+      <button class="btn" id="btnFinishRace" onclick="finishRaceNow()" style="width: 100%;">
+        🏁 Terminer la course
       </button>
     </div>
 
@@ -1021,6 +1233,12 @@ function render() {
   /* AutoPlay */
   const btnAutoPlay = document.getElementById('btnAutoPlay');
   const autoPlayDot = document.getElementById('autoPlayDot');
+  const btnStartRace = document.getElementById('btnStartRace');
+  if (btnStartRace) {
+    btnStartRace.textContent = currentState.startedAt
+      ? 'Course démarrée à ' + new Date(currentState.startedAt).toLocaleTimeString('fr-FR')
+      : 'Démarrer la course (maintenant)';
+  }
   if (currentState.autoPlay) {
     btnAutoPlay.classList.add('btn-gold');
     autoPlayDot.style.display = 'block';
@@ -1069,6 +1287,23 @@ function render() {
     const color = TEAM_COLORS[d.team] || '#888';
     li.style.setProperty('--team-color', color);
     const posClass = i === 0 ? 'p1' : i === 1 ? 'p2' : i === 2 ? 'p3' : '';
+    const tire = (d.tireCompound && ['S','M','H'].indexOf(d.tireCompound) >= 0) ? d.tireCompound : 'M';
+    const tc = 't-' + tire;
+    const pitBlock = d.status === 'racing'
+      ? (
+        '<div class="pit-opts" onclick="event.stopPropagation()">' +
+          '<div class="pit-row"><span class="pit-hint" title="Arrêt = nouveau pneu, −3 places (max.)">Pneu</span>' +
+          '<span class="tire-cur ' + tc + '" title="Pneu actuel">' + tire + '</span></div>' +
+          '<div class="pit-row">' +
+            '<button type="button" class="pit-tire-btn s" title="Soft + pit (−3 pl.)" onclick="pitWithTire(\\''+d.id+'\\',\\'S\\')">S</button>' +
+            '<button type="button" class="pit-tire-btn m" title="Medium + pit" onclick="pitWithTire(\\''+d.id+'\\',\\'M\\')">M</button>' +
+            '<button type="button" class="pit-tire-btn h" title="Hard + pit" onclick="pitWithTire(\\''+d.id+'\\',\\'H\\')">H</button>' +
+          '</div>' +
+        '</div>'
+      )
+      : (
+        '<div class="pit-opts"><span class="tire-cur ' + tc + '">' + tire + '</span></div>'
+      );
     li.innerHTML =
       '<div class="driver-inner">' +
         '<span class="pos ' + posClass + '">' + (i+1) + '</span>' +
@@ -1077,6 +1312,7 @@ function render() {
           '<div class="name">' + d.name + (d.status === 'pit' ? ' 🔵 IN PIT' : d.status === 'out' ? ' 🔴 OUT' : '') + '</div>' +
           '<div class="team-name">' + d.team + '</div>' +
         '</div>' +
+        pitBlock +
         '<div class="driver-actions">' +
           '<button class="action-btn' + (d.status==='racing'?' active':'') + '" onclick="setStatus(\\''+d.id+'\\',\\'racing\\')">RCG</button>' +
           '<button class="action-btn' + (d.status==='pit'?' active':'') + '" onclick="setStatus(\\''+d.id+'\\',\\'pit\\')">PIT</button>' +
@@ -1249,6 +1485,10 @@ async function setTotal() {
 
 async function toggleAutoPlay() {
   if (!currentState) return;
+  if (!currentState.startedAt) {
+    toast("\u23F1\uFE0F  Demarre la course avant auto-pilote");
+    return;
+  }
   const newState = !currentState.autoPlay;
   await fetch('/api/control/autoplay', {
     method: 'POST',
@@ -1257,6 +1497,44 @@ async function toggleAutoPlay() {
   });
   toast('🤖  Auto-Pilote : ' + (newState ? 'ON' : 'OFF'));
   fetchState();
+}
+
+async function startRaceNow() {
+  await fetch('/api/control/start', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+  });
+  toast('🏎️  Course démarrée : heure de départ = maintenant');
+  fetchState();
+}
+
+async function finishRaceNow() {
+  await fetch('/api/control/finish', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+  });
+  toast('🏁  Course terminée : drapeau à damier');
+  fetchState();
+}
+
+async function pitWithTire(driverId, tire) {
+  try {
+    const r = await fetch('/api/control/pit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: driverId, tire })
+    });
+    const j = await r.json();
+    if (j.ok) {
+      const pl = j.lost != null && j.lost > 0 ? ' (−' + j.lost + ' pl.)' : '';
+      toast('🔧  Pit ' + driverId.toUpperCase() + ' → pneu ' + tire + pl);
+    } else {
+      toast(j.error || 'Pit refusé');
+    }
+    fetchState();
+  } catch (e) {
+    toast('Erreur pit');
+  }
 }
 
 async function setStatus(driverId, status) {
@@ -1310,10 +1588,14 @@ const server = http.createServer(async (req, res) => {
         currentLap: state.currentLap,
         totalLaps: state.totalLaps,
         autoPlay: state.autoPlay,
+        autopilotEventRemaining: state.autopilotEventRemaining,
+        autopilotFlagManaged: state.autopilotFlagManaged,
+        startedAt: state.startedAt,
+        scheduledStartAt: state.scheduledStartAt,
         leaderboard: state.leaderboard
           .slice()
           .sort((a, b) => a.position - b.position),
-      })
+      }),
     );
     return;
   }
@@ -1331,12 +1613,42 @@ const server = http.createServer(async (req, res) => {
     const valid = Object.keys(STATUS_LABELS);
     if (valid.includes(body.status)) {
       state.status = body.status;
+      clearAutopilotFlagSequence();
       res.writeHead(200);
       res.end(JSON.stringify({ ok: true }));
     } else {
       res.writeHead(400);
       res.end(JSON.stringify({ error: "Invalid status" }));
     }
+    return;
+  }
+
+  // Démarrer la course maintenant (l'heure de départ devient l'heure du clic)
+  if (pathname === "/api/control/start" && req.method === "POST") {
+    const nowIso = new Date().toISOString();
+    state.startedAt = nowIso;
+    state.scheduledStartAt = nowIso;
+    state.lastAutopilotEventLap = 0;
+    clearAutopilotFlagSequence();
+    if (state.status !== "checkered") {
+      state.status = "green";
+    }
+    res.writeHead(200);
+    res.end(JSON.stringify({ ok: true, startedAt: state.startedAt }));
+    return;
+  }
+
+  // Terminer la course maintenant (drapeau à damier, dernier tour, arrêt auto-pilote)
+  if (pathname === "/api/control/finish" && req.method === "POST") {
+    state.status = "checkered";
+    state.currentLap = state.totalLaps;
+    state.autoPlay = false;
+    clearAutopilotFlagSequence();
+    if (!state.startedAt) {
+      state.startedAt = new Date().toISOString();
+    }
+    res.writeHead(200);
+    res.end(JSON.stringify({ ok: true, status: state.status }));
     return;
   }
 
@@ -1356,7 +1668,7 @@ const server = http.createServer(async (req, res) => {
     // Enregistre comme dépassement si c'est un vrai gain de position
     if (posA > posB) {
       state.recentOvertakes = [
-        ...state.recentOvertakes.slice(-9),
+        ...state.recentOvertakes.slice(-(MAX_RECENT_OVERTAKES - 1)),
         {
           overtakingDriver: driverA.name,
           overtakenDriver: driverB.name,
@@ -1411,10 +1723,37 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Pit stop : changement de pneu + perte de places
+  if (pathname === "/api/control/pit" && req.method === "POST") {
+    const body = await parseBody(req);
+    const id = body.id;
+    const tire = body.tire;
+    if (typeof id !== "string" || !id) {
+      res.writeHead(400);
+      res.end(JSON.stringify({ error: "id required" }));
+      return;
+    }
+    const result = applyPitStop(id, tire);
+    if (result.ok) {
+      res.writeHead(200);
+      res.end(
+        JSON.stringify({
+          ok: true,
+          lost: result.lost,
+          position: result.position,
+        }),
+      );
+    } else {
+      res.writeHead(400);
+      res.end(JSON.stringify({ error: result.error || "Pit failed" }));
+    }
+    return;
+  }
+
   // Driver Status updates
   if (pathname === "/api/control/driver-status" && req.method === "POST") {
     const body = await parseBody(req);
-    const driver = state.leaderboard.find(d => d.id === body.id);
+    const driver = state.leaderboard.find((d) => d.id === body.id);
     if (driver && ["racing", "pit", "out"].includes(body.status)) {
       driver.status = body.status;
       res.writeHead(200);
@@ -1447,10 +1786,26 @@ function updateEnvFile(key, value) {
   fs.writeFileSync(ENV_PATH, content, "utf-8");
 }
 
-server.listen(PORT, async () => {
-  console.log(`\n🏎️  Émulateur de course démarré`);
+server.listen(PORT, BIND_HOST, async () => {
+  console.log(
+    `\n🏎️  Émulateur de course démarré (écoute ${BIND_HOST}:${PORT})`,
+  );
   console.log(`   Panneau de contrôle : http://localhost:${PORT}/`);
   console.log(`   API app mobile     : http://localhost:${PORT}/api/live-race`);
+  const lans = getLanIPv4Addresses();
+  if (lans.length > 0) {
+    console.log(
+      `\n   Depuis un téléphone / autre machine sur le même réseau :`,
+    );
+    for (const { name, address } of lans) {
+      console.log(
+        `   • http://${address}:${PORT}/api/live-race  (${name})  →  EXPO_PUBLIC_RACE_EMULATOR_URL=http://${address}:${PORT}`,
+      );
+    }
+    console.log(
+      `   Si timeout : ouvrez le port ${PORT} TCP entrant (pare-feu Windows) ou lancez avec --tunnel`,
+    );
+  }
 
   if (USE_TUNNEL) {
     console.log(`\n⏳ Création du tunnel public (localtunnel)...`);
@@ -1464,24 +1819,26 @@ server.listen(PORT, async () => {
       console.log(`\n✅ Tunnel actif : ${publicUrl}`);
       console.log(`   .env mis à jour automatiquement`);
       console.log(
-        `\n   ➡  Redémarre Expo (npx expo start --tunnel) pour prendre en compte l'URL\n`
+        `\n   ➡  Redémarre Expo (npx expo start --tunnel) pour prendre en compte l'URL\n`,
       );
 
       tunnel.on("close", () => {
-        console.log("\n⚠️  Tunnel fermé — l'app ne pourra plus joindre l'émulateur.");
+        console.log(
+          "\n⚠️  Tunnel fermé — l'app ne pourra plus joindre l'émulateur.",
+        );
       });
     } catch (e) {
       console.error(`\n❌ Impossible de créer le tunnel :`, e.message);
       console.log(
-        `   Installe localtunnel : npm install --save-dev localtunnel\n`
+        `   Installe localtunnel : npm install --save-dev localtunnel\n`,
       );
     }
   } else {
     console.log(
-      `\n   .env : EXPO_PUBLIC_RACE_EMULATOR_URL=http://localhost:${PORT}`
+      `\n   .env : EXPO_PUBLIC_RACE_EMULATOR_URL=http://localhost:${PORT}`,
     );
     console.log(
-      `   (Appareil physique/tunnel : utilise --tunnel pour un URL public)\n`
+      `   (Appareil physique/tunnel : utilise --tunnel pour un URL public)\n`,
     );
   }
 });

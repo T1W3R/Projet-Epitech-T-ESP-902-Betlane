@@ -20,7 +20,12 @@ import AIChatModal from "../components/AIChatModal";
 import BottomNavigation from "../components/BottomNavigation";
 
 import { Color, FontFamily, FontSize } from "../../GlobalStyles";
-import { currentRace, raceLeaderboard, Race } from "../../src/data/mockData";
+import {
+  currentRace,
+  raceLeaderboard,
+  Race,
+  EMULATOR_TEST_RACE_ID,
+} from "../../src/data/mockData";
 import type { RaceStage } from "../../src/data/mockData";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
 import RaceDropdown from "../components/RaceDropdown";
@@ -38,7 +43,11 @@ import { f1DataService, LiveRaceData } from "../services/f1DataService";
 import { Ionicons } from "@expo/vector-icons";
 import Spinner from "../components/Spinner";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
-import { fetchAISuggestions, AISuggestions } from "../services/aiService";
+import {
+  fetchAISuggestions,
+  AISuggestions,
+} from "../services/aiService";
+import { postRaceResult, settleRace } from "../services/predictionService";
 
 const testStatuses: Array<{
   status: LiveRaceData["status"];
@@ -221,7 +230,6 @@ const RaceScreen = () => {
   const [testing, setTesting] = React.useState(false);
   const [testMode, setTestMode] = React.useState(false);
   const [testStatusIndex, setTestStatusIndex] = React.useState(0);
-  const betting = useBetting(currentRace.id);
 
   const [placing, setPlacing] = React.useState<string | null>(null);
 
@@ -257,19 +265,101 @@ const RaceScreen = () => {
     return (map[na] || na) === (map[nb] || nb);
   }, []);
 
-  const isEmulator = displayData?.race?.id === "emulator-race";
+  const isEmulator =
+    displayData?.race?.id === "emulator-race" ||
+    displayData?.race?.id === EMULATOR_TEST_RACE_ID;
+
+  const bettingRaceId = isEmulator ? EMULATOR_TEST_RACE_ID : displayData?.race?.id || selectedRace.id;
+  const betting = useBetting(bettingRaceId);
+
+  // Quand on affiche la course émulateur, on fusionne le statut / date renvoyés
+  // en direct par l'émulateur avec les infos du mock (schedule, circuit, etc.),
+  // pour que l'UI reflète instantanément : upcoming → live → finished.
+  const isEmulatorSelected =
+    selectedRace.id === EMULATOR_TEST_RACE_ID ||
+    selectedRace.id === "emulator-race";
+  const displayRace = React.useMemo<Race>(() => {
+    if (isEmulator && isEmulatorSelected && displayData?.race) {
+      return {
+        ...selectedRace,
+        status: displayData.race.status,
+        date: displayData.race.date || selectedRace.date,
+      };
+    }
+    return selectedRace;
+  }, [isEmulator, isEmulatorSelected, displayData?.race, selectedRace]);
+  const isEmulatorLiveNow =
+    isEmulator && displayData?.race?.status === "live";
+  const isEmulatorUpcoming =
+    isEmulator && displayData?.race?.status === "upcoming";
+  const isEmulatorFinished =
+    isEmulator && displayData?.race?.status === "finished";
+
+  // Une fois la course terminée, on publie les résultats officiels et on
+  // déclenche le règlement des paris côté backend. Le backend envoie alors
+  // un message "podium" dans le chat de chaque groupe avec les 3 meilleurs
+  // parieurs. L'opération est idempotente (côté backend + déduplication locale).
+  const settledRacesRef = React.useRef<Set<string>>(new Set());
+  React.useEffect(() => {
+    if (!displayData || !bettingRaceId) return;
+    const raceStatus = displayData.race?.status;
+    if (raceStatus === "finished") return;
+    const key = `${bettingRaceId}|race`;
+    // Permet un nouvel envoi auto quand l'émulateur relance une nouvelle session.
+    settledRacesRef.current.delete(key);
+  }, [displayData?.race?.status, bettingRaceId]);
+
+  React.useEffect(() => {
+    if (!displayData) return;
+    const raceStatus = displayData.race?.status;
+    if (raceStatus !== "finished") return;
+
+    const rid = bettingRaceId;
+    if (!rid) return;
+    const key = `${rid}|race`;
+    if (settledRacesRef.current.has(key)) return;
+
+    const top10 = (displayData.leaderboard || [])
+      .slice()
+      .sort((a, b) => a.position - b.position)
+      .slice(0, 10)
+      .map((d) => d.id)
+      .filter(Boolean);
+
+    if (top10.length === 0) return;
+
+    // On marque immédiatement la clé comme "traitée" pour éviter le spam du
+    // polling émulateur (qui refresh displayData toutes les 2s). Même si
+    // l'appel échoue, on ne retente pas dans la même session : il faudra
+    // rouvrir l'écran / réinitialiser l'app pour réessayer.
+    settledRacesRef.current.add(key);
+    (async () => {
+      try {
+        await postRaceResult(rid, "race", top10, top10[0]);
+        await settleRace(rid, "race");
+      } catch (e) {
+        console.warn("[RaceScreen] settle race failed:", (e as Error)?.message);
+      }
+    })();
+  }, [displayData, bettingRaceId]);
 
   // Données live uniquement pour l'étape "race"
   const isLiveRace = React.useMemo(() => {
     if (selectedStage !== "race") return false;
+    if (!displayData) return false;
+    // Émulateur de course : afficher les données quelle que soit la course sélectionnée,
+    // y compris avant le départ ("upcoming")
     if (
-      !displayData ||
-      (displayData.race.status !== "live" &&
-        displayData.race.status !== "finished")
+      displayData.race.id === "emulator-race" ||
+      displayData.race.id === EMULATOR_TEST_RACE_ID
+    ) {
+      return true;
+    }
+    if (
+      displayData.race.status !== "live" &&
+      displayData.race.status !== "finished"
     )
       return false;
-    // Émulateur de course : afficher les données quelle que soit la course sélectionnée
-    if (displayData.race.id === "emulator-race") return true;
     if (selectedRace.id === displayData.race.id) return true;
     const sameCountry = countryMatch(
       selectedRace.country || "",
@@ -567,7 +657,7 @@ const RaceScreen = () => {
                 ) : null;
               })()}
             <RaceInfoCard
-              race={selectedRace}
+              race={displayRace}
               selectedStage={selectedStage}
               onStageSelect={setSelectedStage}
               stages={getStagesForRace(effectiveRace)}
@@ -577,36 +667,76 @@ const RaceScreen = () => {
               circuitInfo={isLiveRace ? displayData?.circuitInfo : undefined}
             />
 
-            <RaceStatusCard
-              stageLabel={STAGE_LABELS[selectedStage]}
-              status={
-                isLiveRace
-                  ? displayData?.status
-                  : isQualifyingFinished
-                    ? "checkered"
-                    : undefined
-              }
-              reason={
-                isLiveRace
-                  ? displayData?.flagReason
-                  : isQualifyingFinished
-                    ? selectedStage === "sprint_qualifying"
-                      ? "Qualif Sprint terminée"
-                      : "Qualifications terminées"
-                    : undefined
-              }
-              raceDate={
-                !isLiveRace && !isQualifyingFinished && stageSchedule
-                  ? stageSchedule.date
-                  : undefined
-              }
-              raceName={selectedRace.name}
-              raceTime={
-                !isLiveRace && !isQualifyingFinished && stageSchedule
-                  ? stageSchedule.time
-                  : undefined
-              }
-            />
+            {(() => {
+              const emulatorStartIso =
+                isEmulator && displayData?.race?.date
+                  ? displayData.race.date
+                  : null;
+              const emulatorStartDate = emulatorStartIso
+                ? (() => {
+                    const d = new Date(emulatorStartIso);
+                    return isNaN(d.getTime()) ? null : d;
+                  })()
+                : null;
+              const emulatorDateStr = emulatorStartDate
+                ? emulatorStartDate.toISOString().slice(0, 10)
+                : undefined;
+              const emulatorTimeStr = emulatorStartDate
+                ? `${String(emulatorStartDate.getHours()).padStart(
+                    2,
+                    "0",
+                  )}:${String(emulatorStartDate.getMinutes()).padStart(2, "0")}`
+                : undefined;
+
+              const cardStatus = isEmulatorFinished
+                ? ("checkered" as const)
+                : isEmulatorLiveNow
+                ? displayData?.status
+                : isEmulatorUpcoming
+                ? undefined
+                : isLiveRace
+                ? displayData?.status
+                : isQualifyingFinished
+                ? ("checkered" as const)
+                : undefined;
+
+              const cardReason = isEmulatorFinished
+                ? "Course terminée"
+                : isEmulatorLiveNow
+                ? displayData?.flagReason
+                : isEmulatorUpcoming
+                ? "Départ programmé"
+                : isLiveRace
+                ? displayData?.flagReason
+                : isQualifyingFinished
+                ? selectedStage === "sprint_qualifying"
+                  ? "Qualif Sprint terminée"
+                  : "Qualifications terminées"
+                : undefined;
+
+              const cardDate = isEmulatorUpcoming
+                ? emulatorDateStr
+                : !isLiveRace && !isQualifyingFinished && stageSchedule
+                ? stageSchedule.date
+                : undefined;
+
+              const cardTime = isEmulatorUpcoming
+                ? emulatorTimeStr
+                : !isLiveRace && !isQualifyingFinished && stageSchedule
+                ? stageSchedule.time
+                : undefined;
+
+              return (
+                <RaceStatusCard
+                  stageLabel={STAGE_LABELS[selectedStage]}
+                  status={cardStatus}
+                  reason={cardReason}
+                  raceDate={cardDate}
+                  raceName={selectedRace.name}
+                  raceTime={cardTime}
+                />
+              );
+            })()}
 
             {/* AI Prediction Card removed from here, now in Modal */}
 
@@ -735,7 +865,9 @@ const RaceScreen = () => {
               </View>
             )}
 
-            {isLiveRace && displayData && betting.markets.length > 0 && (
+            {(isLiveRace || (isEmulator && displayData?.race?.status !== "finished")) &&
+              displayData &&
+              betting.markets.length > 0 && (
               <View style={{ gap: 10 }}>
                 <Text
                   style={{

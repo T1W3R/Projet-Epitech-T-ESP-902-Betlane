@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS public.teams (
   name TEXT NOT NULL,
   description TEXT,
   logo_id TEXT,
-  is_open BOOLEAN NOT NULL DEFAULT true,
+  is_open BOOLEAN NOT NULL DEFAULT false,
   owner_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ DEFAULT now()
 );
@@ -168,7 +168,7 @@ CREATE OR REPLACE FUNCTION public.create_team(
   p_name TEXT,
   p_description TEXT DEFAULT NULL,
   p_logo_id TEXT DEFAULT NULL,
-  p_is_open BOOLEAN DEFAULT true
+  p_is_open BOOLEAN DEFAULT false
 ) RETURNS public.teams
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -184,7 +184,7 @@ BEGIN
   END IF;
   
   INSERT INTO public.teams(name, description, logo_id, is_open, owner_id)
-  VALUES (p_name, p_description, p_logo_id, COALESCE(p_is_open, true), v_user_id)
+  VALUES (p_name, p_description, p_logo_id, false, v_user_id)
   RETURNING * INTO v_team;
 
   INSERT INTO public.team_members(team_id, user_id, role)
