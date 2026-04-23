@@ -1,4 +1,11 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { db, User } from "../../services/dbClient";
 
@@ -8,6 +15,7 @@ type AuthContextValue = {
   signUpWithEmail: (email: string, password: string) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  updateSession: (nextUser: User, nextToken?: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -40,25 +48,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
-  const signUpWithEmail = useCallback(async (email: string, password: string) => {
-    const result = await db.signUp(email, password);
-    if (result.error) throw new Error(result.error);
-    if (result.user && result.token) {
-      await AsyncStorage.setItem(TOKEN_KEY, result.token);
-      await AsyncStorage.setItem(USER_KEY, JSON.stringify(result.user));
-      setUser(result.user);
-    }
-  }, []);
+  const signUpWithEmail = useCallback(
+    async (email: string, password: string) => {
+      const result = await db.signUp(email, password);
+      if (result.error) throw new Error(result.error);
+      if (result.user && result.token) {
+        await AsyncStorage.setItem(TOKEN_KEY, result.token);
+        await AsyncStorage.setItem(USER_KEY, JSON.stringify(result.user));
+        setUser(result.user);
+      }
+    },
+    [],
+  );
 
-  const signInWithEmail = useCallback(async (email: string, password: string) => {
-    const result = await db.signIn(email, password);
-    if (result.error) throw new Error(result.error);
-    if (result.user && result.token) {
-      await AsyncStorage.setItem(TOKEN_KEY, result.token);
-      await AsyncStorage.setItem(USER_KEY, JSON.stringify(result.user));
-      setUser(result.user);
-    }
-  }, []);
+  const signInWithEmail = useCallback(
+    async (email: string, password: string) => {
+      const result = await db.signIn(email, password);
+      if (result.error) throw new Error(result.error);
+      if (result.user && result.token) {
+        await AsyncStorage.setItem(TOKEN_KEY, result.token);
+        await AsyncStorage.setItem(USER_KEY, JSON.stringify(result.user));
+        setUser(result.user);
+      }
+    },
+    [],
+  );
 
   const signOut = useCallback(async () => {
     await db.signOut();
@@ -66,9 +80,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  const updateSession = useCallback(
+    async (nextUser: User, nextToken?: string) => {
+      const token = nextToken ?? db.getToken();
+      if (!token) {
+        throw new Error("Missing session token");
+      }
+      await AsyncStorage.setItem(TOKEN_KEY, token);
+      await AsyncStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+      db.setSession(nextUser, token);
+      setUser(nextUser);
+    },
+    [],
+  );
+
   const value = useMemo(
-    () => ({ loading, user, signUpWithEmail, signInWithEmail, signOut }),
-    [loading, user, signUpWithEmail, signInWithEmail, signOut]
+    () => ({
+      loading,
+      user,
+      signUpWithEmail,
+      signInWithEmail,
+      signOut,
+      updateSession,
+    }),
+    [loading, user, signUpWithEmail, signInWithEmail, signOut, updateSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
