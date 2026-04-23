@@ -434,6 +434,14 @@ const TeamChat: React.FC<TeamChatProps> = ({
     return senderNames[msg.senderId] || msg.senderName || "?";
   };
 
+  const getAvatarInitial = (msg: ChatMessage) => {
+    const preferredName =
+      msg.senderId === selfId
+        ? senderNames[selfId] || user?.display_name || currentUserName || "Vous"
+        : getDisplayName(msg);
+    return preferredName.trim().charAt(0).toUpperCase();
+  };
+
   const handleLongPressMessage = (message: ChatMessage) => {
     if (message.senderId !== selfId) return;
     const isText = message.type === "text";
@@ -525,7 +533,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>
-                {displayName.charAt(0).toUpperCase()}
+                {getAvatarInitial(message)}
               </Text>
             </View>
           </View>
@@ -603,7 +611,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           <View style={styles.avatarContainer}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>
-                {displayName.charAt(0).toUpperCase()}
+                {getAvatarInitial(message)}
               </Text>
             </View>
           </View>

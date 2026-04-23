@@ -474,75 +474,8 @@ const ProfileScreen = () => {
           />
         </Section>
 
-        {/* ─── Settings ─── */}
-        <Section title="Paramètres" icon="settings-outline">
-          <Pressable style={s.fieldRow}>
-            <Ionicons
-              name="notifications-outline"
-              size={20}
-              color={Color.colorWhitesmoke}
-            />
-            <View style={s.fieldInfo}>
-              <Text style={s.fieldLabel}>Notifications</Text>
-              <Text style={s.fieldValue}>Activées</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={Color.colorGray500}
-            />
-          </Pressable>
-          <Pressable style={s.fieldRow}>
-            <Ionicons
-              name="moon-outline"
-              size={20}
-              color={Color.colorWhitesmoke}
-            />
-            <View style={s.fieldInfo}>
-              <Text style={s.fieldLabel}>Thème</Text>
-              <Text style={s.fieldValue}>Sombre</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={Color.colorGray500}
-            />
-          </Pressable>
-          <Pressable style={s.fieldRow}>
-            <Ionicons
-              name="language-outline"
-              size={20}
-              color={Color.colorWhitesmoke}
-            />
-            <View style={s.fieldInfo}>
-              <Text style={s.fieldLabel}>Langue</Text>
-              <Text style={s.fieldValue}>Français</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={Color.colorGray500}
-            />
-          </Pressable>
-        </Section>
-
         {/* ─── About ─── */}
         <Section title="À propos" icon="information-circle-outline">
-          <Pressable style={s.fieldRow}>
-            <Ionicons
-              name="help-circle-outline"
-              size={20}
-              color={Color.colorWhitesmoke}
-            />
-            <View style={s.fieldInfo}>
-              <Text style={s.fieldLabel}>Aide & FAQ</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={Color.colorGray500}
-            />
-          </Pressable>
           <Pressable style={s.fieldRow} onPress={() => setShowTerms(true)}>
             <Ionicons
               name="document-text-outline"
