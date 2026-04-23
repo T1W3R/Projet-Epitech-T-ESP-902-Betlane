@@ -214,6 +214,11 @@ const LeaderboardScreen = () => {
                   {member.favoriteTeam ? (
                     <Text style={styles.teamName}>{member.favoriteTeam}</Text>
                   ) : null}
+                  {member.racesPlayed != null && member.totalBets != null ? (
+                    <Text style={styles.memberStats}>
+                      {member.racesPlayed} course{member.racesPlayed > 1 ? "s" : ""} · {member.correctBets ?? 0}/{member.totalBets} corrects
+                    </Text>
+                  ) : null}
                 </View>
                 <Text style={styles.points}>{formatPoints(member.points)}</Text>
               </View>
@@ -372,6 +377,13 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interRegular,
     color: Color.colorGray500,
     marginTop: 2,
+  },
+  memberStats: {
+    fontSize: FontSize.fs_11,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+    marginTop: 2,
+    opacity: 0.8,
   },
   username: {
     fontSize: FontSize.fs_14,
