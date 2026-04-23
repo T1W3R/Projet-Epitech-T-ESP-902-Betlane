@@ -217,6 +217,173 @@ export async function getBetlaneResultsLeaderboard(
   });
 }
 
+type SeasonLeaderboardParams = {
+  team_id: string;
+  season?: string;
+};
+
+export async function getSeasonLeaderboard(
+  userId: string,
+  params: SeasonLeaderboardParams
+) {
+  return withUserContext(userId, async (client) => {
+    await ensureTeamMembership(client, params.team_id, userId);
+
+    const teamMeta = await getTeamMeta(client, params.team_id);
+
+    const seasonFilter = params.season
+      ? `AND bb.race_id LIKE $2`
+      : "";
+    const queryParams: any[] = [params.team_id];
+    if (params.season) queryParams.push(`%-${params.season}`);
+
+    const leaderboardRes = await client.query(
+      `
+        WITH agg AS (
+          SELECT
+            bb.user_id,
+            COUNT(*)::int AS total_bets,
+            COUNT(*) FILTER (
+              WHERE COALESCE(bb.base_points_awarded, 0) > 0
+            )::int AS correct_bets,
+            COUNT(*) FILTER (
+              WHERE COALESCE(bb.base_points_awarded, 0) = 0
+                AND COALESCE(bb.final_points_awarded, 0) > 0
+            )::int AS refunded_bets,
+            COUNT(*) FILTER (
+              WHERE COALESCE(bb.final_points_awarded, 0) = 0
+            )::int AS zero_point_bets,
+            COUNT(*) FILTER (WHERE bb.joker = true)::int AS joker_bets,
+            COUNT(*) FILTER (WHERE bb.all_in = true)::int AS all_in_bets,
+            COUNT(*) FILTER (WHERE bb.safe_bet = true)::int AS safe_bets,
+            COALESCE(SUM(bb.base_points_awarded), 0)::int AS base_points_total,
+            COALESCE(SUM(bb.final_points_awarded), 0)::int AS final_points_total,
+            COUNT(DISTINCT bb.race_id)::int AS races_played,
+            ROUND(AVG(bb.pick_rate_snapshot)::numeric, 4) AS avg_pick_rate
+          FROM public.betlane_bets bb
+          WHERE bb.team_id = $1::uuid
+            AND bb.status = 'settled'
+            ${seasonFilter}
+          GROUP BY bb.user_id
+        )
+        SELECT
+          agg.user_id,
+          COALESCE(p.display_name, split_part(p.email, '@', 1), 'Unknown') AS display_name,
+          p.email,
+          p.avatar_url,
+          p.favorite_team,
+          agg.total_bets,
+          agg.correct_bets,
+          agg.refunded_bets,
+          agg.zero_point_bets,
+          agg.joker_bets,
+          agg.all_in_bets,
+          agg.safe_bets,
+          agg.base_points_total,
+          agg.final_points_total,
+          agg.races_played,
+          agg.avg_pick_rate
+        FROM agg
+        LEFT JOIN public.profiles p
+          ON p.id = agg.user_id
+        ORDER BY
+          agg.final_points_total DESC,
+          agg.correct_bets DESC,
+          agg.base_points_total DESC,
+          display_name ASC
+      `,
+      queryParams
+    );
+
+    const breakdownParams: any[] = [params.team_id];
+    if (params.season) breakdownParams.push(`%-${params.season}`);
+
+    const breakdownRes = await client.query(
+      `
+        SELECT
+          bb.user_id,
+          bb.race_id,
+          bb.stage,
+          COALESCE(SUM(bb.final_points_awarded), 0)::int AS points,
+          COUNT(*)::int AS bets_count,
+          COUNT(*) FILTER (WHERE COALESCE(bb.base_points_awarded, 0) > 0)::int AS correct_bets
+        FROM public.betlane_bets bb
+        WHERE bb.team_id = $1::uuid
+          AND bb.status = 'settled'
+          ${seasonFilter}
+        GROUP BY bb.user_id, bb.race_id, bb.stage
+        ORDER BY bb.race_id, bb.stage
+      `,
+      breakdownParams
+    );
+
+    const breakdownByUser = new Map<string, any[]>();
+    for (const row of breakdownRes.rows) {
+      if (!breakdownByUser.has(row.user_id)) {
+        breakdownByUser.set(row.user_id, []);
+      }
+      breakdownByUser.get(row.user_id)!.push({
+        race_id: row.race_id,
+        stage: row.stage,
+        points: Number(row.points),
+        bets_count: Number(row.bets_count),
+        correct_bets: Number(row.correct_bets),
+      });
+    }
+
+    const ranking = leaderboardRes.rows.map((row: Record<string, any>, index: number) => ({
+      rank: index + 1,
+      user_id: row.user_id,
+      display_name: row.display_name,
+      email: row.email,
+      avatar_url: row.avatar_url,
+      favorite_team: row.favorite_team,
+      total_bets: Number(row.total_bets ?? 0),
+      correct_bets: Number(row.correct_bets ?? 0),
+      refunded_bets: Number(row.refunded_bets ?? 0),
+      zero_point_bets: Number(row.zero_point_bets ?? 0),
+      joker_bets: Number(row.joker_bets ?? 0),
+      all_in_bets: Number(row.all_in_bets ?? 0),
+      safe_bets: Number(row.safe_bets ?? 0),
+      base_points_total: Number(row.base_points_total ?? 0),
+      final_points_total: Number(row.final_points_total ?? 0),
+      races_played: Number(row.races_played ?? 0),
+      avg_pick_rate: row.avg_pick_rate !== null ? Number(row.avg_pick_rate) : null,
+      is_current_user: row.user_id === userId,
+      race_breakdown: breakdownByUser.get(row.user_id) ?? [],
+    }));
+
+    return {
+      team_id: params.team_id,
+      season: params.season ?? null,
+      team: teamMeta
+        ? {
+            id: teamMeta.id,
+            name: teamMeta.name,
+            description: teamMeta.description,
+            logo_id: teamMeta.logo_id,
+            is_open: teamMeta.is_open,
+            owner_id: teamMeta.owner_id,
+            created_at: teamMeta.created_at,
+            members_count: Number(teamMeta.members_count ?? 0),
+            total_points_global: Number(teamMeta.total_points_global ?? 0),
+          }
+        : {
+            id: params.team_id,
+            name: null,
+            description: null,
+            logo_id: null,
+            is_open: null,
+            owner_id: null,
+            created_at: null,
+            members_count: 0,
+            total_points_global: 0,
+          },
+      ranking,
+    };
+  });
+}
+
 export async function getBetlaneResultsDetails(
   userId: string,
   params: BetlaneResultsParams
