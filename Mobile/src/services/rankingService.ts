@@ -39,31 +39,106 @@ export type LeaderboardEntry = {
   identifier: string;
   username: string;
   points: number;
-  todayPoints: number;
-  weekPoints: number;
-  monthPoints: number;
+  favoriteTeam?: string;
   avatarColor?: string;
   rank: number;
   isCurrentUser: boolean;
+  correctBets?: number;
+  totalBets?: number;
+  racesPlayed?: number;
+  raceBreakdown?: Array<{
+    race_id: string;
+    stage: string;
+    points: number;
+    bets_count: number;
+    correct_bets: number;
+  }>;
 };
+
+export type SeasonLeaderboardResponse = {
+  team_id: string;
+  season: string | null;
+  team: {
+    id: string;
+    name: string;
+    members_count: number;
+    total_points_global: number;
+  };
+  ranking: Array<{
+    rank: number;
+    user_id: string;
+    display_name: string;
+    email: string;
+    avatar_url: string | null;
+    favorite_team: string | null;
+    total_bets: number;
+    correct_bets: number;
+    refunded_bets: number;
+    zero_point_bets: number;
+    joker_bets: number;
+    all_in_bets: number;
+    safe_bets: number;
+    base_points_total: number;
+    final_points_total: number;
+    races_played: number;
+    avg_pick_rate: number | null;
+    is_current_user: boolean;
+    race_breakdown: Array<{
+      race_id: string;
+      stage: string;
+      points: number;
+      bets_count: number;
+      correct_bets: number;
+    }>;
+  }>;
+};
+
+export async function getSeasonLeaderboard(
+  teamId: string,
+  season?: string,
+): Promise<{ data: SeasonLeaderboardResponse | null; error: string | null }> {
+  const params = new URLSearchParams({ team_id: teamId });
+  if (season) params.set("season", season);
+  return db.query<SeasonLeaderboardResponse>(
+    `/api/betlane-results/season-leaderboard?${params.toString()}`,
+  );
+}
 
 export async function getLeaderboard(
   teamId: string,
   currentUserId: string,
+  season?: string,
 ): Promise<LeaderboardEntry[]> {
-  // 1. Get team members with points
+  const { data, error } = await getSeasonLeaderboard(teamId, season);
+
+  if (!error && data && data.ranking.length > 0) {
+    return data.ranking.map((row) => ({
+      id: row.user_id,
+      identifier: row.display_name,
+      username: row.email,
+      points: row.final_points_total,
+      favoriteTeam: row.favorite_team ?? undefined,
+      avatarColor: getColorForTeam(row.favorite_team ?? undefined),
+      rank: row.rank,
+      isCurrentUser: row.is_current_user,
+      correctBets: row.correct_bets,
+      totalBets: row.total_bets,
+      racesPlayed: row.races_played,
+      raceBreakdown: row.race_breakdown,
+    }));
+  }
+
+  // Fallback sur team_members.points si le nouvel endpoint échoue ou retourne vide
   const { data: members, error: membersError } = await db.query<
     Array<{ user_id: string; points: number }>
   >(
     `/data/team_members?team_id=eq.${teamId}&select=user_id,points&order=points.desc`,
   );
   if (membersError) throw new Error(membersError);
-
   if (!members || members.length === 0) return [];
 
-  // 2. Get profiles
   const userIds = members.map((m) => m.user_id).join(",");
-  const { data: profiles, error: profilesError } = await db.query<
+  const { data: profiles } = await db.query<
     Array<{
       id: string;
       display_name: string;
@@ -73,25 +148,18 @@ export async function getLeaderboard(
     }>
   >(`/data/profiles?id=in.(${userIds})`);
 
-  if (profilesError) throw new Error(profilesError);
-
   const profilesMap = new Map(profiles?.map((p) => [p.id, p]) || []);
 
-  // 3. Combine and format
   return members.map((member, index) => {
     const profile = profilesMap.get(member.user_id);
     const identifier =
       profile?.display_name || profile?.email?.split("@")[0] || "Unknown";
-    const points = member.points || 0;
-
     return {
       id: member.user_id,
       identifier,
       username: profile?.email || "",
-      points,
-      todayPoints: 0, // Not implemented yet
-      weekPoints: 0, // Not implemented yet
-      monthPoints: points, // Use total for month for now
+      points: member.points || 0,
+      favoriteTeam: profile?.favorite_team,
       avatarColor: getColorForTeam(profile?.favorite_team),
       rank: index + 1,
       isCurrentUser: member.user_id === currentUserId,

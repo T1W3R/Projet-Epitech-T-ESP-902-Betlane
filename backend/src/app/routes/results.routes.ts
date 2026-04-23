@@ -36,6 +36,30 @@ router.get("/betlane-results/leaderboard", authMiddleware, betlaneResultsControl
 
 /**
  * @swagger
+ * /api/betlane-results/season-leaderboard:
+ *   get:
+ *     summary: Classement général de la saison pour une team (toutes courses cumulées)
+ *     tags: [Betlane]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: team_id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: query
+ *         name: season
+ *         required: false
+ *         description: Année de la saison (ex. "2026"). Si absent, toutes les courses sont incluses.
+ *         schema:
+ *           type: string
+ */
+router.get("/betlane-results/season-leaderboard", authMiddleware, betlaneResultsController.getSeasonLeaderboard);
+
+/**
+ * @swagger
  * /api/betlane-results/details:
  *   get:
  *     summary: Détail des paris Betlane réglés pour une team sur une course

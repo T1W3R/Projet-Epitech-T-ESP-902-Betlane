@@ -16,9 +16,7 @@ import {
   FontFamily,
   FontSize,
   Padding,
-  Border,
 } from "../../GlobalStyles";
-import { useHeaderHeight } from "../utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../store/auth/AuthContext";
 import { getLeaderboard, LeaderboardEntry } from "../services/rankingService";
@@ -31,16 +29,11 @@ type LeaderboardScreenNavigationProp = NativeStackNavigationProp<
   "Leaderboard"
 >;
 
-type PeriodFilter = "today" | "week" | "month";
-
 const LeaderboardScreen = () => {
   const navigation = useNavigation<LeaderboardScreenNavigationProp>();
   const route = useRoute();
   const { teamId } = route.params as { teamId: string };
   const { user } = useAuth();
-  const headerHeight = useHeaderHeight();
-  const [period, setPeriod] = React.useState<PeriodFilter>("week");
-  
   const [members, setMembers] = React.useState<LeaderboardEntry[]>([]);
   const [team, setTeam] = React.useState<Team | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -186,50 +179,7 @@ const LeaderboardScreen = () => {
           </View>
         }
       />
-      <View style={[styles.tabsWrapper, { top: headerHeight }]}>
-        <View style={styles.tabsContainer}>
-          <Pressable
-            style={[styles.tab, period === "today" && styles.tabActive]}
-            onPress={() => setPeriod("today")}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                period === "today" && styles.tabTextActive,
-              ]}
-            >
-              Aujourd'hui
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, period === "week" && styles.tabActive]}
-            onPress={() => setPeriod("week")}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                period === "week" && styles.tabTextActive,
-              ]}
-            >
-              Semaine
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tab, period === "month" && styles.tabActive]}
-            onPress={() => setPeriod("month")}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                period === "month" && styles.tabTextActive,
-              ]}
-            >
-              Mois
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-      <View style={[styles.content, { marginTop: 50 }]}>
+      <View style={styles.content}>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -250,22 +200,29 @@ const LeaderboardScreen = () => {
           <Text style={styles.leaderboardTitle}>Classement</Text>
 
           <View style={styles.leaderboardList}>
-            {members.map((member, index) => {
-              const points =
-                period === "today"
-                  ? member.todayPoints
-                  : period === "week"
-                  ? member.weekPoints
-                  : member.monthPoints;
-              return (
-                <View key={member.id} style={styles.leaderboardRow}>
-                  <Text style={styles.rank}>{index + 1}</Text>
+            {members.map((member, index) => (
+              <View key={member.id} style={styles.leaderboardRow}>
+                <Text style={styles.rank}>{index + 1}</Text>
+                <View
+                  style={[
+                    styles.teamColorDot,
+                    { backgroundColor: member.avatarColor || "#888888" },
+                  ]}
+                />
+                <View style={styles.memberInfo}>
                   <Text style={styles.identifier}>{member.identifier}</Text>
-                  <Text style={styles.username}>{member.username}</Text>
-                  <Text style={styles.points}>{formatPoints(points)}</Text>
+                  {member.favoriteTeam ? (
+                    <Text style={styles.teamName}>{member.favoriteTeam}</Text>
+                  ) : null}
+                  {member.racesPlayed != null && member.totalBets != null ? (
+                    <Text style={styles.memberStats}>
+                      {member.racesPlayed} course{member.racesPlayed > 1 ? "s" : ""} · {member.correctBets ?? 0}/{member.totalBets} corrects
+                    </Text>
+                  ) : null}
                 </View>
-              );
-            })}
+                <Text style={styles.points}>{formatPoints(member.points)}</Text>
+              </View>
+            ))}
           </View>
         </ScrollView>
       </View>
@@ -285,40 +242,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "center",
     color: Color.colorWhite,
-  },
-  tabsWrapper: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    zIndex: 998,
-    backgroundColor: Color.colorGray300,
-  },
-  tabsContainer: {
-    flexDirection: "row",
-    paddingHorizontal: Padding.padding_16,
-    paddingVertical: Padding.padding_8,
-    gap: Padding.padding_8,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: Padding.padding_8,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: Border.br_6,
-  },
-  tabActive: {
-    backgroundColor: Color.colorGray400,
-  },
-  tabText: {
-    fontSize: FontSize.fs_14,
-    fontFamily: FontFamily.interRegular,
-    color: Color.colorGray500,
-    fontWeight: "400",
-  },
-  tabTextActive: {
-    color: Color.colorWhite,
-    fontFamily: FontFamily.interSemiBold,
-    fontWeight: "600",
   },
   content: {
     flex: 1,
@@ -432,13 +355,35 @@ const styles = StyleSheet.create({
     color: Color.colorWhite,
     width: 35,
   },
+  teamColorDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: Padding.padding_10,
+  },
+  memberInfo: {
+    flex: 1,
+    flexDirection: "column",
+  },
   identifier: {
     fontSize: FontSize.fs_16,
     fontFamily: FontFamily.interBold,
     fontWeight: "700",
     color: Color.colorWhite,
-    width: 70,
     letterSpacing: 1,
+  },
+  teamName: {
+    fontSize: FontSize.fs_12,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+    marginTop: 2,
+  },
+  memberStats: {
+    fontSize: FontSize.fs_11,
+    fontFamily: FontFamily.interRegular,
+    color: Color.colorGray500,
+    marginTop: 2,
+    opacity: 0.8,
   },
   username: {
     fontSize: FontSize.fs_14,
@@ -448,7 +393,8 @@ const styles = StyleSheet.create({
   },
   points: {
     fontSize: FontSize.fs_14,
-    fontFamily: FontFamily.interRegular,
+    fontFamily: FontFamily.interBold,
+    fontWeight: "700",
     color: Color.colorWhite,
     textAlign: "right",
   },
