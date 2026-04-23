@@ -110,4 +110,34 @@ router.post("/", authMiddleware, predictionController.postRaceResult);
  */
 router.post("/:raceId/settle", authMiddleware, predictionController.settleRace);
 
+/**
+ * @swagger
+ * /race-results/{raceId}/breakdown:
+ *   get:
+ *     summary: Detailed breakdown of all team members' bets for a race/stage
+ *     tags: [RaceResults]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: raceId
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: team_id
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: stage
+ *         schema:
+ *           type: string
+ *           default: race
+ *     responses:
+ *       200:
+ *         description: Standings (ranked users) with per-bet hit/miss details
+ */
+router.get("/:raceId/breakdown", authMiddleware, predictionController.getRaceBreakdown);
+
 export default router;

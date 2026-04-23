@@ -401,11 +401,14 @@ class F1DataService {
       );
 
       if (!response.ok) {
-        console.error(
-          "[F1DataService] Erreur HTTP timing:",
-          response.status,
-          response.statusText
-        );
+        // 404 = pas de données de position pour cette session (normal hors course)
+        if (response.status !== 404) {
+          console.error(
+            "[F1DataService] Erreur HTTP timing:",
+            response.status,
+            response.statusText
+          );
+        }
         return [];
       }
 

@@ -58,6 +58,7 @@ export default function SignupScreen() {
       Alert.alert("Succès", "Compte créé avec succès !");
     } catch (error: any) {
       console.error("Signup error:", error);
+      console.error("Signup error:", error);
       Alert.alert(
         "Erreur d'inscription",
         error.message || "Une erreur est survenue",

@@ -15,7 +15,9 @@ export const getApiUrl = (): string => {
   return "http://localhost:3001";
 };
 
-const API_URL = getApiUrl();
+// Appellé dynamiquement à chaque requête pour éviter le problème
+// où hostUri n'est pas encore disponible au moment du premier import.
+const getUrl = () => getApiUrl();
 
 export interface User {
   id: string;
@@ -37,7 +39,10 @@ class DatabaseClient {
 
   async signUp(email: string, password: string): Promise<AuthResponse> {
     try {
-      const res = await fetch(`${API_URL}/auth/signup`, {
+      const apiUrl = getUrl();
+      console.log(`[signUp] ${apiUrl}/auth/signup`);
+      console.log(`${email} ${password}`);
+      const res = await fetch(`${apiUrl}/auth/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -72,7 +77,7 @@ class DatabaseClient {
 
   async signIn(email: string, password: string): Promise<AuthResponse> {
     try {
-      const res = await fetch(`${API_URL}/auth/signin`, {
+      const res = await fetch(`${getUrl()}/auth/signin`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -137,7 +142,7 @@ class DatabaseClient {
     }
 
     try {
-      const res = await fetch(`${API_URL}${endpoint}`, { ...options, headers });
+      const res = await fetch(`${getUrl()}${endpoint}`, { ...options, headers });
       const text = await res.text();
       let data: T | { error?: string };
       try {
@@ -147,7 +152,8 @@ class DatabaseClient {
           data: null,
           error: res.ok
             ? "Réponse invalide du serveur"
-            : `Erreur serveur (${res.status}). Vérifiez que le backend est démarré et accessible à ${API_URL}`,
+            : `Erreur serveur (${res.status}). Vérifiez que le backend est démarré et accessible à ${getUrl()}`,
+
         };
       }
       if (!res.ok)
