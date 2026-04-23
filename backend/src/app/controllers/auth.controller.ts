@@ -58,3 +58,60 @@ export async function signIn(req: Request, res: Response) {
     res.status(500).json({ error: err.message });
   }
 }
+
+export async function changeEmail(req: Request, res: Response) {
+  const userId = (req as any).userId as string | undefined;
+  const { newEmail, password } = req.body;
+
+  if (!userId) {
+    return res.status(401).json({ error: "Missing token" });
+  }
+  if (!newEmail || !password) {
+    return res
+      .status(400)
+      .json({ error: "newEmail and password are required" });
+  }
+
+  try {
+    const result = await authService.changeEmail({ userId, newEmail, password });
+    res.json(result);
+  } catch (err: any) {
+    if (err.message === "INVALID_CREDENTIALS") {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+    if (err.message === "USER_NOT_FOUND") {
+      return res.status(404).json({ error: "User not found" });
+    }
+    if (err.code === "23505") {
+      return res.status(400).json({ error: "Email already exists" });
+    }
+    res.status(500).json({ error: err.message });
+  }
+}
+
+export async function changePassword(req: Request, res: Response) {
+  const userId = (req as any).userId as string | undefined;
+  const { currentPassword, newPassword } = req.body;
+
+  if (!userId) {
+    return res.status(401).json({ error: "Missing token" });
+  }
+  if (!currentPassword || !newPassword) {
+    return res
+      .status(400)
+      .json({ error: "currentPassword and newPassword are required" });
+  }
+
+  try {
+    await authService.changePassword({ userId, currentPassword, newPassword });
+    res.json({ ok: true });
+  } catch (err: any) {
+    if (err.message === "INVALID_CREDENTIALS") {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+    if (err.message === "USER_NOT_FOUND") {
+      return res.status(404).json({ error: "User not found" });
+    }
+    res.status(500).json({ error: err.message });
+  }
+}

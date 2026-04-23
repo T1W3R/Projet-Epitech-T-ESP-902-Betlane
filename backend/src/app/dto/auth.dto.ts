@@ -8,6 +8,18 @@ export interface SignInDto {
   password: string;
 }
 
+export interface ChangeEmailDto {
+  userId: string;
+  newEmail: string;
+  password: string;
+}
+
+export interface ChangePasswordDto {
+  userId: string;
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface AuthResponseDto {
   user: {
     id: string;

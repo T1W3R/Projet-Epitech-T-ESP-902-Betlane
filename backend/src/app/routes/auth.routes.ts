@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as authController from "../controllers/auth.controller";
+import { authMiddleware } from "../helpers/auth.middleware";
 
 const router = Router();
 
@@ -65,5 +66,7 @@ router.post("/signup", authController.signUp);
  *         description: Invalid credentials
  */
 router.post("/signin", authController.signIn);
+router.post("/change-email", authMiddleware, authController.changeEmail);
+router.post("/change-password", authMiddleware, authController.changePassword);
 
 export default router;
