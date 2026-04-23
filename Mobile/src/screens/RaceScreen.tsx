@@ -38,10 +38,7 @@ import { f1DataService, LiveRaceData } from "../services/f1DataService";
 import { Ionicons } from "@expo/vector-icons";
 import Spinner from "../components/Spinner";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
-import {
-  fetchAISuggestions,
-  AISuggestions,
-} from "../services/aiService";
+import { fetchAISuggestions, AISuggestions } from "../services/aiService";
 
 const testStatuses: Array<{
   status: LiveRaceData["status"];
@@ -115,9 +112,9 @@ const RaceScreen = () => {
   const [selectedRace, setSelectedRace] = React.useState<Race>(currentRace);
   const [selectedStage, setSelectedStage] = React.useState<RaceStage>("race");
   const hasSetInitialRace = React.useRef(false);
-  const prevLeaderboardRef = React.useRef<
-    { id: string; position: number }[]
-  >([]);
+  const prevLeaderboardRef = React.useRef<{ id: string; position: number }[]>(
+    [],
+  );
 
   const isPastRace = React.useMemo(() => {
     const raceDate = new Date(selectedRace.date);
@@ -175,9 +172,15 @@ const RaceScreen = () => {
     pollingInterval: skipLiveData ? 0 : useEmulator ? 2000 : 60000,
   });
   const lastUpdatedMs = useAppSelector((s) => s.raceCache.lastUpdated);
+  const [lastManualRefreshMs, setLastManualRefreshMs] = React.useState<
+    number | null
+  >(null);
   const lastUpdate = React.useMemo(
-    () => (lastUpdatedMs ? new Date(lastUpdatedMs) : new Date()),
-    [lastUpdatedMs],
+    () =>
+      new Date(
+        Math.max(lastUpdatedMs ?? 0, lastManualRefreshMs ?? 0, Date.now()),
+      ),
+    [lastUpdatedMs, lastManualRefreshMs],
   );
   const errorMessage = React.useMemo(() => {
     if (!error) return null;
@@ -276,7 +279,7 @@ const RaceScreen = () => {
       new Date(selectedRace.date).getFullYear() ===
       new Date(displayData.race.date).getFullYear();
     return sameCountry && sameYear;
-  }, [displayData, selectedRace, selectedStage,countryMatch]);
+  }, [displayData, selectedRace, selectedStage, countryMatch]);
 
   // ── AI Prediction state ──
   const [aiData, setAiData] = React.useState<AISuggestions | null>(null);
@@ -306,22 +309,31 @@ const RaceScreen = () => {
     const raceRound = raceIndex > 0 ? raceIndex : 1;
 
     console.log(`[RaceScreen] Fetching AI suggestions...`);
-    fetchAISuggestions(raceYear, raceRound, selectedRace.name).then((result) => {
-      if (cancelled) return;
+    fetchAISuggestions(raceYear, raceRound, selectedRace.name).then(
+      (result) => {
+        if (cancelled) return;
 
-      setAiLoading(false);
-      if (!result) {
-        setAiUnavailable(true);
-      } else {
-        setAiData(result);
-        setAiUnavailable(false);
-      }
-    });
+        setAiLoading(false);
+        if (!result) {
+          setAiUnavailable(true);
+        } else {
+          setAiData(result);
+          setAiUnavailable(false);
+        }
+      },
+    );
 
     return () => {
       cancelled = true;
     };
-  }, [aiRequested, selectedRace.id, isLiveRace, allRaces, selectedRace.date, selectedRace.name]);
+  }, [
+    aiRequested,
+    selectedRace.id,
+    isLiveRace,
+    allRaces,
+    selectedRace.date,
+    selectedRace.name,
+  ]);
 
   const stageSchedule = React.useMemo(
     () => getStageSchedule(effectiveRace, selectedStage),
@@ -333,15 +345,18 @@ const RaceScreen = () => {
     (selectedStage !== "race" ||
       !isLiveRace ||
       displayData?.race?.status === "finished");
-  const { data: sessionResults, isLoading: sessionResultsLoading } =
-    useGetSessionResultsQuery(
-      { race: selectedRace, stage: selectedStage },
-      {
-        skip: !needSessionResults,
-        pollingInterval: 0,
-        refetchOnMountOrArgChange: false,
-      },
-    );
+  const {
+    data: sessionResults,
+    isLoading: sessionResultsLoading,
+    refetch: refetchSessionResults,
+  } = useGetSessionResultsQuery(
+    { race: selectedRace, stage: selectedStage },
+    {
+      skip: !needSessionResults,
+      pollingInterval: 0,
+      refetchOnMountOrArgChange: false,
+    },
+  );
 
   const hasFinalStandings =
     !isEmulator &&
@@ -354,14 +369,15 @@ const RaceScreen = () => {
     selectedStage === "race" &&
     !hasFinalStandings &&
     (!isLiveRace || (displayData?.currentLap ?? 0) <= 1);
-  const { data: startingGrid } = useGetStartingGridQuery(
-    { race: selectedRace },
-    {
-      skip: !isBeforeRaceStart,
-      pollingInterval: 0,
-      refetchOnMountOrArgChange: false,
-    },
-  );
+  const { data: startingGrid, refetch: refetchStartingGrid } =
+    useGetStartingGridQuery(
+      { race: selectedRace },
+      {
+        skip: !isBeforeRaceStart,
+        pollingInterval: 0,
+        refetchOnMountOrArgChange: false,
+      },
+    );
 
   const isQualifyingFinished =
     (selectedStage === "qualifying" || selectedStage === "sprint_qualifying") &&
@@ -418,10 +434,38 @@ const RaceScreen = () => {
 
   const [refreshing, setRefreshing] = React.useState(false);
   const onRefresh = React.useCallback(async () => {
+    if (refreshing) return;
     setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  }, [refetch]);
+
+    try {
+      const refetchPromises: Array<Promise<unknown>> = [];
+
+      if (!skipLiveData) {
+        refetchPromises.push(refetch().unwrap());
+      }
+      if (needSessionResults) {
+        refetchPromises.push(refetchSessionResults().unwrap());
+      }
+      if (isBeforeRaceStart) {
+        refetchPromises.push(refetchStartingGrid().unwrap());
+      }
+
+      if (refetchPromises.length > 0) {
+        await Promise.allSettled(refetchPromises);
+        setLastManualRefreshMs(Date.now());
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  }, [
+    refreshing,
+    skipLiveData,
+    needSessionResults,
+    isBeforeRaceStart,
+    refetch,
+    refetchSessionResults,
+    refetchStartingGrid,
+  ]);
 
   const handleToggleTestMode = () => {
     setTestMode(!testMode);
@@ -473,7 +517,7 @@ const RaceScreen = () => {
           <View style={styles.raceInfo}>
             {loading && !displayData ? (
               <View style={styles.loadingContainer}>
-                <Spinner size={20} />
+                <Spinner size={50} />
                 <Text style={styles.loadingText}>
                   Chargement des données en direct...
                 </Text>
@@ -539,17 +583,17 @@ const RaceScreen = () => {
                 isLiveRace
                   ? displayData?.status
                   : isQualifyingFinished
-                  ? "checkered"
-                  : undefined
+                    ? "checkered"
+                    : undefined
               }
               reason={
                 isLiveRace
                   ? displayData?.flagReason
                   : isQualifyingFinished
-                  ? selectedStage === "sprint_qualifying"
-                    ? "Qualif Sprint terminée"
-                    : "Qualifications terminées"
-                  : undefined
+                    ? selectedStage === "sprint_qualifying"
+                      ? "Qualif Sprint terminée"
+                      : "Qualifications terminées"
+                    : undefined
               }
               raceDate={
                 !isLiveRace && !isQualifyingFinished && stageSchedule
@@ -566,40 +610,39 @@ const RaceScreen = () => {
 
             {/* AI Prediction Card removed from here, now in Modal */}
 
-
             <LiveLeaderboard
               stageLabel={
                 isEmulator
                   ? "Classement"
                   : isBeforeRaceStart && startingGrid
-                  ? "Starting Grid"
-                  : isBeforeRaceStart
-                  ? "Course"
-                  : selectedStage === "race"
-                  ? "Classement"
-                  : STAGE_LABELS[selectedStage] || "Classement"
+                    ? "Starting Grid"
+                    : isBeforeRaceStart
+                      ? "Course"
+                      : selectedStage === "race"
+                        ? "Classement"
+                        : STAGE_LABELS[selectedStage] || "Classement"
               }
               drivers={
                 isEmulator
                   ? displayData?.leaderboard || []
                   : isBeforeRaceStart && startingGrid
-                  ? []
-                  : isLiveRace &&
-                    selectedStage === "race" &&
-                    displayData?.race?.status !== "finished"
-                  ? displayData?.leaderboard || raceLeaderboard
-                  : selectedStage === "race"
-                  ? displayData?.leaderboard || []
-                  : []
+                    ? []
+                    : isLiveRace &&
+                        selectedStage === "race" &&
+                        displayData?.race?.status !== "finished"
+                      ? displayData?.leaderboard || raceLeaderboard
+                      : selectedStage === "race"
+                        ? displayData?.leaderboard || []
+                        : []
               }
               sessionResults={
                 isEmulator
                   ? undefined
                   : isBeforeRaceStart && startingGrid
-                  ? startingGrid
-                  : needSessionResults
-                  ? sessionResults
-                  : undefined
+                    ? startingGrid
+                    : needSessionResults
+                      ? sessionResults
+                      : undefined
               }
               isFinished={
                 isEmulator
@@ -620,8 +663,8 @@ const RaceScreen = () => {
                 isEmulator
                   ? false
                   : isBeforeRaceStart
-                  ? false
-                  : needSessionResults && sessionResultsLoading
+                    ? false
+                    : needSessionResults && sessionResultsLoading
               }
             />
 
@@ -629,7 +672,9 @@ const RaceScreen = () => {
               displayData?.recentOvertakes &&
               displayData.recentOvertakes.length > 0 && (
                 <View style={styles.overtakesSection}>
-                  <Text style={styles.overtakesTitle}>Derniers dépassements</Text>
+                  <Text style={styles.overtakesTitle}>
+                    Derniers dépassements
+                  </Text>
                   {displayData.recentOvertakes
                     .slice(-5)
                     .reverse()
@@ -680,8 +725,7 @@ const RaceScreen = () => {
                       </Text>
                       <Text style={styles.pastRaceCountry}>{race.country}</Text>
                       <Text style={styles.pastRaceView}>
-                        {selectedRace.id === race.id &&
-                        selectedStage === "race"
+                        {selectedRace.id === race.id && selectedStage === "race"
                           ? "Résultats affichés"
                           : "Voir résultats"}
                       </Text>
@@ -721,8 +765,8 @@ const RaceScreen = () => {
                       {m.type === "winner"
                         ? "Vainqueur"
                         : m.type === "podium"
-                        ? "Podium"
-                        : "Top 10"}
+                          ? "Podium"
+                          : "Top 10"}
                     </Text>
                     <View
                       style={{
@@ -777,24 +821,6 @@ const RaceScreen = () => {
                 </Pressable>
               </View>
             )}
-            {displayData && (
-              <View style={styles.updateIndicator}>
-                <Text style={styles.updateText}>
-                  Dernière mise à jour: {lastUpdate.toLocaleTimeString()}
-                </Text>
-                <Pressable
-                  onPress={refetch}
-                  style={styles.refreshButton}
-                  disabled={loading || isFetching}
-                >
-                  <Ionicons
-                    name="refresh"
-                    size={16}
-                    color={loading ? Color.colorGray500 : Color.colorGold}
-                  />
-                </Pressable>
-              </View>
-            )}
           </View>
         </View>
       </ScrollView>
@@ -805,20 +831,28 @@ const RaceScreen = () => {
 
       {/* ── Floating AI Bubble ── */}
       {/* {selectedStage === "race" && !isLiveRace && ( */}
-        <TouchableOpacity
-          style={styles.aiBubble}
-          onPress={() => setAiVisible(true)}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.aiBubbleIcon}><Ionicons name="sparkles-outline" size={24} color={Color.colorGray100} /></Text>
-        </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.aiBubble}
+        onPress={() => setAiVisible(true)}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.aiBubbleIcon}>
+          <Ionicons
+            name="sparkles-outline"
+            size={24}
+            color={Color.colorGray100}
+          />
+        </Text>
+      </TouchableOpacity>
       {/* )} */}
 
       {/* ── AI Prediction Chat Modal ── */}
       <AIChatModal
         visible={aiVisible}
         onClose={() => setAiVisible(false)}
-        aiData={aiData ? { items: aiData.items, narrative: aiData.narrative } : null}
+        aiData={
+          aiData ? { items: aiData.items, narrative: aiData.narrative } : null
+        }
         isLoading={aiLoading}
         isUnavailable={aiUnavailable}
         isInitial={!aiRequested && !aiData}

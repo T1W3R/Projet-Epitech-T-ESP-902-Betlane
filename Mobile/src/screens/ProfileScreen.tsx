@@ -33,9 +33,8 @@ import {
 import { useHeaderHeight } from "../utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../store/auth/AuthContext";
-import { db, getApiUrl } from "../services/dbClient";
+import { db, getApiUrl, User } from "../services/dbClient";
 import * as ImagePicker from "expo-image-picker";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 type ProfileScreenNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<TabParamList>,
@@ -143,7 +142,7 @@ const EditModal = ({
 // ─── Main component ──────────────────────────────────────
 const ProfileScreen = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
-  const { user, signOut } = useAuth();
+  const { user, signOut, updateSession } = useAuth();
   const headerHeight = useHeaderHeight();
 
   // profile state
@@ -166,6 +165,10 @@ const ProfileScreen = () => {
   const [curPwd, setCurPwd] = React.useState("");
   const [newPwd, setNewPwd] = React.useState("");
   const [confirmPwd, setConfirmPwd] = React.useState("");
+  const [showEmailPwd, setShowEmailPwd] = React.useState(false);
+  const [showCurPwd, setShowCurPwd] = React.useState(false);
+  const [showNewPwd, setShowNewPwd] = React.useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = React.useState(false);
 
   // ─── Load profile ──────────────────────────────────────
   const loadProfile = React.useCallback(async () => {
@@ -226,7 +229,7 @@ const ProfileScreen = () => {
     setSaving(true);
     try {
       const { data, error } = await db.query<{
-        user: any;
+        user: User;
         token: string;
       }>("/auth/change-email", {
         method: "POST",
@@ -239,10 +242,19 @@ const ProfileScreen = () => {
         Alert.alert("Erreur", error);
         return;
       }
-      if (data?.token && data?.user) {
-        await AsyncStorage.setItem("f1mates_token", data.token);
-        await AsyncStorage.setItem("f1mates_user", JSON.stringify(data.user));
-        db.setSession(data.user, data.token);
+      if (!user) return;
+
+      const newEmail = data?.user?.email?.trim() || tmpEmail.trim();
+      const merged: User = {
+        ...user,
+        ...(data?.user ?? {}),
+        email: newEmail,
+      };
+      try {
+        await updateSession(merged, data?.token);
+      } catch {
+        Alert.alert("Erreur", "Session invalide après changement d'email");
+        return;
       }
       Alert.alert("Enregistré", "Email mis à jour");
       setModal(null);
@@ -474,75 +486,8 @@ const ProfileScreen = () => {
           />
         </Section>
 
-        {/* ─── Settings ─── */}
-        <Section title="Paramètres" icon="settings-outline">
-          <Pressable style={s.fieldRow}>
-            <Ionicons
-              name="notifications-outline"
-              size={20}
-              color={Color.colorWhitesmoke}
-            />
-            <View style={s.fieldInfo}>
-              <Text style={s.fieldLabel}>Notifications</Text>
-              <Text style={s.fieldValue}>Activées</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={Color.colorGray500}
-            />
-          </Pressable>
-          <Pressable style={s.fieldRow}>
-            <Ionicons
-              name="moon-outline"
-              size={20}
-              color={Color.colorWhitesmoke}
-            />
-            <View style={s.fieldInfo}>
-              <Text style={s.fieldLabel}>Thème</Text>
-              <Text style={s.fieldValue}>Sombre</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={Color.colorGray500}
-            />
-          </Pressable>
-          <Pressable style={s.fieldRow}>
-            <Ionicons
-              name="language-outline"
-              size={20}
-              color={Color.colorWhitesmoke}
-            />
-            <View style={s.fieldInfo}>
-              <Text style={s.fieldLabel}>Langue</Text>
-              <Text style={s.fieldValue}>Français</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={Color.colorGray500}
-            />
-          </Pressable>
-        </Section>
-
         {/* ─── About ─── */}
         <Section title="À propos" icon="information-circle-outline">
-          <Pressable style={s.fieldRow}>
-            <Ionicons
-              name="help-circle-outline"
-              size={20}
-              color={Color.colorWhitesmoke}
-            />
-            <View style={s.fieldInfo}>
-              <Text style={s.fieldLabel}>Aide & FAQ</Text>
-            </View>
-            <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={Color.colorGray500}
-            />
-          </Pressable>
           <Pressable style={s.fieldRow} onPress={() => setShowTerms(true)}>
             <Ionicons
               name="document-text-outline"
@@ -614,7 +559,10 @@ const ProfileScreen = () => {
       <EditModal
         visible={modal === "email"}
         title="Modifier l'email"
-        onClose={() => setModal(null)}
+        onClose={() => {
+          setShowEmailPwd(false);
+          setModal(null);
+        }}
       >
         <TextInput
           value={tmpEmail}
@@ -626,14 +574,29 @@ const ProfileScreen = () => {
           autoCapitalize="none"
           autoFocus
         />
-        <TextInput
-          value={tmpEmailPwd}
-          onChangeText={setTmpEmailPwd}
-          placeholder="Mot de passe actuel (confirmation)"
-          placeholderTextColor="rgba(255,255,255,0.3)"
-          style={s.modalInput}
-          secureTextEntry
-        />
+        <View style={s.modalPasswordRow}>
+          <TextInput
+            value={tmpEmailPwd}
+            onChangeText={setTmpEmailPwd}
+            placeholder="Mot de passe actuel (confirmation)"
+            placeholderTextColor="rgba(255,255,255,0.3)"
+            style={s.modalPasswordInput}
+            secureTextEntry={!showEmailPwd}
+          />
+          <Pressable
+            onPress={() => setShowEmailPwd((v) => !v)}
+            hitSlop={8}
+            accessibilityLabel={
+              showEmailPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"
+            }
+          >
+            <Ionicons
+              name={showEmailPwd ? "eye-off-outline" : "eye-outline"}
+              size={22}
+              color={Color.colorGray500}
+            />
+          </Pressable>
+        </View>
         <Pressable
           style={[s.modalBtn, saving && { opacity: 0.5 }]}
           onPress={handleChangeEmail}
@@ -651,33 +614,83 @@ const ProfileScreen = () => {
       <EditModal
         visible={modal === "password"}
         title="Modifier le mot de passe"
-        onClose={() => setModal(null)}
+        onClose={() => {
+          setShowCurPwd(false);
+          setShowNewPwd(false);
+          setShowConfirmPwd(false);
+          setModal(null);
+        }}
       >
-        <TextInput
-          value={curPwd}
-          onChangeText={setCurPwd}
-          placeholder="Mot de passe actuel"
-          placeholderTextColor="rgba(255,255,255,0.3)"
-          style={s.modalInput}
-          secureTextEntry
-          autoFocus
-        />
-        <TextInput
-          value={newPwd}
-          onChangeText={setNewPwd}
-          placeholder="Nouveau mot de passe (min. 6 car.)"
-          placeholderTextColor="rgba(255,255,255,0.3)"
-          style={s.modalInput}
-          secureTextEntry
-        />
-        <TextInput
-          value={confirmPwd}
-          onChangeText={setConfirmPwd}
-          placeholder="Confirmer le nouveau mot de passe"
-          placeholderTextColor="rgba(255,255,255,0.3)"
-          style={s.modalInput}
-          secureTextEntry
-        />
+        <View style={s.modalPasswordRow}>
+          <TextInput
+            value={curPwd}
+            onChangeText={setCurPwd}
+            placeholder="Mot de passe actuel"
+            placeholderTextColor="rgba(255,255,255,0.3)"
+            style={s.modalPasswordInput}
+            secureTextEntry={!showCurPwd}
+            autoFocus
+          />
+          <Pressable
+            onPress={() => setShowCurPwd((v) => !v)}
+            hitSlop={8}
+            accessibilityLabel={
+              showCurPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"
+            }
+          >
+            <Ionicons
+              name={showCurPwd ? "eye-off-outline" : "eye-outline"}
+              size={22}
+              color={Color.colorGray500}
+            />
+          </Pressable>
+        </View>
+        <View style={s.modalPasswordRow}>
+          <TextInput
+            value={newPwd}
+            onChangeText={setNewPwd}
+            placeholder="Nouveau mot de passe (min. 6 car.)"
+            placeholderTextColor="rgba(255,255,255,0.3)"
+            style={s.modalPasswordInput}
+            secureTextEntry={!showNewPwd}
+          />
+          <Pressable
+            onPress={() => setShowNewPwd((v) => !v)}
+            hitSlop={8}
+            accessibilityLabel={
+              showNewPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"
+            }
+          >
+            <Ionicons
+              name={showNewPwd ? "eye-off-outline" : "eye-outline"}
+              size={22}
+              color={Color.colorGray500}
+            />
+          </Pressable>
+        </View>
+        <View style={s.modalPasswordRow}>
+          <TextInput
+            value={confirmPwd}
+            onChangeText={setConfirmPwd}
+            placeholder="Confirmer le nouveau mot de passe"
+            placeholderTextColor="rgba(255,255,255,0.3)"
+            style={s.modalPasswordInput}
+            secureTextEntry={!showConfirmPwd}
+          />
+          <Pressable
+            onPress={() => setShowConfirmPwd((v) => !v)}
+            hitSlop={8}
+            accessibilityLabel={
+              showConfirmPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"
+            }
+          >
+            <Ionicons
+              name={showConfirmPwd ? "eye-off-outline" : "eye-outline"}
+              size={22}
+              color={Color.colorGray500}
+            />
+          </Pressable>
+        </View>
         {newPwd.length > 0 && newPwd.length < 6 && (
           <Text style={s.modalError}>Minimum 6 caractères</Text>
         )}
@@ -1023,6 +1036,26 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
     marginBottom: 12,
+  },
+  modalPasswordRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Color.colorGray300,
+    borderRadius: 10,
+    paddingLeft: 16,
+    paddingRight: 10,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    marginBottom: 12,
+  },
+  modalPasswordInput: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingRight: 8,
+    color: Color.colorWhite,
+    fontFamily: FontFamily.interRegular,
+    fontSize: FontSize.fs_14,
   },
   modalHint: {
     fontSize: FontSize.fs_12,
