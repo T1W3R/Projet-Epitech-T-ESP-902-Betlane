@@ -4,6 +4,38 @@ stages:
   - build
 
 # ============================================
+# PIPELINE BACKEND (Node / Express / tsx --test)
+# - install des dépendances
+# - exécution des tests unitaires
+# ============================================
+
+backend:install:
+  stage: install
+  image: node:20
+  cache:
+    key: backend-${CI_COMMIT_REF_SLUG}
+    paths:
+      - backend/node_modules/
+  script:
+    - cd backend
+    - npm install
+
+backend:test:
+  stage: test
+  image: node:20
+  cache:
+    key: backend-${CI_COMMIT_REF_SLUG}
+    paths:
+      - backend/node_modules/
+  needs: [backend:install]
+  script:
+    - cd backend && npm install && cd ..
+    # NODE_PATH expose les dépendances backend (bcrypt, pg, jsonwebtoken…) aux fichiers de test
+    # Découverte automatique de tous les fichiers *.test.ts dans tests/backend/
+    - find tests/backend -name "*.test.ts" | sort |
+        xargs env NODE_PATH=backend/node_modules ./backend/node_modules/.bin/tsx --test
+
+# ============================================
 # PIPELINE MOBILE (Expo / React Native)
 # - install des dépendances
 # - vérification TypeScript
@@ -22,6 +54,22 @@ mobile:install:
     # npm ci est très strict et casse facilement sur les runners partagés,
     # on utilise npm install pour la stabilité
     - npm install
+
+mobile:test:
+  stage: test
+  image: node:20
+  cache:
+    key: mobile-${CI_COMMIT_REF_SLUG}
+    paths:
+      - Mobile/node_modules/
+  needs: [mobile:install]
+  script:
+    - cd Mobile
+    - npm install
+    # Installation des outils de test sans modifier package.json
+    # jest@29 = version compatible jest-expo ; react-test-renderer doit correspondre à la version de React du projet
+    - npm install --no-save --legacy-peer-deps jest@29 jest-expo @testing-library/react-native react-test-renderer@19.1.0 @types/jest
+    - ./node_modules/.bin/jest --watchAll=false
 
 mobile:typecheck:
   stage: test
