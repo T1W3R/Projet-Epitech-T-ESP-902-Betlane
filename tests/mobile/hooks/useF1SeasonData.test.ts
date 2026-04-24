@@ -13,7 +13,10 @@ jest.mock("../../../Mobile/src/services/f1Api", () => ({
 jest.mock("../../../Mobile/src/data/mockData", () => ({
   allRaces: [],
   qualifyingDrivers: [],
-  getEmulatorTestRace: jest.fn(() => ({ id: "test-emulator", name: "Emulator Race" })),
+  getEmulatorTestRace: jest.fn(() => ({
+    id: "test-emulator",
+    name: "Emulator Race",
+  })),
   EMULATOR_TEST_RACE_ID: "test-emulator",
   currentRace: { id: "current", name: "Current Race" },
   mockTeams: [],
@@ -35,7 +38,7 @@ import {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const PAST   = "2020-01-01";
+const PAST = "2020-01-01";
 const FUTURE = "2099-12-31";
 
 function makeRace(overrides: Record<string, unknown> = {}) {
@@ -50,7 +53,7 @@ function makeRace(overrides: Record<string, unknown> = {}) {
     isSprintWeekend: false,
     schedule: {
       qualifying: { date: FUTURE, time: "14:00" },
-      race:       { date: FUTURE, time: "15:00" },
+      race: { date: FUTURE, time: "15:00" },
     },
     ...overrides,
   } as any;
@@ -60,7 +63,9 @@ function makeRace(overrides: Record<string, unknown> = {}) {
 
 describe("isGpFinished", () => {
   test("retourne true si la course est dans le passé lointain", () => {
-    const race = makeRace({ schedule: { race: { date: PAST, time: "15:00" } } });
+    const race = makeRace({
+      schedule: { race: { date: PAST, time: "15:00" } },
+    });
     expect(isGpFinished(race)).toBe(true);
   });
 
@@ -89,7 +94,9 @@ describe("isRaceLiveBySchedule", () => {
   });
 
   test("retourne false si la course est terminée (passé lointain)", () => {
-    const race = makeRace({ schedule: { race: { date: PAST, time: "15:00" } } });
+    const race = makeRace({
+      schedule: { race: { date: PAST, time: "15:00" } },
+    });
     expect(isRaceLiveBySchedule(race)).toBe(false);
   });
 
@@ -103,7 +110,9 @@ describe("isRaceLiveBySchedule", () => {
     const oneMinuteAgo = new Date(now.getTime() - 60 * 1000);
     const dateStr = oneMinuteAgo.toISOString().slice(0, 10);
     const timeStr = oneMinuteAgo.toTimeString().slice(0, 5);
-    const race = makeRace({ schedule: { race: { date: dateStr, time: timeStr } } });
+    const race = makeRace({
+      schedule: { race: { date: dateStr, time: timeStr } },
+    });
     expect(isRaceLiveBySchedule(race)).toBe(true);
   });
 });
@@ -120,7 +129,7 @@ describe("getNextStage", () => {
     const race = makeRace({
       schedule: {
         qualifying: { date: FUTURE, time: "14:00" },
-        race:       { date: FUTURE, time: "15:00" },
+        race: { date: FUTURE, time: "15:00" },
       },
     });
     expect(getNextStage(race)).toBe("qualifying");
@@ -130,7 +139,7 @@ describe("getNextStage", () => {
     const race = makeRace({
       schedule: {
         qualifying: { date: PAST, time: "14:00" },
-        race:       { date: PAST, time: "15:00" },
+        race: { date: PAST, time: "15:00" },
       },
     });
     expect(getNextStage(race)).toBeNull();
@@ -141,9 +150,9 @@ describe("getNextStage", () => {
       isSprintWeekend: true,
       schedule: {
         sprintQualifying: { date: FUTURE, time: "12:00" },
-        sprint:           { date: FUTURE, time: "15:00" },
-        qualifying:       { date: FUTURE, time: "17:00" },
-        race:             { date: FUTURE, time: "15:00" },
+        sprint: { date: FUTURE, time: "15:00" },
+        qualifying: { date: FUTURE, time: "17:00" },
+        race: { date: FUTURE, time: "15:00" },
       },
     });
     expect(getNextStage(race)).toBe("sprint_qualifying");
@@ -158,7 +167,15 @@ describe("getStagesForRace", () => {
   });
 
   test("weekend sprint → 4 étapes", () => {
-    const race = makeRace({ isSprintWeekend: true });
+    const race = makeRace({
+      isSprintWeekend: true,
+      schedule: {
+        sprintQualifying: { date: FUTURE, time: "12:00" },
+        sprint: { date: FUTURE, time: "13:30" },
+        qualifying: { date: FUTURE, time: "14:00" },
+        race: { date: FUTURE, time: "15:00" },
+      },
+    });
     const stages = getStagesForRace(race);
     expect(stages).toHaveLength(4);
     expect(stages).toContain("sprint");
@@ -198,7 +215,10 @@ describe("getStageSchedule", () => {
     const race = makeRace({
       schedule: { sprintQualifying: { date: FUTURE, time: "12:00" } },
     });
-    expect(getStageSchedule(race, "sprint_qualifying")).toEqual({ date: FUTURE, time: "12:00" });
+    expect(getStageSchedule(race, "sprint_qualifying")).toEqual({
+      date: FUTURE,
+      time: "12:00",
+    });
   });
 });
 
@@ -214,7 +234,7 @@ describe("canBetOnStage", () => {
     const race = makeRace({
       schedule: {
         qualifying: { date: PAST, time: "14:00" },
-        race:       { date: FUTURE, time: "15:00" },
+        race: { date: FUTURE, time: "15:00" },
       },
     });
     expect(canBetOnStage(race, "qualifying")).toBe(false);

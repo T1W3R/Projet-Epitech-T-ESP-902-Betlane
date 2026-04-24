@@ -6,7 +6,10 @@
  */
 
 jest.mock("../../../Mobile/src/services/dbClient", () => ({
-  db: { query: jest.fn() },
+  db: {
+    query: jest.fn(),
+    getUser: jest.fn(() => ({ id: "u1", email: "u1@test.local" })),
+  },
 }));
 
 jest.mock("expo-constants", () => ({ default: { expoConfig: {} } }));
@@ -59,14 +62,17 @@ describe("savePrediction", () => {
 
     expect(mockQuery).toHaveBeenCalledWith(
       "/api/user-predictions",
-      expect.objectContaining({ method: "POST" })
+      expect.objectContaining({ method: "POST" }),
     );
     expect(result.selections).toEqual(["VER"]);
     expect(result.type).toBe("winner");
   });
 
   test("transmet les odds dans le corps JSON", async () => {
-    mockQuery.mockResolvedValue({ data: { ...USER_PRED, odds: { VER: 1.5 } }, error: null });
+    mockQuery.mockResolvedValue({
+      data: { ...USER_PRED, odds: { VER: 1.5 } },
+      error: null,
+    });
 
     await savePrediction("t1", "r1", "race", "winner", ["VER"], { VER: 1.5 });
 
@@ -84,7 +90,10 @@ describe("savePrediction", () => {
   });
 
   test("normalise selections à [] si absent dans la réponse", async () => {
-    mockQuery.mockResolvedValue({ data: { ...USER_PRED, selections: undefined }, error: null });
+    mockQuery.mockResolvedValue({
+      data: { ...USER_PRED, selections: undefined },
+      error: null,
+    });
 
     const result = await savePrediction("t1", "r1", "race", "winner", ["VER"]);
     expect(result.selections).toEqual([]);
@@ -93,8 +102,9 @@ describe("savePrediction", () => {
   test("lance une erreur si db.query retourne une erreur", async () => {
     mockQuery.mockResolvedValue({ data: null, error: "Unauthorized" });
 
-    await expect(savePrediction("t1", "r1", "race", "winner", ["VER"]))
-      .rejects.toThrow("Unauthorized");
+    await expect(
+      savePrediction("t1", "r1", "race", "winner", ["VER"]),
+    ).rejects.toThrow("Unauthorized");
   });
 });
 
@@ -109,7 +119,7 @@ describe("getPrediction", () => {
     expect(result).not.toBeNull();
     expect(result!.selections).toEqual(["VER"]);
     expect(mockQuery).toHaveBeenCalledWith(
-      expect.stringContaining("user_predictions")
+      expect.stringContaining("user_predictions"),
     );
   });
 
@@ -130,7 +140,9 @@ describe("getPrediction", () => {
 
   test("propage les erreurs inattendues", async () => {
     mockQuery.mockResolvedValue({ data: null, error: "DB connection failed" });
-    await expect(getPrediction("t1", "r1", "race")).rejects.toThrow("DB connection failed");
+    await expect(getPrediction("t1", "r1", "race")).rejects.toThrow(
+      "DB connection failed",
+    );
   });
 
   test("inclut team_id, race_id et stage dans l'URL", async () => {
@@ -148,25 +160,35 @@ describe("saveTeamPrediction", () => {
   test("appelle db.query en POST et retourne la prédiction équipe", async () => {
     mockQuery.mockResolvedValue({ data: TEAM_PRED, error: null });
 
-    const result = await saveTeamPrediction("t1", "r1", "race", "podium", ["VER", "NOR", "LEC"]);
+    const result = await saveTeamPrediction("t1", "r1", "race", "podium", [
+      "VER",
+      "NOR",
+      "LEC",
+    ]);
 
     expect(mockQuery).toHaveBeenCalledWith(
       "/api/team-predictions",
-      expect.objectContaining({ method: "POST" })
+      expect.objectContaining({ method: "POST" }),
     );
     expect(result.selections).toEqual(["VER", "NOR", "LEC"]);
   });
 
   test("normalise selections à [] si absent dans la réponse", async () => {
-    mockQuery.mockResolvedValue({ data: { ...TEAM_PRED, selections: null }, error: null });
-    const result = await saveTeamPrediction("t1", "r1", "race", "winner", ["VER"]);
+    mockQuery.mockResolvedValue({
+      data: { ...TEAM_PRED, selections: null },
+      error: null,
+    });
+    const result = await saveTeamPrediction("t1", "r1", "race", "winner", [
+      "VER",
+    ]);
     expect(result.selections).toEqual([]);
   });
 
   test("lance une erreur si db.query échoue", async () => {
     mockQuery.mockResolvedValue({ data: null, error: "Forbidden" });
-    await expect(saveTeamPrediction("t1", "r1", "race", "winner", ["VER"]))
-      .rejects.toThrow("Forbidden");
+    await expect(
+      saveTeamPrediction("t1", "r1", "race", "winner", ["VER"]),
+    ).rejects.toThrow("Forbidden");
   });
 });
 
@@ -194,6 +216,8 @@ describe("getTeamPrediction", () => {
 
   test("propage les erreurs inattendues", async () => {
     mockQuery.mockResolvedValue({ data: null, error: "Server Error" });
-    await expect(getTeamPrediction("t1", "r1", "race")).rejects.toThrow("Server Error");
+    await expect(getTeamPrediction("t1", "r1", "race")).rejects.toThrow(
+      "Server Error",
+    );
   });
 });
