@@ -192,23 +192,27 @@ async function publishPodiumMessages(
 
     const ownerId = teamOwnerRes.rows[0].owner_id;
 
-    // Idempotence : évite de republier le même podium si /settle est rappelé pour la même course/étape
-    const existing = await pool.query(
-      `SELECT id FROM public.team_messages
-       WHERE team_id = $1
-         AND content LIKE $2
-       LIMIT 1`,
-      [
-        teamId,
-        `%"type":"podium"%"raceId":"${raceId}"%"stage":"${stage}"%"resultUpdatedAt":"${resultUpdatedAt}"%`,
-      ]
-    );
-    if (existing.rows.length > 0) continue;
+    // Idempotence : même course / étape / version des résultats, sans utiliser SQL LIKE
+    // (dans LIKE, _ et % sont des métacaractères, ce qui faisait rater l’existant
+    // quand l’id de course contient un underscore et déclenchait N inserts similaires
+    // au nombre de règlements / membres vus côté front).
+    const markerType = '"type":"podium"';
+    const markerRace = `"raceId":${JSON.stringify(raceId)}`;
+    const markerStage = `"stage":${JSON.stringify(stage)}`;
+    const markerUpdated = `"resultUpdatedAt":${JSON.stringify(resultUpdatedAt)}`;
 
     await pool.query(
       `INSERT INTO public.team_messages (team_id, user_id, content, created_at)
-       VALUES ($1, $2, $3, now())`,
-      [teamId, ownerId, content]
+       SELECT $1, $2, $3, now()
+       WHERE NOT EXISTS (
+         SELECT 1 FROM public.team_messages tm
+         WHERE tm.team_id = $1
+           AND position($4 in tm.content) > 0
+           AND position($5 in tm.content) > 0
+           AND position($6 in tm.content) > 0
+           AND position($7 in tm.content) > 0
+       )`,
+      [teamId, ownerId, content, markerType, markerRace, markerStage, markerUpdated]
     );
   }
 }

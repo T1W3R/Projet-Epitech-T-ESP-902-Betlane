@@ -232,6 +232,7 @@ const mapTeamMessageToChat = (r: {
   senderId: r.user_id,
   senderName: "",
   content: r.content,
+  createdAt: r.created_at,
   timestamp: new Date(r.created_at).toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
@@ -297,6 +298,71 @@ const TeamChat: React.FC<TeamChatProps> = ({
     raceName?: string;
   } | null>(null);
 
+  /**
+   * Un seul message podium par (course, étape, équipe) : en base on peut encore avoir
+   * plusieurs lignes (resultUpdatedAt différent à chaque règlement, ancien bug LIKE, etc.).
+   * On garde le plus récent (createdAt), sinon le dernier dans la liste.
+   */
+  const displayMessages = React.useMemo(() => {
+    const byId = new Set<string>();
+    const unique = messages.filter((m) => {
+      if (byId.has(m.id)) return false;
+      byId.add(m.id);
+      return true;
+    });
+
+    const podiumKey = (raw: string): string | null => {
+      if (!isPodiumContent(raw)) return null;
+      try {
+        const p = JSON.parse(raw) as {
+          raceId?: string;
+          stage?: string;
+          teamId?: string;
+        };
+        return [p.raceId ?? "", p.stage ?? "race", p.teamId ?? teamId].join(
+          "\0",
+        );
+      } catch {
+        return null;
+      }
+    };
+
+    const scoreTime = (m: ChatMessage) => {
+      if (m.createdAt) {
+        const t = Date.parse(m.createdAt);
+        if (!Number.isNaN(t)) return t;
+      }
+      return 0;
+    };
+
+    const bestPodium = new Map<string, ChatMessage>();
+    const bestPodiumIndex = new Map<string, number>();
+    for (let i = 0; i < unique.length; i++) {
+      const m = unique[i];
+      const key = podiumKey(m.content);
+      if (key == null) continue;
+      const cur = bestPodium.get(key);
+      if (!cur) {
+        bestPodium.set(key, m);
+        bestPodiumIndex.set(key, i);
+        continue;
+      }
+      const a = scoreTime(m);
+      const b = scoreTime(cur);
+      const prevI = bestPodiumIndex.get(key) ?? -1;
+      if (a > b || (a === b && i > prevI)) {
+        bestPodium.set(key, m);
+        bestPodiumIndex.set(key, i);
+      }
+    }
+
+    return unique.filter((m) => {
+      const key = podiumKey(m.content);
+      if (key == null) return true;
+      return bestPodium.get(key)?.id === m.id;
+    });
+  }, [messages, teamId]);
+
   const senderIdsKey = React.useMemo(
     () =>
       [...new Set(messages.map((m) => m.senderId))]
@@ -322,7 +388,6 @@ const TeamChat: React.FC<TeamChatProps> = ({
       const mapped = mapTeamMessageToChat(r);
       setMessages((prev) => {
         if (prev.some((m) => m.id === mapped.id)) return prev;
-        if (r.user_id === selfId) return prev;
         return [...prev, mapped];
       });
     });
@@ -333,12 +398,12 @@ const TeamChat: React.FC<TeamChatProps> = ({
   }, [teamId, selfId]);
 
   React.useEffect(() => {
-    if (messages.length > 0) {
+    if (displayMessages.length > 0) {
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
       }, 100);
     }
-  }, [messages.length]);
+  }, [displayMessages.length]);
 
   React.useEffect(() => {
     const showSub = Keyboard.addListener("keyboardDidShow", () => {
@@ -389,6 +454,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           senderId: row.user_id,
           senderName: "",
           content: row.content,
+          createdAt: row.created_at,
           timestamp: new Date(row.created_at).toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
@@ -507,6 +573,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           senderId: row.user_id,
           senderName: "",
           content,
+          createdAt: row.created_at,
           timestamp: getCurrentTime(),
           type: "audio",
           teamId: row.team_id,
@@ -686,6 +753,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
           senderId: row.user_id,
           senderName: "",
           content,
+          createdAt: row.created_at,
           timestamp: getCurrentTime(),
           type: "image",
           teamId: row.team_id,
@@ -838,7 +906,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
       }
     }
     const isCurrentUser = message.senderId === selfId;
-    const previousMessage = index > 0 ? messages[index - 1] : null;
+    const previousMessage = index > 0 ? displayMessages[index - 1] : null;
     const showAvatar =
       !previousMessage || previousMessage.senderId !== message.senderId;
     const isAudio = message.type === "audio";
@@ -1001,7 +1069,7 @@ const TeamChat: React.FC<TeamChatProps> = ({
         }
         keyboardShouldPersistTaps="handled"
       >
-        {messages.map((message, index) => renderMessage(message, index))}
+        {displayMessages.map((message, index) => renderMessage(message, index))}
       </ScrollView>
       <RaceBreakdownModal
         visible={!!podiumBreakdown}
