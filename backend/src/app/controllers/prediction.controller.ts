@@ -76,10 +76,8 @@ async function computeLegacyUserPredictionPoints(
         if (selN[i] && top10N[i] && selN[i] === top10N[i]) points += posPoints[i];
       }
     }
-    if (points > 0) {
-      const key = `${p.team_id}\t${p.user_id}`;
-      pointsByMember.set(key, (pointsByMember.get(key) ?? 0) + points);
-    }
+    const key = `${p.team_id}\t${p.user_id}`;
+    pointsByMember.set(key, (pointsByMember.get(key) ?? 0) + points);
   }
 
   for (const [key, pts] of pointsByMember) {
@@ -321,6 +319,21 @@ export async function settleRace(req: Request, res: Response) {
     // calcul du podium, pour que les utilisateurs qui ne parient que sur
     // winner / podium / top10 apparaissent aussi au classement.
     const legacyPoints = await computeLegacyUserPredictionPoints(raceId, stage);
+
+    // Mise à jour des points team_members pour les prédictions legacy qui ont scoré.
+    // settle_team_predictions (SQL) compare sans normalisation donc rate les IDs longs
+    // (ex: "max_verstappen" vs "ver"). On corrige ici avec les points déjà calculés.
+    for (const [teamId, usersPoints] of legacyPoints) {
+      for (const { userId, points } of usersPoints) {
+        if (points > 0) {
+          await pool.query(
+            `UPDATE public.team_members SET points = points + $1 WHERE team_id = $2 AND user_id = $3`,
+            [points, teamId, userId]
+          );
+        }
+      }
+    }
+
     const combined = mergePointsByTeam(out.points_by_team, legacyPoints);
 
     await publishPodiumMessages(combined, raceId, stage);
