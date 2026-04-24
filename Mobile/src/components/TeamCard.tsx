@@ -161,7 +161,6 @@ const styles = StyleSheet.create({
   arrow: {
     height: Height.height_24,
     width: Width.width_24,
-    color: Color.colorWhite,
   },
   unreadBadge: {
     position: "absolute",
