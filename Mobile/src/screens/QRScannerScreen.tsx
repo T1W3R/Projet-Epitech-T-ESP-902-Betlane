@@ -21,16 +21,20 @@ const QRScannerScreen = () => {
   const navigation = useNavigation<QRScannerScreenNavigationProp>();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = React.useState(false);
+  /** Verrou synchrone : la caméra envoie plusieurs callbacks avant le 1er re-render ; `scanned` seul ne suffit pas. */
+  const joinInFlightRef = React.useRef(false);
   const { user } = useAuth();
 
   const handleBarCodeScanned = React.useCallback(
     async ({ data }: { type: string; data: string }) => {
-      if (scanned) return;
+      if (joinInFlightRef.current) return;
       if (!data.startsWith(JOIN_URL_PREFIX)) return;
 
+      joinInFlightRef.current = true;
       setScanned(true);
       const teamId = data.replace(JOIN_URL_PREFIX, "").trim();
       if (!teamId) {
+        joinInFlightRef.current = false;
         setScanned(false);
         return;
       }
@@ -40,6 +44,7 @@ const QRScannerScreen = () => {
           "Erreur",
           "Vous devez être connecté pour rejoindre un groupe.",
         );
+        joinInFlightRef.current = false;
         setScanned(false);
         return;
       }
@@ -59,10 +64,11 @@ const QRScannerScreen = () => {
           "Erreur",
           (e as Error)?.message || "Impossible de rejoindre le groupe.",
         );
+        joinInFlightRef.current = false;
         setScanned(false);
       }
     },
-    [scanned, user?.id, navigation],
+    [user?.id, navigation],
   );
 
   if (!permission) {
