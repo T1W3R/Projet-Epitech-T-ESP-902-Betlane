@@ -8,11 +8,7 @@ export interface Team {
 }
 
 /** Étapes du weekend F1 sur lesquelles on peut parier */
-export type RaceStage =
-  | "sprint_qualifying"
-  | "sprint"
-  | "qualifying"
-  | "race";
+export type RaceStage = "sprint_qualifying" | "sprint" | "qualifying" | "race";
 
 export interface RaceStageSchedule {
   date: string;
@@ -80,6 +76,7 @@ export interface ChatMessage {
   timestamp: string;
   type: "text" | "audio" | "image";
   teamId: string;
+  createdAt?: string;
 }
 
 /** Écuries F1 - complétées par l'API (useF1SeasonData). Fallback minimal hors ligne. */
@@ -351,8 +348,8 @@ export const getTeamMembersByTeam = (
         period === "today"
           ? member.todayPoints
           : period === "week"
-          ? member.weekPoints
-          : member.monthPoints,
+            ? member.weekPoints
+            : member.monthPoints,
     }))
     .sort((a, b) => (b as any).points - (a as any).points)
     .map((member, index) => ({
