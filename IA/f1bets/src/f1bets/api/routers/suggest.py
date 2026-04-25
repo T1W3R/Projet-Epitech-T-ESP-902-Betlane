@@ -116,7 +116,7 @@ def suggest_basic(
 
     if request.app.state.model_podium is None or request.app.state.model_top10 is None:
         raise HTTPException(
-            status_code=404, detail="Modèles ML non disponibles")
+            status_code=503, detail="Modèles ML non disponibles")
 
     try:
         clf_p, clf_t = _suggest_ml_classifiers(request, force_lgbm=force_lgbm)
@@ -153,7 +153,7 @@ def suggest_hybrid(
 
     if request.app.state.model_podium is None or request.app.state.model_top10 is None:
         raise HTTPException(
-            status_code=404, detail="Modèles ML non disponibles")
+            status_code=503, detail="Modèles ML non disponibles")
 
     try:
         clf_p, clf_t = _suggest_ml_classifiers(request, force_lgbm=force_lgbm)
@@ -190,7 +190,7 @@ def suggest_advanced(
 
     if request.app.state.model_podium is None or request.app.state.model_top10 is None:
         raise HTTPException(
-            status_code=404, detail="Modèles ML non disponibles")
+            status_code=503, detail="Modèles ML non disponibles")
     try:
         clf_p, clf_t = _suggest_ml_classifiers(request, force_lgbm=force_lgbm)
     except FileNotFoundError as e:
