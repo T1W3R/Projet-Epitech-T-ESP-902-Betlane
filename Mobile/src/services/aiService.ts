@@ -64,7 +64,13 @@ export async function fetchAISuggestions(
     clearTimeout(timer);
 
     if (!res.ok) {
-      console.warn(`[aiService] /suggest/advanced returned ${res.status}`);
+      if (res.status === 503) {
+        console.warn(
+          "[aiService] /suggest/advanced indisponible (modèles non chargés côté IA)",
+        );
+      } else {
+        console.warn(`[aiService] /suggest/advanced returned ${res.status}`);
+      }
       return null;
     }
 
