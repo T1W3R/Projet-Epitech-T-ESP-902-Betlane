@@ -3,6 +3,11 @@ stages:
   - test
   - build
 
+# Miroir des images officielles Docker (évite Docker Hub / auth.docker.io si le DNS du runner est capricieux).
+# Équivalent de node:20 — voir https://gallery.ecr.aws/docker/library/node
+default:
+  image: public.ecr.aws/docker/library/node:20
+
 # ============================================
 # PIPELINE BACKEND (Node / Express / tsx --test)
 # - install des dépendances
@@ -11,7 +16,6 @@ stages:
 
 backend:install:
   stage: install
-  image: node:20
   cache:
     key: backend-${CI_COMMIT_REF_SLUG}
     paths:
@@ -22,18 +26,17 @@ backend:install:
 
 backend:test:
   stage: test
-  image: node:20
   cache:
     key: backend-${CI_COMMIT_REF_SLUG}
     paths:
       - backend/node_modules/
-  needs: [backend:install]
+  needs: [ backend:install ]
   script:
     - cd backend && npm install && cd ..
     # NODE_PATH expose les dépendances backend (bcrypt, pg, jsonwebtoken…) aux fichiers de test
     # Découverte automatique de tous les fichiers *.test.ts dans tests/backend/
-    - find tests/backend -name "*.test.ts" | sort |
-        xargs env NODE_PATH=backend/node_modules ./backend/node_modules/.bin/tsx --test
+    - find tests/backend -name "*.test.ts" | sort | xargs env
+      NODE_PATH=backend/node_modules ./backend/node_modules/.bin/tsx --test
 
 # ============================================
 # PIPELINE MOBILE (Expo / React Native)
@@ -44,7 +47,6 @@ backend:test:
 
 mobile:install:
   stage: install
-  image: node:20
   cache:
     key: mobile-${CI_COMMIT_REF_SLUG}
     paths:
@@ -57,23 +59,22 @@ mobile:install:
 
 mobile:test:
   stage: test
-  image: node:20
   cache:
     key: mobile-${CI_COMMIT_REF_SLUG}
     paths:
       - Mobile/node_modules/
-  needs: [mobile:install]
+  needs: [ mobile:install ]
   script:
     - cd Mobile
     - npm install
     # Installation des outils de test sans modifier package.json
     # jest@29 = version compatible jest-expo ; react-test-renderer doit correspondre à la version de React du projet
-    - npm install --no-save --legacy-peer-deps jest@29 jest-expo @testing-library/react-native react-test-renderer@19.1.0 @types/jest
+    - npm install --no-save --legacy-peer-deps jest@29 jest-expo
+      @testing-library/react-native react-test-renderer@19.1.0 @types/jest
     - ./node_modules/.bin/jest --watchAll=false
 
 mobile:typecheck:
   stage: test
-  image: node:20
   cache:
     key: mobile-${CI_COMMIT_REF_SLUG}
     paths:
@@ -85,7 +86,6 @@ mobile:typecheck:
 
 mobile:export:
   stage: build
-  image: node:20
   cache:
     key: mobile-${CI_COMMIT_REF_SLUG}
     paths:
