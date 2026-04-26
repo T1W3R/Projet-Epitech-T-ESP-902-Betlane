@@ -11,6 +11,7 @@ import raceRoutes from "./app/routes/race.routes";
 import rpcRoutes from "./app/routes/rpc.routes";
 import uploadRoutes from "./app/routes/upload.routes";
 import resultsRoutes from "./app/routes/results.routes";
+import playerStatsRoutes from "./app/routes/player-stats.routes";
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.use("/race-results", raceRoutes);
 app.use("/rpc", rpcRoutes);
 app.use("/upload", uploadRoutes);
 app.use("/results", resultsRoutes);
+app.use("/stats", playerStatsRoutes);
 
 // ── Start ────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 3001;
