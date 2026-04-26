@@ -27,7 +27,7 @@ class F1NarrativeGenerator:
                 logger.error(f"Failed to load model: {e}")
                 raise
 
-    def generate_narrative(self, context: str, max_length: int = 200) -> str:
+    def generate_narrative(self, context: str, max_length: int = 512) -> str:
         if self.model is None:
             self.load_model()
 
@@ -62,6 +62,11 @@ Analyse:"""
         context += f"Top predictions: {predictions.get('top3', [])}."
 
         return self.generate_narrative(context)
+
+    def generate_race_brief(self, predictions: dict) -> str:
+        from f1bets.nlp.inference_simple import F1NarrativeGenerator as SimpleNarrative
+
+        return SimpleNarrative().generate_race_brief(predictions)
 
 
 def run() -> None:

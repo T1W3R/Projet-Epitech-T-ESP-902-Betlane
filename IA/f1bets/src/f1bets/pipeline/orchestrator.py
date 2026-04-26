@@ -1,3 +1,12 @@
+"""
+Orchestration ETL : ``fetch`` → ``clean`` → ``enrich`` → ``features``.
+
+- ``fetch`` : Kaggle par défaut (voir ``f1bets.data.fetch``).
+- ``ingest`` (``f1bets.data.ingest``) n’est **pas** invoqué ici : ``enrich``
+  reconstruit le merge depuis les tables ``clean_*`` si ``merged_events`` manque.
+- Données raw → interim → ``data/processed/train.parquet`` via clean/enrich/features.
+"""
+
 import logging
 from typing import Optional
 from f1bets.data.fetch import run as fetch_run

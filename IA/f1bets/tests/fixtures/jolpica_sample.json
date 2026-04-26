@@ -1,0 +1,90 @@
+{
+  "schedule": {
+    "MRData": {
+      "RaceTable": {
+        "season": "2099",
+        "Races": [
+          {
+            "season": "2099",
+            "round": "1",
+            "raceName": "Test Grand Prix",
+            "date": "2099-06-10",
+            "time": "14:00:00Z",
+            "Circuit": {
+              "circuitId": "test_circuit",
+              "circuitName": "Test Autodrome",
+              "Location": { "country": "Testland" }
+            },
+            "Qualifying": { "date": "2099-06-09", "time": "15:00:00Z" }
+          }
+        ]
+      }
+    }
+  },
+  "results_r1": {
+    "MRData": {
+      "RaceTable": {
+        "season": "2099",
+        "round": "1",
+        "Races": [
+          {
+            "season": "2099",
+            "round": "1",
+            "Results": [
+              {
+                "position": "1",
+                "points": "25",
+                "grid": "2",
+                "status": "Finished",
+                "Driver": { "driverId": "driver_a" },
+                "Constructor": { "constructorId": "team_x" },
+                "FastestLap": { "rank": "2" }
+              },
+              {
+                "position": "2",
+                "points": "18",
+                "grid": "1",
+                "status": "Finished",
+                "Driver": { "driverId": "driver_b" },
+                "Constructor": { "constructorId": "team_y" },
+                "FastestLap": { "rank": "1" }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "qualifying_r1": {
+    "MRData": {
+      "RaceTable": {
+        "season": "2099",
+        "round": "1",
+        "Races": [
+          {
+            "season": "2099",
+            "round": "1",
+            "QualifyingResults": [
+              {
+                "position": "1",
+                "Q1": "1:30.000",
+                "Q2": "1:29.500",
+                "Q3": "1:29.100",
+                "Driver": { "driverId": "driver_b" },
+                "Constructor": { "constructorId": "team_y" }
+              },
+              {
+                "position": "2",
+                "Q1": "1:30.100",
+                "Q2": "1:29.600",
+                "Q3": "1:29.200",
+                "Driver": { "driverId": "driver_a" },
+                "Constructor": { "constructorId": "team_x" }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

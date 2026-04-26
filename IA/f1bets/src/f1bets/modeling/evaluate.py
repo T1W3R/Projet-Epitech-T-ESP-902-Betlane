@@ -1,9 +1,34 @@
 from pathlib import Path
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score, average_precision_score, brier_score_loss, log_loss
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 import matplotlib.pyplot as plt
+
+
+def baseline_start_top10_proba(start_position: np.ndarray) -> np.ndarray:
+    """Baseline déterministe : top 10 sur la grille / quali (1–10 → proba 1)."""
+    s = np.asarray(start_position, dtype=float)
+    s = np.where(np.isfinite(s), s, 99.0)
+    return (s <= 10).astype(float)
+
+
+def baseline_start_podium_proba(start_position: np.ndarray) -> np.ndarray:
+    s = np.asarray(start_position, dtype=float)
+    s = np.where(np.isfinite(s), s, 99.0)
+    return (s <= 3).astype(float)
+
+
+def accuracy_at_threshold(y_true: np.ndarray, y_proba: np.ndarray, thr: float = 0.5) -> float:
+    """Précision binaire : 1 si (p >= thr) == y."""
+    y = np.asarray(y_true).astype(int)
+    p = np.asarray(y_proba, dtype=float)
+    if len(y) == 0:
+        return float("nan")
+    pred = (p >= thr).astype(int)
+    return float(np.mean(pred == y))
 
 
 def compute_metrics(y_true: np.ndarray, y_proba: np.ndarray) -> dict:
@@ -98,3 +123,37 @@ def compute_shap_importances(model, X: pd.DataFrame, out_dir: Path, max_samples:
         shap_importance.to_csv(out_dir / "shap_importance.csv", index=False)
     except ImportError:
         pass
+
+
+def _unwrap_tree_estimator(model: Any) -> Any:
+    """Extrait l'arbre de base (LGBM/XGB) depuis CalibratedClassifierCV."""
+    if hasattr(model, "calibrated_classifiers_") and model.calibrated_classifiers_:
+        return model.calibrated_classifiers_[0].estimator
+    return model
+
+
+def compute_shap_local(
+    model: Any,
+    X_single: pd.DataFrame,
+    top_k: int = 3,
+) -> dict[str, float]:
+    """
+    Contributions SHAP locales pour une ligne (top-k features par |valeur|).
+    Nécessite le extra `shap_analysis` (shap).
+    """
+    try:
+        import shap  # noqa: F401
+
+        est = _unwrap_tree_estimator(model)
+        explainer = shap.TreeExplainer(est)
+        sv = explainer.shap_values(X_single)
+        if isinstance(sv, list):
+            sv = np.asarray(sv[1])
+        vals = np.asarray(sv).ravel()
+        cols = list(X_single.columns)
+        if len(vals) != len(cols):
+            return {}
+        pairs = sorted(zip(cols, vals), key=lambda z: abs(z[1]), reverse=True)[:top_k]
+        return {str(c): float(v) for c, v in pairs}
+    except Exception:
+        return {}

@@ -1,0 +1,2 @@
+{"sessionId": "8380e1", "hypothesisId": "H2", "message": "load_app_resources_entry", "data": {"mp_main_present": true, "has_stacked_before_alias": false}, "timestamp": 1774883877096}
+{"sessionId": "8380e1", "hypothesisId": "H2", "message": "after_stacked_proba_alias", "data": {"has_stacked_after_alias": true}, "timestamp": 1774883877324}

@@ -1,13 +1,14 @@
 import numpy as np
 import pandas as pd
 from surprise import SVD, Dataset, Reader
-from typing import List, Tuple
 import logging
 
 logger = logging.getLogger(__name__)
 
 
-def build_user_item_matrix(user_bets: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame]:
+def build_user_item_matrix(
+    user_bets: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
     Construit matrice utilisateur-item depuis historique des paris
 
@@ -77,12 +78,16 @@ def predict_driver_score(model: SVD, user_id: str, driver_id: str) -> float:
     try:
         pred = model.predict(user_id, driver_id)
         return pred.est
-    except:
+    except Exception:
         return 0.0
 
 
-def get_top_recommendations(model: SVD, user_id: str, available_drivers: List[str],
-                            top_n: int = 10) -> pd.DataFrame:
+def get_top_recommendations(
+    model: SVD,
+    user_id: str,
+    available_drivers: list[str],
+    top_n: int = 10,
+) -> pd.DataFrame:
     """
     Recommande top N pilotes pour un utilisateur
 

@@ -1,344 +1,66 @@
 # betlane
 
-Application mobile React Native pour suivre les courses de Formule 1 en temps réel, consulter les statistiques des équipes et des pilotes, et accéder aux classements.
+Application mobile **React Native (Expo)** pour suivre la Formule 1 : direct, classements, équipes, stats.
 
-## 📋 Table des matières
+## Prérequis
 
-- [Présentation](#présentation)
-- [Prérequis](#prérequis)
-- [Installation](#installation)
-- [Démarrage](#démarrage)
-- [Structure du projet](#structure-du-projet)
-- [Fonctionnalités](#fonctionnalités)
-- [Technologies utilisées](#technologies-utilisées)
-- [Scripts disponibles](#scripts-disponibles)
-- [Architecture](#architecture)
-- [Configuration](#configuration)
-- [Développement](#développement)
+- **Node.js** 18+ (recommandé : 20+)
+- **npm** ou **yarn**
+- iOS : Xcode, simulateur (macOS)
+- Android : Android Studio + SDK, ou appareil en mode développeur
+- Optionnel : **Expo Go** sur téléphone pour scanner le QR code
 
-## 🏎️ Présentation
-
-betlane est une application mobile développée avec React Native et Expo qui permet aux fans de Formule 1 de :
-
-- Suivre les courses en temps réel avec des informations de statut (green flag, yellow flag, red flag, etc.)
-- Consulter les classements live pendant les courses
-- Explorer les équipes et leurs statistiques détaillées
-- Accéder aux statistiques des pilotes et des équipes
-- Naviguer entre différentes courses et sessions
-
-## 📱 Prérequis
-
-### Système
-
-- **Node.js** : version minimale 18.0.0 (recommandé : version 20+)
-- **npm** ou **yarn** pour la gestion des dépendances
-
-### Pour le développement iOS (macOS uniquement)
-
-- Xcode (dernière version)
-- CocoaPods
-- Simulateur iOS
-
-### Pour le développement Android
-
-- Android Studio
-- Android SDK
-- Émulateur Android ou appareil physique avec le mode développeur activé
-
-### Outils recommandés
-
-- Visual Studio Code avec extensions React Native/Expo
-- Expo Go (application mobile pour tester sur appareil physique)
-
-## 🚀 Installation
-
-1. **Cloner le repository**
+## Installation
 
 ```bash
-git clone <repository-url>
 cd Mobile
-```
-
-2. **Installer les dépendances**
-
-```bash
 npm install
-```
-
-3. **Installer les dépendances natives (si nécessaire)**
-
-```bash
 npx expo install
 ```
 
-## ▶️ Démarrage
+## Démarrage
 
-### Mode développement
+| Commande                       | Action                                                                            |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| `npm start` / `npx expo start` | Serveur de dev Expo                                                               |
+| `npm run ios`                  | Simulateur iOS                                                                    |
+| `npm run android`              | Émulateur / appareil Android                                                      |
+| `npm run web`                  | Navigateur                                                                        |
+| `npm run emulator`             | Émulateur de course live — panneau [http://localhost:3999](http://localhost:3999) |
 
-Démarrer le serveur de développement Expo :
+Fichier **`.env`** à la racine de `Mobile/` pour le direct simulé : `EXPO_PUBLIC_RACE_EMULATOR_URL` (`http://localhost:3999` en local, ou `http://<IP-LAN-de-ton-PC>:3999` sur appareil physique). Une course « Test Direct (Émulateur) » apparaît en tête du calendrier.
 
-```bash
-npm start
-```
+## Structure (aperçu)
 
-ou
-
-```bash
-npx expo start
-```
-
-### Lancer sur iOS (macOS uniquement)
-
-```bash
-npm run ios
-```
-
-ou depuis l'interface Expo CLI, appuyer sur `i`
-
-### Lancer sur Android
-
-```bash
-npm run android
-```
-
-ou depuis l'interface Expo CLI, appuyer sur `a`
-
-### Lancer sur le web
-
-```bash
-npm run web
-```
-
-ou depuis l'interface Expo CLI, appuyer sur `w`
-
-### Tester sur appareil physique
-
-1. Installer l'application **Expo Go** depuis l'App Store (iOS) ou Google Play (Android)
-2. Scanner le QR code affiché dans le terminal ou l'interface Expo
-3. L'application se chargera automatiquement sur votre appareil
-
-## 📁 Structure du projet
-
-```
+```text
 Mobile/
-├── assets/                  # Ressources statiques (images, fonts, SVG)
-│   ├── fonts/              # Polices Inter
-│   ├── logo/               # Logos des équipes F1
-│   └── ...
-├── components/             # Composants partagés à la racine
-├── scripts/                # Scripts utilitaires
-│   └── validate-svgs.js   # Validation des fichiers SVG
 ├── src/
-│   ├── components/         # Composants UI réutilisables
-│   │   ├── BottomNavigation.tsx
-│   │   ├── Header.tsx
-│   │   ├── LiveLeaderboard.tsx
-│   │   ├── RaceDropdown.tsx
-│   │   ├── RaceInfoCard.tsx
-│   │   ├── RaceStatusCard.tsx
-│   │   ├── TeamCard.tsx
-│   │   └── ...
-│   ├── screens/           # Écrans de l'application
-│   │   ├── LoadingScreen.tsx
-│   │   ├── RaceScreen.tsx
-│   │   ├── TeamsScreen.tsx
-│   │   ├── TeamDetailScreen.tsx
-│   │   ├── LeaderboardScreen.tsx
-│   │   ├── StatsScreen.tsx
-│   │   └── ProfileScreen.tsx
-│   ├── services/          # Services de données
-│   │   └── f1DataService.ts
-│   ├── hooks/            # Hooks React personnalisés
-│   │   └── useLiveRaceData.ts
-│   ├── types/            # Définitions TypeScript
-│   │   └── index.ts
-│   ├── data/             # Données mock
-│   │   └── mockData.ts
-│   └── App.tsx           # Composant principal
-├── app.json              # Configuration Expo
-├── babel.config.js       # Configuration Babel
-├── metro.config.js       # Configuration Metro bundler
-├── tsconfig.json         # Configuration TypeScript
-├── package.json          # Dépendances et scripts
-├── index.js              # Point d'entrée
-├── GlobalStyles.ts       # Styles globaux
-└── svg.d.ts              # Types TypeScript pour SVG
+│   ├── screens/
+│   ├── components/
+│   ├── services/       # ex. f1DataService
+│   ├── hooks/          # ex. useLiveRaceData
+│   ├── data/           # mocks
+│   └── types/          # TabParamList, RootStackParamList, …
+├── assets/
+├── app.json, metro.config.js, babel.config.js, tsconfig.json
+└── package.json
 ```
 
-## ✨ Fonctionnalités
+## Architecture
 
-### Écran Course (Race)
+- **Navigation** : onglets (course, équipes, stats, profil) ; pile (stack) pour les écrans de détail.
+- **Données** : `src/services/f1DataService.ts`, hook `useLiveRaceData` pour le live, `src/data/mockData.ts` pour les jeux de test.
+- **Styles** : `GlobalStyles.ts` + `StyleSheet` par composant.
+- **Outils** : Metro (`metro.config.js`, SVG via `react-native-svg-transformer`), Babel (Expo, Reanimated), polices Inter via Expo Font. Avant le démarrage, `prestart` valide les SVG.
 
-- Affichage des informations de la course en cours
-- Statut en temps réel (drapeaux verts, jaunes, rouges, SC, VSC, drapeau à damier)
-- Classement live mis à jour automatiquement
-- Sélection de différentes courses via un dropdown
-- Informations détaillées sur la session actuelle
+## Configuration
 
-### Écran Équipes (Teams)
+- **app.json** : nom `betlane`, splash, icônes, orientation portrait.
+- **tsconfig.json** : typage strict.
+- Variables **Expo publiques** : préfixe `EXPO_PUBLIC_*`.
 
-- Liste de toutes les équipes de Formule 1
-- Cartes d'équipe avec logos et informations
-- Navigation vers les détails d'une équipe
+## Développement
 
-### Écran Détails d'Équipe (Team Detail)
+Composants fonctionnels, TypeScript strict, séparation screens / components / services.
 
-- Informations complètes sur une équipe
-- Statistiques de l'équipe
-- Liste des pilotes
-- Historique des performances
-
-### Écran Classement (Leaderboard)
-
-- Classement des pilotes
-- Classement constructeurs
-- Statistiques par course
-
-### Écran Statistiques (Stats)
-
-- Statistiques globales
-- Analyses détaillées
-- Données historiques
-
-### Écran Profil (Profile)
-
-- Informations utilisateur
-- Préférences
-
-## 🛠️ Technologies utilisées
-
-### Framework et bibliothèques principales
-
-- **React Native** 0.81.5 - Framework mobile cross-platform
-- **Expo** 54.0.20 - SDK et outils pour React Native
-- **React** 19.1.0 - Bibliothèque UI
-- **TypeScript** 5.3.0 - Typage statique
-
-### Navigation
-
-- **@react-navigation/native** - Navigation principale
-- **@react-navigation/bottom-tabs** - Navigation par onglets
-- **@react-navigation/native-stack** - Navigation par pile
-- **@react-navigation/material-top-tabs** - Onglets matériels
-
-### UI et animations
-
-- **react-native-reanimated** - Animations performantes
-- **react-native-gesture-handler** - Gestion des gestes
-- **react-native-svg** - Support SVG
-- **lucide-react-native** - Icônes
-- **@expo/vector-icons** - Bibliothèque d'icônes Expo
-- **react-native-draggable-flatlist** - Listes déplaçables
-
-### Utilitaires
-
-- **expo-font** - Chargement de polices personnalisées
-- **expo-image** - Optimisation d'images
-- **react-native-safe-area-context** - Gestion des safe areas
-
-## 📜 Scripts disponibles
-
-| Script             | Description                                    |
-| ------------------ | ---------------------------------------------- |
-| `npm start`        | Démarre le serveur de développement Expo       |
-| `npm run ios`      | Lance l'application sur iOS simulator          |
-| `npm run android`  | Lance l'application sur Android emulator       |
-| `npm run web`      | Lance l'application dans le navigateur         |
-| `npm run prestart` | Validation automatique des SVG avant démarrage |
-
-## 🏗️ Architecture
-
-### Navigation
-
-L'application utilise une architecture de navigation hybride :
-
-- **Navigation par onglets (Tabs)** : Pour les écrans principaux (Race, Teams, Stats, Profile)
-- **Navigation par pile (Stack)** : Pour les détails et écrans secondaires
-
-### Gestion des données
-
-- **f1DataService** : Service centralisé pour récupérer les données F1
-- **useLiveRaceData** : Hook personnalisé pour les données de course en temps réel
-- **Mock data** : Données de test disponibles dans `src/data/mockData.ts`
-
-### Styles
-
-- **GlobalStyles.ts** : Styles globaux partagés avec constantes de couleurs, polices et tailles
-- StyleSheet de React Native pour les styles composant
-
-### Types
-
-Toutes les définitions TypeScript sont centralisées dans `src/types/index.ts` :
-
-- `TabParamList` : Types pour la navigation par onglets
-- `RootStackParamList` : Types pour la navigation par pile
-
-## ⚙️ Configuration
-
-### Expo (`app.json`)
-
-- Nom de l'application : `betlane`
-- Orientation : Portrait uniquement
-- Support iOS et Android configuré
-- Splash screen personnalisé
-- Icônes adaptatives configurées
-
-### TypeScript (`tsconfig.json`)
-
-Configuration optimisée pour React Native avec support strict et résolution de modules.
-
-### Metro (`metro.config.js`)
-
-Configuration du bundler Metro avec support pour les SVG via `react-native-svg-transformer`.
-
-### Babel (`babel.config.js`)
-
-Configuration Babel avec plugins pour Expo et React Native Reanimated.
-
-## 🔧 Développement
-
-### Validation des SVG
-
-Un script de validation s'exécute automatiquement avant le démarrage (`prestart`) pour vérifier l'intégrité des fichiers SVG.
-
-### Polices
-
-Les polices Inter sont chargées via Expo Font :
-
-- Inter-Light
-- Inter-Regular
-- Inter-SemiBold
-- Inter-Bold
-
-### Assets
-
-- Images optimisées pour différentes résolutions (@3x)
-- Logos des équipes F1
-- Icônes et illustrations SVG
-- Splash screen et icônes d'application
-
-### Bonnes pratiques
-
-- Composants fonctionnels avec hooks React
-- Typage strict TypeScript
-- Séparation des préoccupations (screens, components, services)
-- Code modulaire et réutilisable
-
-## 📝 Notes importantes
-
-- L'application nécessite une version de Node.js minimale 18.0.0
-- Pour iOS, le développement n'est possible que sur macOS
-- Assurez-vous d'avoir installé les dépendances natives si nécessaire
-- Les données sont actuellement mockées ; l'intégration avec une API réelle peut être ajoutée
-
-## 🤝 Contribution
-
-Ce projet fait partie d'un projet académique. Pour toute contribution, veuillez suivre les conventions de code et créer des pull requests avec des descriptions claires.
-
-## 📄 License
-
-[À compléter selon les besoins du projet]
-
----
-
-Développé avec ❤️ pour les fans de Formule 1
+Projet académique ; certaines données peuvent rester mockées — l’intégration API réelle est évolutive.

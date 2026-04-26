@@ -1,5 +1,7 @@
 """Tests pour le module d'analyse de sentiments F1."""
 
+from f1bets.api.main import app
+from fastapi.testclient import TestClient
 import pytest
 from f1bets.nlp.sentiment import F1SentimentAnalyzer
 from f1bets.nlp.preprocess import clean_for_sentiment, extract_driver_mentions
@@ -97,7 +99,9 @@ class TestDriverSentiment:
         result = analyzer.analyze_driver_sentiment("Verstappen", texts)
         assert result["driver"] == "Verstappen"
         assert result["total_mentions"] == 3
-        assert result["sentiment"]["positive"] + result["sentiment"]["negative"] + result["sentiment"]["neutral"] == 3
+        assert result["sentiment"]["positive"] + \
+            result["sentiment"]["negative"] + \
+            result["sentiment"]["neutral"] == 3
 
     def test_no_mentions(self, analyzer):
         texts = ["Hamilton wins the race"]
@@ -199,8 +203,6 @@ class TestTransformerAvailability:
 
 # ── Tests API Endpoints ───────────────────────────────────────────────
 
-from fastapi.testclient import TestClient
-from f1bets.api.main import app
 
 class MockSentimentAnalyzer:
     def analyze_driver_sentiment(self, driver_name, texts, **kwargs):
@@ -209,30 +211,31 @@ class MockSentimentAnalyzer:
             "overall_label": "positive"
         }
 
+
 class MockNarrativeGenerator:
     def generate_narrative(self, prompt, **kwargs):
         return "This is a mocked narrative output."
 
+
 class TestSentimentAPI:
     def test_suggest_narrative_endpoint(self):
-        # Mocking app context for the test
-        app.state.sentiment_analyzer = MockSentimentAnalyzer()
-        app.state.narrative_generator = MockNarrativeGenerator()
-        
-        client = TestClient(app)
-        response = client.post(
-            "/suggest/narrative",
-            json={
-                "driver_name": "Test Driver",
-                "season": 2025,
-                "round": 1,
-                "proba_podium": 0.5,
-                "proba_top10": 0.9
-            }
-        )
+        with TestClient(app) as client:
+            app.state.sentiment_analyzer = MockSentimentAnalyzer()
+            app.state.narrative_generator = MockNarrativeGenerator()
+            response = client.post(
+                "/suggest/narrative",
+                json={
+                    "driver_name": "VER",
+                    "season": 2023,
+                    "round": 1,
+                },
+            )
         assert response.status_code == 200
         data = response.json()
-        assert data["driver_name"] == "Test Driver"
+        assert data["driver_name"] == "VER"
         assert data["commentary"] == "This is a mocked narrative output."
-        assert data["sentiment_score"] == 0.8
-        assert data["sentiment_label"] == "positive"
+        assert isinstance(data["sentiment_score"], (int, float))
+        assert data["sentiment_label"]
+        assert data.get("driver_id") == "830"
+        assert data.get("ml_proba_podium") is not None
+        assert data.get("feature_source") == "parquet"

@@ -14,14 +14,13 @@ export async function createTeam(input: {
   name: string;
   description?: string;
   logoId?: string | null;
-  isOpen?: boolean;
   ownerId: string;
 }): Promise<Team> {
   const { data, error } = await db.rpc<Team>("create_team", {
     p_name: input.name,
     p_description: input.description ?? null,
     p_logo_id: input.logoId ?? null,
-    p_is_open: input.isOpen ?? true,
+    p_is_open: false,
   });
   if (error) throw new Error(error);
   return data as Team;

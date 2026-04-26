@@ -1,12 +1,16 @@
-import pandas as pd
-from typing import Dict, List, Tuple
+from __future__ import annotations
+
 import logging
+
+import pandas as pd
 
 logger = logging.getLogger(__name__)
 
 
-def validate_data_quality(df: pd.DataFrame, table_name: str) -> Tuple[bool, List[str]]:
-    errors = []
+def validate_data_quality(
+    df: pd.DataFrame, table_name: str
+) -> tuple[bool, list[str]]:
+    errors: list[str] = []
 
     if df.empty:
         errors.append(f"{table_name}: DataFrame is empty")
@@ -24,8 +28,10 @@ def validate_data_quality(df: pd.DataFrame, table_name: str) -> Tuple[bool, List
     return True, []
 
 
-def validate_schema(df: pd.DataFrame, required_cols: List[str]) -> Tuple[bool, List[str]]:
-    errors = []
+def validate_schema(
+    df: pd.DataFrame, required_cols: list[str]
+) -> tuple[bool, list[str]]:
+    errors: list[str] = []
     missing_cols = set(required_cols) - set(df.columns)
 
     if missing_cols:
@@ -34,24 +40,28 @@ def validate_schema(df: pd.DataFrame, required_cols: List[str]) -> Tuple[bool, L
     return len(errors) == 0, errors
 
 
-def validate_uniqueness(df: pd.DataFrame, unique_cols: List[str]) -> Tuple[bool, int]:
+def validate_uniqueness(
+    df: pd.DataFrame, unique_cols: list[str]
+) -> tuple[bool, int]:
     if not unique_cols:
         return True, 0
 
     duplicates = df.duplicated(subset=unique_cols).sum()
 
     if duplicates > 0:
-        logger.warning(f"Found {duplicates} duplicate rows for {unique_cols}")
+        logger.warning("Found %s duplicate rows for %s", duplicates, unique_cols)
 
-    return duplicates == 0, duplicates
+    return duplicates == 0, int(duplicates)
 
 
-def validate_data(df: pd.DataFrame, table_name: str,
-                  required_cols: List[str] = None,
-                  unique_cols: List[str] = None) -> bool:
-
+def validate_data(
+    df: pd.DataFrame,
+    table_name: str,
+    required_cols: list[str] | None = None,
+    unique_cols: list[str] | None = None,
+) -> bool:
     is_valid = True
-    errors = []
+    errors: list[str] = []
 
     quality_ok, quality_errors = validate_data_quality(df, table_name)
     is_valid = is_valid and quality_ok
@@ -67,8 +77,8 @@ def validate_data(df: pd.DataFrame, table_name: str,
         is_valid = is_valid and unique_ok
 
     if errors:
-        logger.error(f"Validation failed for {table_name}: {errors}")
+        logger.error("Validation failed for %s: %s", table_name, errors)
     else:
-        logger.info(f"Validation passed for {table_name}")
+        logger.info("Validation passed for %s", table_name)
 
     return is_valid

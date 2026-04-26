@@ -8,7 +8,13 @@ Deux approches :
 
 import logging
 import re
-from typing import Dict, List, Optional
+from datetime import datetime, timezone
+from typing import Optional
+
+import numpy as np
+import pandas as pd
+
+from f1bets.constants import F1_DRIVERS, F1_TEAMS
 
 logger = logging.getLogger(__name__)
 
@@ -51,44 +57,6 @@ NEUTRAL_MODIFIERS = {
     "peut-être", "probablement",
 }
 
-# Pilotes F1 2024-2025
-F1_DRIVERS = {
-    "verstappen": "Max Verstappen",
-    "hamilton": "Lewis Hamilton",
-    "leclerc": "Charles Leclerc",
-    "norris": "Lando Norris",
-    "sainz": "Carlos Sainz",
-    "russell": "George Russell",
-    "piastri": "Oscar Piastri",
-    "alonso": "Fernando Alonso",
-    "gasly": "Pierre Gasly",
-    "ocon": "Esteban Ocon",
-    "stroll": "Lance Stroll",
-    "tsunoda": "Yuki Tsunoda",
-    "ricciardo": "Daniel Ricciardo",
-    "hulkenberg": "Nico Hulkenberg",
-    "bottas": "Valtteri Bottas",
-    "zhou": "Guanyu Zhou",
-    "magnussen": "Kevin Magnussen",
-    "albon": "Alexander Albon",
-    "sargeant": "Logan Sargeant",
-    "perez": "Sergio Perez",
-    "bearman": "Oliver Bearman",
-    "lawson": "Liam Lawson",
-    "colapinto": "Franco Colapinto",
-    "doohan": "Jack Doohan",
-    "antonelli": "Kimi Antonelli",
-    "hadjar": "Isack Hadjar",
-    "bortoleto": "Gabriel Bortoleto",
-}
-
-F1_TEAMS = {
-    "red bull", "redbull", "mercedes", "ferrari", "mclaren",
-    "aston martin", "alpine", "williams", "haas",
-    "rb", "alphatauri", "alfa romeo", "sauber", "kick sauber",
-}
-
-
 class F1SentimentAnalyzer:
     """Analyseur de sentiments spécialisé F1."""
 
@@ -127,7 +95,7 @@ class F1SentimentAnalyzer:
 
     # ── Analyse unitaire ────────────────────────────────────────────────
 
-    def analyze_text(self, text: str) -> Dict:
+    def analyze_text(self, text: str) -> dict:
         """
         Analyse le sentiment d'un texte.
 
@@ -151,7 +119,7 @@ class F1SentimentAnalyzer:
             return self._analyze_transformer(text)
         return self._analyze_rule_based(text)
 
-    def _analyze_transformer(self, text: str) -> Dict:
+    def _analyze_transformer(self, text: str) -> dict:
         """Analyse via le modèle HuggingFace."""
         try:
             results = self._pipeline(text[:512])
@@ -181,7 +149,7 @@ class F1SentimentAnalyzer:
             logger.warning(f"Transformer error, fallback rule-based: {e}")
             return self._analyze_rule_based(text)
 
-    def _analyze_rule_based(self, text: str) -> Dict:
+    def _analyze_rule_based(self, text: str) -> dict:
         """Analyse par dictionnaire de mots-clés F1."""
         text_lower = text.lower()
         words = set(re.findall(r'\b\w+\b', text_lower))
@@ -230,13 +198,13 @@ class F1SentimentAnalyzer:
 
     # ── Analyse batch ───────────────────────────────────────────────────
 
-    def analyze_batch(self, texts: List[str]) -> List[Dict]:
+    def analyze_batch(self, texts: list[str]) -> list[dict]:
         """Analyse de sentiment pour une liste de textes."""
         if self._transformer_available and self._pipeline is not None:
             return self._analyze_batch_transformer(texts)
         return [self._analyze_rule_based(t) for t in texts]
 
-    def _analyze_batch_transformer(self, texts: List[str]) -> List[Dict]:
+    def _analyze_batch_transformer(self, texts: list[str]) -> list[dict]:
         """Batch processing via transformer."""
         results = []
         try:
@@ -275,8 +243,8 @@ class F1SentimentAnalyzer:
     # ── Analyse par pilote ──────────────────────────────────────────────
 
     def analyze_driver_sentiment(
-        self, driver_name: str, texts: List[str]
-    ) -> Dict:
+        self, driver_name: str, texts: list[str]
+    ) -> dict:
         """
         Filtre les textes mentionnant un pilote et agrège le sentiment.
 
@@ -303,7 +271,8 @@ class F1SentimentAnalyzer:
                 "driver": driver_name,
                 "total_mentions": 0,
                 "sentiment": {"positive": 0, "negative": 0, "neutral": 0},
-                "average_score": 0.5,
+                "average_score": 0.0,
+                "sentiment_score_normalized": 0.0,
                 "overall_label": "neutral",
                 "details": [],
             }
@@ -331,6 +300,20 @@ class F1SentimentAnalyzer:
             })
 
         avg_score = total_score / len(relevant) if relevant else 0.0
+        nrel = len(relevant)
+        vote_norm = (counts["positive"] - counts["negative"]) / max(nrel, 1)
+        prob_shift = 0.0
+        for analysis in analyses:
+            s = analysis.get("scores", {})
+            p = float(s.get("positive", 0.0))
+            neg = float(s.get("negative", 0.0))
+            neu = float(s.get("neutral", 0.0))
+            denom = max(p + neg + neu, 1e-6)
+            prob_shift += (p - neg) / denom
+        prob_norm = prob_shift / max(nrel, 1)
+        sentiment_normalized = float(
+            np.clip(0.5 * vote_norm + 0.5 * prob_norm, -1.0, 1.0)
+        )
 
         # Déterminer le label global
         if counts["positive"] > counts["negative"]:
@@ -345,13 +328,146 @@ class F1SentimentAnalyzer:
             "total_mentions": len(relevant),
             "sentiment": counts,
             "average_score": round(avg_score, 4),
+            "sentiment_score_normalized": round(sentiment_normalized, 4),
             "overall_label": overall,
             "details": details,
         }
 
+    def analyze_driver_sentiment_temporal(
+        self,
+        driver_name: str,
+        items: list[tuple[datetime | str, str]],
+        half_life_days: float = 3.0,
+    ) -> dict:
+        """
+        Agrégation temporelle avec poids exponentiel (textes récents plus importants).
+        items : (date, texte), date parseable par pandas.
+        """
+        if not items:
+            return {
+                "driver": driver_name,
+                "total_mentions": 0,
+                "weighted_sentiment": 0.0,
+                "details": [],
+            }
+        now = datetime.now(timezone.utc)
+        texts: list[str] = []
+        weights: list[float] = []
+        details: list[dict] = []
+        driver_lower = driver_name.lower()
+        for dt_raw, text in items:
+            if driver_lower not in text.lower():
+                continue
+            if isinstance(dt_raw, str):
+                ts = pd.to_datetime(dt_raw, utc=True, errors="coerce")
+                if pd.isna(ts):
+                    age_days = 7.0
+                else:
+                    age_days = max(
+                        0.0, (now - ts.to_pydatetime()).total_seconds() / 86400.0
+                    )
+            else:
+                d = dt_raw
+                if d.tzinfo is None:
+                    d = d.replace(tzinfo=timezone.utc)
+                age_days = max(0.0, (now - d).total_seconds() / 86400.0)
+            w = float(np.exp(-np.log(2) * age_days / max(half_life_days, 0.1)))
+            analysis = self.analyze_text(text)
+            s = analysis.get("scores", {})
+            p = float(s.get("positive", 0.0))
+            neg = float(s.get("negative", 0.0))
+            neu = float(s.get("neutral", 0.0))
+            denom = max(p + neg + neu, 1e-6)
+            signed = (p - neg) / denom
+            texts.append(text)
+            weights.append(w)
+            details.append(
+                {
+                    "text": text[:200],
+                    "weight": round(w, 4),
+                    "signed": round(signed, 4),
+                }
+            )
+        if not weights:
+            return {
+                "driver": driver_name,
+                "total_mentions": 0,
+                "weighted_sentiment": 0.0,
+                "details": [],
+            }
+        w_arr = np.array(weights, dtype=float)
+        signed_arr = np.array([d["signed"] for d in details], dtype=float)
+        weighted = float(np.sum(w_arr * signed_arr) / np.sum(w_arr))
+        weighted = float(np.clip(weighted, -1.0, 1.0))
+        return {
+            "driver": driver_name,
+            "total_mentions": len(texts),
+            "weighted_sentiment": round(weighted, 4),
+            "details": details,
+        }
+
+    def detect_momentum(
+        self,
+        driver_name: str,
+        items: list[tuple[datetime | str, str]],
+        short_days: float = 3.0,
+        long_days: float = 7.0,
+        threshold: float = 0.15,
+    ) -> dict:
+        """
+        Compare le sentiment moyen des `short_days` derniers jours vs fenêtre `long_days`.
+        """
+        if not items:
+            return {"momentum": None, "delta": 0.0, "short_mean": 0.0, "long_mean": 0.0}
+        now = datetime.now(timezone.utc)
+        driver_lower = driver_name.lower()
+        short_vals: list[float] = []
+        long_vals: list[float] = []
+        for dt_raw, text in items:
+            if driver_lower not in text.lower():
+                continue
+            if isinstance(dt_raw, str):
+                ts = pd.to_datetime(dt_raw, utc=True, errors="coerce")
+                if pd.isna(ts):
+                    continue
+                d = ts.to_pydatetime()
+            else:
+                d = dt_raw
+                if d.tzinfo is None:
+                    d = d.replace(tzinfo=timezone.utc)
+            age = (now - d).total_seconds() / 86400.0
+            if age > long_days:
+                continue
+            a = self.analyze_text(text)
+            s = a.get("scores", {})
+            p = float(s.get("positive", 0.0))
+            neg = float(s.get("negative", 0.0))
+            neu = float(s.get("neutral", 0.0))
+            denom = max(p + neg + neu, 1e-6)
+            signed = (p - neg) / denom
+            if age <= short_days:
+                short_vals.append(signed)
+            long_vals.append(signed)
+        short_mean = float(np.mean(short_vals)) if short_vals else 0.0
+        long_mean = float(np.mean(long_vals)) if long_vals else 0.0
+        delta = short_mean - long_mean
+        momentum: str | None
+        if delta > threshold:
+            momentum = "positive"
+        elif delta < -threshold:
+            momentum = "negative"
+        else:
+            momentum = None
+        return {
+            "momentum": momentum,
+            "delta": round(float(delta), 4),
+            "short_mean": round(short_mean, 4),
+            "long_mean": round(long_mean, 4),
+        }
+
     # ── Résumé global ───────────────────────────────────────────────────
 
-    def get_sentiment_summary(self, texts: List[str]) -> Dict:
+    def get_sentiment_summary(self, texts: list[str]) -> dict:
         """
         Résumé global du sentiment d'un corpus.
 
@@ -407,7 +523,7 @@ class F1SentimentAnalyzer:
     # ── Utilitaires ─────────────────────────────────────────────────────
 
     @staticmethod
-    def extract_mentioned_drivers(text: str) -> List[str]:
+    def extract_mentioned_drivers(text: str) -> list[str]:
         """Extrait les noms de pilotes mentionnés dans un texte."""
         text_lower = text.lower()
         mentioned = []
@@ -417,7 +533,7 @@ class F1SentimentAnalyzer:
         return mentioned
 
     @staticmethod
-    def extract_mentioned_teams(text: str) -> List[str]:
+    def extract_mentioned_teams(text: str) -> list[str]:
         """Extrait les écuries mentionnées dans un texte."""
         text_lower = text.lower()
         mentioned = []

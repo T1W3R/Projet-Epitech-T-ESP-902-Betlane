@@ -1124,3 +1124,25 @@ season,round,grand_prix_date,circuit_id,circuit_name,country
 2024,22,2024-11-23,80,Las Vegas Grand Prix,United States
 2024,23,2024-12-01,78,Qatar Grand Prix,Qatar
 2024,24,2024-12-08,24,Abu Dhabi Grand Prix,UAE
+2026,1,2026-03-08,albert_park,Australian Grand Prix,Australia
+2026,2,2026-03-15,shanghai,Chinese Grand Prix,China
+2026,3,2026-03-29,suzuka,Japanese Grand Prix,Japan
+2026,4,2026-05-03,miami,Miami Grand Prix,USA
+2026,5,2026-05-24,villeneuve,Canadian Grand Prix,Canada
+2026,6,2026-06-07,monaco,Monaco Grand Prix,Monaco
+2026,7,2026-06-14,catalunya,Barcelona Grand Prix,Spain
+2026,8,2026-06-28,red_bull_ring,Austrian Grand Prix,Austria
+2026,9,2026-07-05,silverstone,British Grand Prix,UK
+2026,10,2026-07-19,spa,Belgian Grand Prix,Belgium
+2026,11,2026-07-26,hungaroring,Hungarian Grand Prix,Hungary
+2026,12,2026-08-23,zandvoort,Dutch Grand Prix,Netherlands
+2026,13,2026-09-06,monza,Italian Grand Prix,Italy
+2026,14,2026-09-13,madring,Spanish Grand Prix,Spain
+2026,15,2026-09-26,baku,Azerbaijan Grand Prix,Azerbaijan
+2026,16,2026-10-11,marina_bay,Singapore Grand Prix,Singapore
+2026,17,2026-10-25,americas,United States Grand Prix,USA
+2026,18,2026-11-01,rodriguez,Mexico City Grand Prix,Mexico
+2026,19,2026-11-08,interlagos,Brazilian Grand Prix,Brazil
+2026,20,2026-11-22,vegas,Las Vegas Grand Prix,USA
+2026,21,2026-11-29,losail,Qatar Grand Prix,Qatar
+2026,22,2026-12-06,yas_marina,Abu Dhabi Grand Prix,UAE

@@ -23,6 +23,7 @@ export const FontSize = {
 };
 /* Colors */
 export const Color = {
+  colorGreen: "#00FF00",
   // --- Accents (Ajustés pour le mode sombre) ---
   colorCrimson: "#e53e3e", // Un rouge plus vif, moins "boueux" sur fond sombre
   colorGold: "#ffcc00", // Un doré plus pur et lisible
@@ -80,6 +81,7 @@ export const Padding = {
 export const Border = {
   br_2: 2,
   br_2_5: 3,
+  br_16: 16,
   br_20: 20,
   br_4_3: 4,
   br_6: 6,

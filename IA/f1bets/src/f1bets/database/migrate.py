@@ -1,9 +1,13 @@
+import logging
 from pathlib import Path
+
 import pandas as pd
-from sqlalchemy import text, bindparam
-from f1bets.config import RAW_DIR, INTERIM_DIR, PROCESSED_DIR
+from sqlalchemy import text
+from f1bets.config import PROCESSED_DIR
 from f1bets.database.connection import get_engine, init_db
 from f1bets.utils.io import read_parquet
+
+logger = logging.getLogger(__name__)
 
 
 def load_sql_schema() -> str:
@@ -55,7 +59,7 @@ def migrate_from_parquet() -> None:
                     }, execution_options={"autocommit": False})
                     count += 1
                 except Exception as e:
-                    pass
+                    logger.debug("Ligne migration ignorée: %s", e)
                     continue
 
             conn.commit()

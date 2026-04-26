@@ -20,7 +20,7 @@ import { useHeaderHeight } from "../utils/responsive";
 
 import { mockTeams } from "../../src/data/mockData";
 import { useF1SeasonData } from "../hooks/useF1SeasonData";
-import { ChevronLeft, Trophy } from "lucide-react-native";
+import { ChevronLeft, Trophy, QrCode } from "lucide-react-native";
 import { getTeamById } from "../services/teamService";
 import { Image } from "expo-image";
 import { getTeamLogoSource } from "../utils/teamLogos";
@@ -83,10 +83,7 @@ const TeamDetailScreen = () => {
           </Pressable>
         }
         centerContent={
-          <Pressable
-            onPress={() => setQrModalVisible(true)}
-            style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-          >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             {teamLogoSource && (
               <Image
                 source={teamLogoSource}
@@ -95,18 +92,23 @@ const TeamDetailScreen = () => {
               />
             )}
             <Text style={styles.teamTitleText}>{(team as any).name}</Text>
-          </Pressable>
+          </View>
         }
         rightButton={
-          <Pressable
-            onPress={() =>
-              navigation.navigate("Leaderboard", { teamId: teamId } as {
-                teamId: string;
-              })
-            }
-          >
-            <Trophy size={24} color={Color.colorWhite} />
-          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+            <Pressable onPress={() => setQrModalVisible(true)}>
+              <QrCode size={24} color={Color.colorWhite} />
+            </Pressable>
+            <Pressable
+              onPress={() =>
+                navigation.navigate("Leaderboard", { teamId: teamId } as {
+                  teamId: string;
+                })
+              }
+            >
+              <Trophy size={24} color={Color.colorWhite} />
+            </Pressable>
+          </View>
         }
       />
       <View style={[styles.tabsWrapper, { top: headerHeight }]}>

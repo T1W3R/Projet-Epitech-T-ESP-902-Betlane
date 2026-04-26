@@ -63,7 +63,7 @@ def run() -> None:
 
     try:
         incidents = load_raw_table("incidents")
-    except:
+    except (OSError, FileNotFoundError, ValueError):
         incidents = pd.DataFrame()
 
     results = clean_results(results)

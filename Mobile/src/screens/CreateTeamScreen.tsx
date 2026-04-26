@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TextInput,
-  Switch,
   FlatList,
   TouchableOpacity,
   Image as RNImage,
@@ -62,7 +61,6 @@ const CreateTeamScreen = () => {
 
   const [name, setName] = React.useState("");
   const [description, setDescription] = React.useState("");
-  const [isOpenGroup, setIsOpenGroup] = React.useState(true);
   const [selectedLogo, setSelectedLogo] = React.useState<string | null>(null);
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -81,7 +79,6 @@ const CreateTeamScreen = () => {
         name,
         description,
         logoId: selectedLogo,
-        isOpen: isOpenGroup,
         ownerId,
       });
       navigation.replace("TeamDetail", { teamId: team.id });
@@ -130,10 +127,7 @@ const CreateTeamScreen = () => {
             numberOfLines={4}
           />
 
-          <View style={styles.switchRow}>
-            <Text style={styles.label}>Groupe ouvert</Text>
-            <Switch value={isOpenGroup} onValueChange={setIsOpenGroup} />
-          </View>
+
 
           <Text style={styles.label}>Logo</Text>
           <FlatList
@@ -258,12 +252,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interRegular,
     textAlign: "center",
   },
-  switchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 20,
-  },
+
   submitButton: {
     backgroundColor: Color.colorGold,
     paddingVertical: 12,
