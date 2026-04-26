@@ -43,10 +43,7 @@ import { f1DataService, LiveRaceData } from "../services/f1DataService";
 import { Ionicons } from "@expo/vector-icons";
 import Spinner from "../components/Spinner";
 import CustomRefreshLoader from "../components/CustomRefreshLoader";
-import {
-  fetchAISuggestions,
-  AISuggestions,
-} from "../services/aiService";
+import { fetchAISuggestions, AISuggestions } from "../services/aiService";
 import { postRaceResult, settleRace } from "../services/predictionService";
 
 const testStatuses: Array<{
@@ -269,7 +266,9 @@ const RaceScreen = () => {
     displayData?.race?.id === "emulator-race" ||
     displayData?.race?.id === EMULATOR_TEST_RACE_ID;
 
-  const bettingRaceId = isEmulator ? EMULATOR_TEST_RACE_ID : displayData?.race?.id || selectedRace.id;
+  const bettingRaceId = isEmulator
+    ? EMULATOR_TEST_RACE_ID
+    : displayData?.race?.id || selectedRace.id;
   const betting = useBetting(bettingRaceId);
 
   // Quand on affiche la course émulateur, on fusionne le statut / date renvoyés
@@ -288,8 +287,7 @@ const RaceScreen = () => {
     }
     return selectedRace;
   }, [isEmulator, isEmulatorSelected, displayData?.race, selectedRace]);
-  const isEmulatorLiveNow =
-    isEmulator && displayData?.race?.status === "live";
+  const isEmulatorLiveNow = isEmulator && displayData?.race?.status === "live";
   const isEmulatorUpcoming =
     isEmulator && displayData?.race?.status === "upcoming";
   const isEmulatorFinished =
@@ -691,40 +689,40 @@ const RaceScreen = () => {
               const cardStatus = isEmulatorFinished
                 ? ("checkered" as const)
                 : isEmulatorLiveNow
-                ? displayData?.status
-                : isEmulatorUpcoming
-                ? undefined
-                : isLiveRace
-                ? displayData?.status
-                : isQualifyingFinished
-                ? ("checkered" as const)
-                : undefined;
+                  ? displayData?.status
+                  : isEmulatorUpcoming
+                    ? undefined
+                    : isLiveRace
+                      ? displayData?.status
+                      : isQualifyingFinished
+                        ? ("checkered" as const)
+                        : undefined;
 
               const cardReason = isEmulatorFinished
                 ? "Course terminée"
                 : isEmulatorLiveNow
-                ? displayData?.flagReason
-                : isEmulatorUpcoming
-                ? "Départ programmé"
-                : isLiveRace
-                ? displayData?.flagReason
-                : isQualifyingFinished
-                ? selectedStage === "sprint_qualifying"
-                  ? "Qualif Sprint terminée"
-                  : "Qualifications terminées"
-                : undefined;
+                  ? displayData?.flagReason
+                  : isEmulatorUpcoming
+                    ? "Départ programmé"
+                    : isLiveRace
+                      ? displayData?.flagReason
+                      : isQualifyingFinished
+                        ? selectedStage === "sprint_qualifying"
+                          ? "Qualif Sprint terminée"
+                          : "Qualifications terminées"
+                        : undefined;
 
               const cardDate = isEmulatorUpcoming
                 ? emulatorDateStr
                 : !isLiveRace && !isQualifyingFinished && stageSchedule
-                ? stageSchedule.date
-                : undefined;
+                  ? stageSchedule.date
+                  : undefined;
 
               const cardTime = isEmulatorUpcoming
                 ? emulatorTimeStr
                 : !isLiveRace && !isQualifyingFinished && stageSchedule
-                ? stageSchedule.time
-                : undefined;
+                  ? stageSchedule.time
+                  : undefined;
 
               return (
                 <RaceStatusCard
@@ -865,86 +863,87 @@ const RaceScreen = () => {
               </View>
             )}
 
-            {(isLiveRace || (isEmulator && displayData?.race?.status !== "finished")) &&
+            {(isLiveRace ||
+              (isEmulator && displayData?.race?.status !== "finished")) &&
               displayData &&
               betting.markets.length > 0 && (
-              <View style={{ gap: 10 }}>
-                <Text
-                  style={{
-                    color: Color.colorWhite,
-                    fontFamily: FontFamily.interSemiBold,
-                    fontSize: 14,
-                  }}
-                >
-                  Paris disponibles
-                </Text>
-                {betting.markets.map((m) => (
-                  <View
-                    key={m.id}
+                <View style={{ gap: 10 }}>
+                  <Text
                     style={{
-                      backgroundColor: Color.colorGray200,
-                      borderRadius: 8,
-                      padding: 12,
-                      gap: 8,
+                      color: Color.colorWhite,
+                      fontFamily: FontFamily.interSemiBold,
+                      fontSize: 14,
                     }}
                   >
-                    <Text
-                      style={{
-                        color: Color.colorGold,
-                        fontFamily: FontFamily.interSemiBold,
-                      }}
-                    >
-                      {m.type === "winner"
-                        ? "Vainqueur"
-                        : m.type === "podium"
-                          ? "Podium"
-                          : "Top 10"}
-                    </Text>
+                    Paris disponibles
+                  </Text>
+                  {betting.markets.map((m) => (
                     <View
+                      key={m.id}
                       style={{
-                        flexDirection: "row",
-                        flexWrap: "wrap",
+                        backgroundColor: Color.colorGray200,
+                        borderRadius: 8,
+                        padding: 12,
                         gap: 8,
                       }}
                     >
-                      {(betting.selectionsByMarket[m.id] || []).map((s) => (
-                        <Pressable
-                          key={s.id}
-                          disabled={placing === s.id || s.status !== "open"}
-                          onPress={async () => {
-                            try {
-                              setPlacing(s.id);
-                              await placeBet(m.id, s.id, 1);
-                            } finally {
-                              setPlacing(null);
-                            }
-                          }}
-                          style={{
-                            paddingHorizontal: 10,
-                            paddingVertical: 8,
-                            borderRadius: 6,
-                            backgroundColor:
-                              s.status === "open"
-                                ? "#3A3A3A"
-                                : Color.colorGray400,
-                            opacity: placing === s.id ? 0.6 : 1,
-                          }}
-                        >
-                          <Text
+                      <Text
+                        style={{
+                          color: Color.colorGold,
+                          fontFamily: FontFamily.interSemiBold,
+                        }}
+                      >
+                        {m.type === "winner"
+                          ? "Vainqueur"
+                          : m.type === "podium"
+                            ? "Podium"
+                            : "Top 10"}
+                      </Text>
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          flexWrap: "wrap",
+                          gap: 8,
+                        }}
+                      >
+                        {(betting.selectionsByMarket[m.id] || []).map((s) => (
+                          <Pressable
+                            key={s.id}
+                            disabled={placing === s.id || s.status !== "open"}
+                            onPress={async () => {
+                              try {
+                                setPlacing(s.id);
+                                await placeBet(m.id, s.id, 1);
+                              } finally {
+                                setPlacing(null);
+                              }
+                            }}
                             style={{
-                              color: Color.colorWhite,
-                              fontFamily: FontFamily.interRegular,
+                              paddingHorizontal: 10,
+                              paddingVertical: 8,
+                              borderRadius: 6,
+                              backgroundColor:
+                                s.status === "open"
+                                  ? "#3A3A3A"
+                                  : Color.colorGray400,
+                              opacity: placing === s.id ? 0.6 : 1,
                             }}
                           >
-                            {s.name} @ {s.odds_decimal.toFixed(2)}
-                          </Text>
-                        </Pressable>
-                      ))}
+                            <Text
+                              style={{
+                                color: Color.colorWhite,
+                                fontFamily: FontFamily.interRegular,
+                              }}
+                            >
+                              {s.name} @ {s.odds_decimal.toFixed(2)}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
                     </View>
-                  </View>
-                ))}
-              </View>
-            )}
+                  ))}
+                </View>
+              )}
             {testResult && (
               <View style={styles.testResultContainer}>
                 <Text style={styles.testResultText}>{testResult}</Text>

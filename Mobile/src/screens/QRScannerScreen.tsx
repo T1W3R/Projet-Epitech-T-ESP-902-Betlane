@@ -21,21 +21,38 @@ const QRScannerScreen = () => {
   const navigation = useNavigation<QRScannerScreenNavigationProp>();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = React.useState(false);
-  /** Verrou synchrone : la caméra envoie plusieurs callbacks avant le 1er re-render ; `scanned` seul ne suffit pas. */
-  const joinInFlightRef = React.useRef(false);
+  /** Verrou synchrone : évite les rescans en rafale et tant que l'utilisateur n'a pas confirmé une alerte. */
+  const scanLockRef = React.useRef(false);
   const { user } = useAuth();
+
+  const releaseScanLock = React.useCallback(() => {
+    scanLockRef.current = false;
+    setScanned(false);
+  }, []);
 
   const handleBarCodeScanned = React.useCallback(
     async ({ data }: { type: string; data: string }) => {
-      if (joinInFlightRef.current) return;
-      if (!data.startsWith(JOIN_URL_PREFIX)) return;
+      if (scanLockRef.current) return;
 
-      joinInFlightRef.current = true;
+      if (!data.startsWith(JOIN_URL_PREFIX)) {
+        scanLockRef.current = true;
+        setScanned(true);
+        Alert.alert(
+          "QR non reconnu",
+          "Ce QR code n'est pas un lien d'invitation Betlane.",
+          [{ text: "OK", onPress: releaseScanLock }],
+        );
+        return;
+      }
+
+      scanLockRef.current = true;
       setScanned(true);
+
       const teamId = data.replace(JOIN_URL_PREFIX, "").trim();
       if (!teamId) {
-        joinInFlightRef.current = false;
-        setScanned(false);
+        Alert.alert("Erreur", "Lien d'invitation invalide.", [
+          { text: "OK", onPress: releaseScanLock },
+        ]);
         return;
       }
 
@@ -43,9 +60,8 @@ const QRScannerScreen = () => {
         Alert.alert(
           "Erreur",
           "Vous devez être connecté pour rejoindre un groupe.",
+          [{ text: "OK", onPress: releaseScanLock }],
         );
-        joinInFlightRef.current = false;
-        setScanned(false);
         return;
       }
 
@@ -63,12 +79,18 @@ const QRScannerScreen = () => {
         Alert.alert(
           "Erreur",
           (e as Error)?.message || "Impossible de rejoindre le groupe.",
+          [
+            { text: "Réessayer", onPress: releaseScanLock },
+            {
+              text: "Fermer",
+              style: "cancel",
+              onPress: () => navigation.goBack(),
+            },
+          ],
         );
-        joinInFlightRef.current = false;
-        setScanned(false);
       }
     },
-    [user?.id, navigation],
+    [user?.id, navigation, releaseScanLock],
   );
 
   if (!permission) {
